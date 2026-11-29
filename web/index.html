@@ -2210,6 +2210,61 @@
       return `<img src="/meowbucks.png" alt="Meow Bucks" class="meowbucks-icon" style="width:${sizePx}px;height:${sizePx}px" />`;
     }
 
+    function renderMeowBucksBadgeImg(sizePx = 22) {
+      return `<img src="/badge_meowbucks.png" alt="Meow Bucks Badge" class="meowbucks-badge-img" style="height:${sizePx}px;width:auto;vertical-align:middle;object-fit:contain;border-radius:3px" />`;
+    }
+
+    function isMeowBucksBadge(bTitle) {
+      return bTitle === 'Meow Bucks' || bTitle === '💵 Meow Bucks' || bTitle === 'badge_meow_bucks';
+    }
+
+    function renderBadgeTag(bTitle) {
+      if (!bTitle) return '';
+      if (isMeowBucksBadge(bTitle)) {
+        return `<span class="badge-tag meowbucks-badge-tag" style="padding:2px 7px;background:rgba(16,185,129,0.18);border:1.5px solid rgba(16,185,129,0.55);display:inline-flex;align-items:center;border-radius:9px;vertical-align:middle;box-shadow:0 2px 8px rgba(16,185,129,0.25)" title="Meow Bucks">${renderMeowBucksBadgeImg(19)}</span>`;
+      }
+      return `<span class="badge-tag">${escapeHtml(bTitle)}</span>`;
+    }
+
+    function getEquippedBadgesList(userOrSender) {
+      if (!userOrSender) return [];
+      const list = [];
+      const unlocked = Array.isArray(userOrSender.unlockedBadges) ? userOrSender.unlockedBadges : [];
+      const isOwner = !!(userOrSender.isOwner || userOrSender.senderIsOwner || userOrSender.username === 'abood' || userOrSender.id === 'user_captain');
+
+      // 1. Supreme Loaf badge: never replaced if owned or owner
+      if (unlocked.includes('👑 Supreme Loaf') || isOwner || userOrSender.senderBadge === '👑 Supreme Loaf') {
+        list.push('👑 Supreme Loaf');
+      }
+
+      // 2. Meow Bucks badge: never replaced if owned
+      if (unlocked.includes('Meow Bucks') || unlocked.includes('💵 Meow Bucks') || isMeowBucksBadge(userOrSender.senderBadge)) {
+        list.push('Meow Bucks');
+      }
+
+      // 3. Other equipped badge
+      const eq = userOrSender.equippedBadge || userOrSender.senderBadge;
+      if (eq && eq !== '👑 Supreme Loaf' && !isMeowBucksBadge(eq) && !list.includes(eq)) {
+        list.push(eq);
+      }
+
+      // If list is empty and user has a roleTitle fallback
+      if (list.length === 0 && userOrSender.roleTitle) {
+        list.push(userOrSender.roleTitle);
+      }
+
+      return list;
+    }
+
+    function renderUserBadgesTags(userOrSender) {
+      if (!userOrSender) return '';
+      if (typeof userOrSender === 'string') {
+        return renderBadgeTag(userOrSender);
+      }
+      const badges = getEquippedBadgesList(userOrSender);
+      return badges.map(renderBadgeTag).join(' ');
+    }
+
     function withMeowBucksIcons(htmlStr, sizePx = 18) {
       return String(htmlStr || '').replace(/💵/g, renderMeowBucksImg(sizePx));
     }
@@ -2226,6 +2281,16 @@
     ];
 
     const BADGES = [
+      {
+        badgeTitle: 'Meow Bucks',
+        id: 'badge_meow_bucks',
+        isMeowBucksBadge: true,
+        description: 'Elite stack of crisp Meow Bucks. Pure feline flex with zero text needed.',
+        descriptionAr: 'حزمة نقدية مميزة من عملات مياو باكس. فخامة القطط الخالصة كصورة بدون أي نص.',
+        priceCoins: 0,
+        priceBucks: 5,
+        isBucksPrice: true
+      },
       { badgeTitle: '🪙 MeowCoin Collector', description: 'Proud collector of shiny MeowCoins across the Cat Houses.', descriptionAr: 'جامع فخور لعملات مياو اللامعة في بيوت القطط.', priceCoins: 20 },
       { badgeTitle: '🐟 Tuna Tycoon', description: 'Flaunt your elite taste for sashimi in every chat message.', descriptionAr: 'استعرض ذوقك الرفيع في التونة والساشيمي في كل رسالة.', priceCoins: 60 },
       { badgeTitle: '💰 MeowCoin Hoarder', description: 'Sitting atop a massive dragon-sized pile of golden MeowCoins.', descriptionAr: 'يجلس فوق جبل ضخم من عملات مياو الذهبية.', priceCoins: 80 },
@@ -4759,6 +4824,7 @@
         senderAvatar: state.currentUser.avatarEmoji,
         senderRoleColor: state.currentUser.roleColor,
         senderIsOwner: !!state.currentUser.isOwner,
+        senderBadges: getEquippedBadgesList(state.currentUser),
         senderBadge: state.currentUser.equippedBadge,
         isBusinessAnnouncement: canBusinessAnnounce && !!state.businessAnnouncementMode,
         content: trimmed,
@@ -4895,14 +4961,39 @@
       showToast(`🎉 Unlocked "${state.lang === 'ar' ? sticker.nameAr : sticker.name}" for ${effectiveCost} 🪙!`);
     }
 
-    function buyOrEquipBadge(badgeTitle, priceCoins) {
+    function buyOrEquipBadge(badgeTitle, priceCoins = 0, priceBucks = 0) {
       const owned = state.currentUser.unlockedBadges.includes(badgeTitle);
       if (owned) {
         state.currentUser.equippedBadge = badgeTitle;
         autoPersistIfEnabled();
-        showToast(`✨ ${badgeTitle}`);
+        render();
+        showToast(badgeTitle === 'Meow Bucks' ? '✨ Meow Bucks Badge Equipped!' : `✨ ${badgeTitle}`);
         return;
       }
+
+      if (priceBucks > 0) {
+        const userBucks = typeof state.currentUser.meowBucks === 'number' ? state.currentUser.meowBucks : 0;
+        if (userBucks < priceBucks) {
+          showToast(
+            state.lang === 'ar'
+              ? `😾 تحتاج إلى ${priceBucks} مياو باكس! احصل عليها من الأكواد السرية أو هدايا المالك.`
+              : `😾 Need ${priceBucks} Meow Bucks! Obtainable only from Secret Codes and Owner giveaways.`
+          );
+          return;
+        }
+        state.currentUser.meowBucks = userBucks - priceBucks;
+        state.currentUser.unlockedBadges.push(badgeTitle);
+        state.currentUser.equippedBadge = badgeTitle;
+        autoPersistIfEnabled();
+        render();
+        showToast(
+          state.lang === 'ar'
+            ? `👑 تم فتح شارة مياو باكس مقابل ${priceBucks} مياو باكس!`
+            : `👑 Unlocked Meow Bucks Badge for ${priceBucks} Meow Bucks!`
+        );
+        return;
+      }
+
       const effectiveCost = getEffectiveCoinPrice(priceCoins);
       if (state.currentUser.meowCoins < effectiveCost) {
         showToast(state.lang === 'ar' ? `😾 تحتاج إلى ${effectiveCost} عملة مياو!` : `😾 Need ${effectiveCost} MeowCoins!`);
@@ -4912,6 +5003,7 @@
       state.currentUser.unlockedBadges.push(badgeTitle);
       state.currentUser.equippedBadge = badgeTitle;
       autoPersistIfEnabled();
+      render();
       showToast(`👑 ${badgeTitle} (${effectiveCost} 🪙)!`);
     }
 
@@ -5632,7 +5724,9 @@
                 <span style="font-weight:800;font-size:14.5px;color:${m.senderRoleColor || '#F4F1FA'}">${escapeHtml(m.senderName)}</span>
                 ${isOwnerMsg ? `<span class="owner-tag">${L.ownerTag}</span>` : ''}
                 ${m.isBusinessAnnouncement ? `<span class="badge-tag" style="color:#10B981;border-color:#10B981;background:rgba(16,185,129,0.18)">📣 BUSINESS ANNOUNCEMENT</span>` : ''}
-                ${m.senderBadge ? `<span class="badge-tag">${escapeHtml(m.senderBadge)}</span>` : ''}
+                ${(Array.isArray(m.senderBadges) && m.senderBadges.length > 0)
+                  ? m.senderBadges.map(renderBadgeTag).join(' ')
+                  : renderUserBadgesTags(m)}
                 <span style="font-size:11px;color:var(--text-muted)">${escapeHtml(m.time)}</span>
                 ${m.isPinned ? `<span style="font-size:11px;color:var(--gold);font-weight:800">${L.pinnedLabel}</span>` : ''}
               </div>
@@ -5711,7 +5805,7 @@
                   <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
                     <span style="font-weight:800;font-size:15px">${escapeHtml(f.displayName)}</span>
                     <span style="font-size:11.5px;color:var(--text-muted)">@${escapeHtml(f.username || f.id)}</span>
-                    <span class="badge-tag">${escapeHtml(f.equippedBadge || f.roleTitle)}</span>
+                    ${renderUserBadgesTags(f)}
                   </div>
                   <div style="color:var(--text-secondary);font-size:12.5px;margin-top:4px">${L.presenceLabels[f.presence] || f.presence} • ${escapeHtml(f.customStatus)}</div>
                 </div>
@@ -6165,18 +6259,32 @@
 
           ${BADGES.map(b => {
             const owned = state.currentUser.unlockedBadges.includes(b.badgeTitle);
-            const equipped = state.currentUser.equippedBadge === b.badgeTitle;
+            const isLoaf = b.badgeTitle === '👑 Supreme Loaf';
+            const isBucks = b.badgeTitle === 'Meow Bucks' || b.isMeowBucksBadge;
+            const equipped = isLoaf
+              ? (owned || state.currentUser.equippedBadge === b.badgeTitle)
+              : (isBucks
+                  ? (owned || state.currentUser.equippedBadge === b.badgeTitle)
+                  : state.currentUser.equippedBadge === b.badgeTitle);
             const bDesc = state.lang === 'ar' ? b.descriptionAr : b.description;
-            const effBadgePrice = getEffectiveCoinPrice(b.priceCoins);
-            const hasDisc = getUserPremiumDiscountPercent() > 0 && effBadgePrice < b.priceCoins;
+            const effBadgePrice = getEffectiveCoinPrice(b.priceCoins || 0);
+            const hasDisc = getUserPremiumDiscountPercent() > 0 && effBadgePrice < (b.priceCoins || 0);
             return `
               <div class="quest-card" style="justify-content:space-between">
                 <div>
-                  <span class="badge-tag" style="font-size:13px;padding:4px 10px">${escapeHtml(b.badgeTitle)}</span>
+                  ${b.isMeowBucksBadge
+                    ? `<div style="display:flex;align-items:center;gap:10px">
+                         <span class="badge-tag meowbucks-badge-tag" style="padding:3px 8px;background:rgba(16,185,129,0.18);border:1.5px solid rgba(16,185,129,0.55);display:inline-flex;align-items:center;border-radius:10px;box-shadow:0 2px 8px rgba(16,185,129,0.25)">
+                           ${renderMeowBucksBadgeImg(24)}
+                         </span>
+                         <span style="font-weight:900;font-size:14.5px;color:#10B981">${escapeHtml(b.badgeTitle)}</span>
+                         <span class="bucks-pill" style="font-size:11px;padding:2px 7px">${renderMeowBucksImg(14)} 5 Meow Bucks</span>
+                       </div>`
+                    : `<span class="badge-tag" style="font-size:13px;padding:4px 10px">${escapeHtml(b.badgeTitle)}</span>`}
                   <div style="color:var(--text-secondary);font-size:13px;margin-top:8px">${escapeHtml(bDesc)}</div>
                 </div>
-                <button class="btn-gold" onclick="buyOrEquipBadge('${b.badgeTitle}', ${b.priceCoins})">
-                  ${equipped ? L.equippedWord : (owned ? L.equipBadgeBtn : `${L.buyBadgeBtn(effBadgePrice)}${hasDisc ? ` (was ${b.priceCoins})` : ''}`)}
+                <button class="btn-gold" onclick="buyOrEquipBadge('${b.badgeTitle}', ${b.priceCoins || 0}, ${b.priceBucks || 0})">
+                  ${equipped ? L.equippedWord : (owned ? L.equipBadgeBtn : (b.priceBucks > 0 ? `${renderMeowBucksImg(15)} 5 ${L.meowBucks}` : `${L.buyBadgeBtn(effBadgePrice)}${hasDisc ? ` (was ${b.priceCoins})` : ''}`))}
                 </button>
               </div>
             `;
@@ -6252,7 +6360,7 @@
               </div>
               <div style="font-weight:800;font-size:18px;margin-top:8px">${escapeHtml(partner.displayName)}</div>
               <div style="color:var(--text-muted);font-size:12.5px">@${escapeHtml(partner.username)}</div>
-              <div style="margin-top:10px"><span class="badge-tag">${escapeHtml(partner.equippedBadge || partner.roleTitle)}</span></div>
+              <div style="margin-top:10px;display:flex;align-items:center;gap:6px;flex-wrap:wrap">${renderUserBadgesTags(partner)}</div>
               <div style="background:var(--card-bg);padding:12px;border-radius:12px;margin-top:14px;font-size:12.5px">
                 <div style="font-weight:800;color:var(--text-muted);font-size:10.5px">${L.statusHeader}</div>
                 <div style="margin-top:4px">${escapeHtml(partner.customStatus)}</div>
@@ -6878,7 +6986,7 @@
                     <div style="display:flex;gap:6px;flex-wrap:wrap">
                       ${state.currentUser.isOwner ? `<span class="owner-tag">${L.ownerTag}</span>` : ''}
                       ${isUserPremiumActive() ? `<span class="lifetime-premium-tag">${escapeHtml(getPremiumBadgeLabel())}</span>` : ''}
-                      ${state.currentUser.equippedBadge ? `<span class="badge-tag">${escapeHtml(state.currentUser.equippedBadge)}</span>` : ''}
+                      ${renderUserBadgesTags(state.currentUser)}
                     </div>
                   </div>
                   <div style="margin-top:8px;font-weight:900;font-size:15px;color:var(--gold)" id="preview-disp-name">${escapeHtml(state.currentUser.displayName)}</div>
@@ -6966,6 +7074,7 @@
           senderAvatar: state.currentUser.avatarEmoji,
           senderRoleColor: state.currentUser.roleColor,
           senderIsOwner: !!state.currentUser.isOwner,
+          senderBadges: getEquippedBadgesList(state.currentUser),
           senderBadge: state.currentUser.equippedBadge,
           content: `Welcome everykitty to ${name} ${emoji}! Grab a cardboard box and make yourselves at home! 🐾✨`,
           reactions: { '🐾': [state.currentUser.id] },
