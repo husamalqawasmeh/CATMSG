@@ -1148,6 +1148,8 @@
     const STORAGE_KEY = 'catmsg_saved_state_v1';
     const ACCOUNTS_KEY = 'catmsg_accounts_v2';
     const ACTIVE_USER_KEY = 'catmsg_active_username_v2';
+    const AUTH_SESSION_VERIFIED_KEY = 'catmsg_auth_verified_v6';
+    const DEVICE_REMEMBERED_USERS_KEY = 'catmsg_device_remembered_users_v1';
     const OWNER_LOGGED_IN_ONCE_KEY = 'catmsg_owner_logged_in_once_v1';
     const GLOBAL_SIGNOUT_EPOCH_KEY = 'catmsg_global_signout_epoch_v5';
     const OWNER_EMAIL = 'meowbuilderkitten@gmail.com';
@@ -2621,6 +2623,61 @@
       } catch (e) {}
     }
 
+    function getDeviceRememberedUsernames() {
+      try {
+        const raw = localStorage.getItem(DEVICE_REMEMBERED_USERS_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed.filter(u => typeof u === 'string' && u.trim()) : [];
+      } catch (e) {}
+      return [];
+    }
+
+    function rememberDeviceUsername(username) {
+      const clean = (username || '').toLowerCase().trim();
+      if (!clean) return;
+      try {
+        const list = getDeviceRememberedUsernames();
+        if (!list.includes(clean)) {
+          list.push(clean);
+          localStorage.setItem(DEVICE_REMEMBERED_USERS_KEY, JSON.stringify(list));
+        }
+      } catch (e) {}
+    }
+
+    function setVerifiedAuthSession(username) {
+      const clean = (username || '').toLowerCase().trim();
+      if (!clean) return;
+      try {
+        localStorage.setItem(ACTIVE_USER_KEY, clean);
+        localStorage.setItem(AUTH_SESSION_VERIFIED_KEY, JSON.stringify({
+          username: clean,
+          verifiedAt: Date.now()
+        }));
+        rememberDeviceUsername(clean);
+      } catch (e) {}
+    }
+
+    function clearVerifiedAuthSession() {
+      try {
+        localStorage.removeItem(ACTIVE_USER_KEY);
+        localStorage.removeItem(AUTH_SESSION_VERIFIED_KEY);
+      } catch (e) {}
+    }
+
+    function getVerifiedSessionUsername() {
+      try {
+        const active = (localStorage.getItem(ACTIVE_USER_KEY) || '').toLowerCase().trim();
+        const rawVerified = localStorage.getItem(AUTH_SESSION_VERIFIED_KEY);
+        if (!active || !rawVerified) return null;
+        const parsed = JSON.parse(rawVerified);
+        if (!parsed || typeof parsed.username !== 'string') return null;
+        const verifiedUser = parsed.username.toLowerCase().trim();
+        if (!verifiedUser || verifiedUser !== active) return null;
+        return verifiedUser;
+      } catch (e) {}
+      return null;
+    }
+
     function getUserStorageKey(username) {
       const clean = (username || 'abood').toLowerCase().trim();
       return (clean === 'abood' || clean === 'captain_purr') ? STORAGE_KEY : `catmsg_user_${clean}_v2`;
@@ -3008,10 +3065,12 @@
     }
 
     async function loadSavedUserData(targetUsername = null) {
-      let activeUser = (targetUsername || localStorage.getItem(ACTIVE_USER_KEY) || 'abood').toLowerCase();
+      if (!state.isSignedIn) return;
+      let activeUser = (targetUsername || getVerifiedSessionUsername() || '').toLowerCase().trim();
+      if (!activeUser) return;
       if (activeUser === 'captain_purr') {
         activeUser = 'abood';
-        localStorage.setItem(ACTIVE_USER_KEY, 'abood');
+        setVerifiedAuthSession('abood');
       }
       const storageKey = getUserStorageKey(activeUser);
       let localSnap = null;
@@ -3030,7 +3089,7 @@
             localSnap = accEntry.snapshot;
           }
         }
-        if (localSnap) {
+        if (localSnap && state.isSignedIn) {
           applySnapshot(localSnap);
           if (state.currentUser.isOwner && !state.currentUser.avatarManuallyCustomized && localSnap.currentUser && localSnap.currentUser.avatarEmoji !== '🐱') {
             localNeedsPersist = true;
@@ -3042,6 +3101,7 @@
 
       // Always check cloud snapshot so account progress syncs across all browsers when logged into the same account
       const cloudSnap = await fetchCloudUserSnapshot(activeUser);
+      if (!state.isSignedIn) return;
       if (cloudSnap) {
         const bestSnap = chooseBestSnapshot(localSnap, cloudSnap);
         if (bestSnap) {
@@ -3061,9 +3121,13 @@
     }
 
     function autoPersistIfEnabled() {
+      if (!state.isSignedIn) return;
+      const verifiedUser = getVerifiedSessionUsername();
+      if (!verifiedUser) return;
       try {
         const snap = buildSerializableSnapshot();
-        const key = (state.currentUser.username || 'abood').toLowerCase();
+        const key = (state.currentUser.username || verifiedUser).toLowerCase().trim();
+        if (!key || key !== verifiedUser) return;
         const storageKey = getUserStorageKey(key);
         localStorage.setItem(storageKey, JSON.stringify(snap));
         localStorage.setItem(ACTIVE_USER_KEY, key);
@@ -3100,43 +3164,41 @@
     }
 
     window.addEventListener('beforeunload', () => {
-      autoPersistIfEnabled();
+      if (state.isSignedIn) {
+        autoPersistIfEnabled();
+      }
     });
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'hidden') {
+      if (document.visibilityState === 'hidden' && state.isSignedIn) {
         autoPersistIfEnabled();
       }
     });
 
-    // Session Persistence & Cross-Browser Cloud Account Sync (Progress is preserved across updates)
+    // Strict Session Persistence: NEVER auto-login into any account without a verified password session
     (async function initSessionAndSync() {
       syncPromoCodesFromCloud();
       await syncAccountsFromCloud();
       try {
-        let active = localStorage.getItem(ACTIVE_USER_KEY);
-        // If active user is not explicitly in localStorage, check if an existing account was saved locally
-        if (!active) {
-          const storedAccs = getStoredAccounts();
-          const accKeys = Object.keys(storedAccs);
-          if (accKeys.includes('abood') || localStorage.getItem(STORAGE_KEY) || localStorage.getItem(OWNER_LOGGED_IN_ONCE_KEY)) {
-            active = 'abood';
-            localStorage.setItem(ACTIVE_USER_KEY, 'abood');
-          } else if (accKeys.length === 1) {
-            active = accKeys[0];
-            localStorage.setItem(ACTIVE_USER_KEY, active);
-          }
-        }
-
-        if (active) {
+        const verifiedUser = getVerifiedSessionUsername();
+        if (verifiedUser) {
           state.isSignedIn = true;
-          await loadSavedUserData(active);
+          await loadSavedUserData(verifiedUser);
+          render();
         } else {
+          // Clear any legacy/unverified active user key so strangers can never auto-enter any account
+          clearVerifiedAuthSession();
           state.isSignedIn = false;
+          if (_lastRenderedViewKey !== 'auth_portal') {
+            render();
+          }
         }
       } catch (e) {
         console.warn('Init session error:', e);
+        state.isSignedIn = false;
+        if (_lastRenderedViewKey !== 'auth_portal') {
+          render();
+        }
       }
-      render();
     })();
 
     // --- SIGN IN / SIGN UP / GOOGLE LOGIN / SIGN OUT FUNCTIONS ---
@@ -3144,12 +3206,11 @@
       if (state.isSignedIn) {
         autoPersistIfEnabled();
       }
-      localStorage.removeItem(ACTIVE_USER_KEY);
+      clearVerifiedAuthSession();
       state.isSignedIn = false;
       state.authTab = 'signin';
       state.showGoogleAuthPanel = false;
       state.modal = null;
-      syncAccountsFromCloud().then(() => render());
       render();
     }
 
@@ -3186,7 +3247,15 @@
         const ownerAcc = accounts['abood'] || accounts['captain_purr'] || null;
         const bestOwner = chooseBestSnapshot(ownerAcc && ownerAcc.snapshot, cloudOwnerSnap);
         const storedOwnerPwd = (ownerAcc && ownerAcc.password) || (bestOwner && bestOwner.accountPassword) || (bestOwner && bestOwner.currentUser && bestOwner.currentUser.accountPassword) || '';
-        if (storedOwnerPwd && storedOwnerPwd !== password) {
+        if (!storedOwnerPwd) {
+          showToast(
+            state.lang === 'ar'
+              ? '😾 تعذر التحقق من كلمة مرور حساب المالك من الخادم! تحقق من اتصالك بالإنترنت وحاول مرة أخرى.'
+              : '😾 Could not verify Owner password from server! Please check your connection and try again.'
+          );
+          return;
+        }
+        if (storedOwnerPwd !== password) {
           showToast(
             state.lang === 'ar'
               ? '😾 كلمة المرور غير صحيحة لحساب المالك @abood!'
@@ -3195,11 +3264,8 @@
           return;
         }
         markOwnerLoggedInOnce();
-        await quickOwnerLogin();
+        await completeVerifiedOwnerSignIn();
         state.currentUser.googleEmail = rawEmail;
-        if (!storedOwnerPwd) {
-          state.currentUser.accountPassword = password;
-        }
         state.showGoogleAuthPanel = false;
         autoPersistIfEnabled();
         showToast(
@@ -3210,7 +3276,10 @@
         return;
       }
 
-      const localPart = rawEmail.split('@')[0].replace(/[^a-z0-9_]/gi, '_').toLowerCase() || 'google_cat';
+      const rawLocalPart = rawEmail.split('@')[0].replace(/[^a-z0-9_]/gi, '_').toLowerCase() || 'google_cat';
+      const localPart = ['abood', 'captain_purr', 'captainpurr', 'owner'].includes(rawLocalPart)
+        ? `${rawLocalPart}_cat`
+        : rawLocalPart;
       const emailMatchedAcc = Object.values(accounts).find(a =>
         a && typeof a === 'object' && (
           String(a.googleEmail || '').toLowerCase() === rawEmail ||
@@ -3285,7 +3354,7 @@
 
       state.isSignedIn = true;
       state.showGoogleAuthPanel = false;
-      localStorage.setItem(ACTIVE_USER_KEY, username);
+      setVerifiedAuthSession(username);
       autoPersistIfEnabled();
       showToast(
         state.lang === 'ar'
@@ -3294,7 +3363,7 @@
       );
     }
 
-    async function quickOwnerLogin() {
+    async function completeVerifiedOwnerSignIn() {
       markOwnerLoggedInOnce();
       const accounts = await syncAccountsFromCloud();
       const cloudOwner = await fetchCloudUserSnapshot('abood');
@@ -3354,7 +3423,7 @@
       state.users = normalizeUsersToMeowAi(state.users, state.currentUser.removedFriendIds);
       state.quests = ensureAllUsersQuestsMerged(state.quests);
       state.isSignedIn = true;
-      localStorage.setItem(ACTIVE_USER_KEY, 'abood');
+      setVerifiedAuthSession('abood');
       autoPersistIfEnabled();
       showToast(state.lang === 'ar' ? '👑💎 مرحباً بعودتك يا قائد القلعة abood (اشتراك بريميوم مدى الحياة مفعّل)!' : '👑💎 Welcome back, Castle Owner abood (CatMsg Premium Lifetime Active)!');
     }
@@ -3411,7 +3480,15 @@
       const storedPassword = (acc && acc.password) || (bestSnap && bestSnap.accountPassword) || (bestSnap && bestSnap.currentUser && bestSnap.currentUser.accountPassword) || '';
 
       if (isOwnerUsername) {
-        if (storedPassword && storedPassword !== password) {
+        if (!storedPassword) {
+          showToast(
+            state.lang === 'ar'
+              ? '😾 تعذر التحقق من كلمة مرور حساب المالك من الخادم! تحقق من اتصالك بالإنترنت وحاول مرة أخرى.'
+              : '😾 Could not verify Owner password from server! Please check your connection and try again.'
+          );
+          return;
+        }
+        if (storedPassword !== password) {
           showToast(
             state.lang === 'ar'
               ? '😾 كلمة المرور غير صحيحة لحساب المالك @abood!'
@@ -3419,11 +3496,7 @@
           );
           return;
         }
-        await quickOwnerLogin();
-        if (!storedPassword) {
-          state.currentUser.accountPassword = password;
-          autoPersistIfEnabled();
-        }
+        await completeVerifiedOwnerSignIn();
         return;
       }
 
@@ -3454,7 +3527,7 @@
       }
 
       state.isSignedIn = true;
-      localStorage.setItem(ACTIVE_USER_KEY, username);
+      setVerifiedAuthSession(username);
       autoPersistIfEnabled();
       showToast(
         state.lang === 'ar'
@@ -3550,7 +3623,7 @@
       saveStoredAccounts(accounts);
 
       state.isSignedIn = true;
-      localStorage.setItem(ACTIVE_USER_KEY, username);
+      setVerifiedAuthSession(username);
       autoPersistIfEnabled();
       showToast(
         state.lang === 'ar'
@@ -5038,10 +5111,11 @@
 
     function renderAuthPortal() {
       const L = t();
-      const ownerLoggedOnce = hasOwnerLoggedInOnce();
       const accounts = getStoredAccounts();
-      const rememberedUsers = Object.values(accounts).filter(a => a && a.username && a.username !== 'abood' && a.username !== 'captain_purr');
-      const lastUser = localStorage.getItem(ACTIVE_USER_KEY) || '';
+      const deviceRememberedNames = getDeviceRememberedUsernames();
+      const rememberedUsers = deviceRememberedNames
+        .map(uname => accounts[uname] || { username: uname, avatarEmoji: '🐱' })
+        .filter(a => a && a.username && a.username !== 'abood' && a.username !== 'captain_purr');
 
       return `
         <div class="auth-overlay">
@@ -5060,7 +5134,7 @@
 
             ${state.authTab === 'signin' ? `
               <div style="font-size:12px;font-weight:700;color:var(--text-secondary);margin-bottom:4px">${L.usernameLabel}</div>
-              <input id="auth-username" class="composer-input" style="width:100%;margin-bottom:10px" placeholder="Enter your username..." value="${escapeHtml(lastUser)}" />
+              <input id="auth-username" class="composer-input" style="width:100%;margin-bottom:10px" placeholder="Enter your username..." value="" />
 
               <div style="font-size:12px;font-weight:700;color:var(--text-secondary);margin-bottom:4px">${L.passwordLabel}</div>
               <input id="auth-password" type="password" class="composer-input" style="width:100%;margin-bottom:14px" placeholder="••••••••" onkeydown="if(event.key==='Enter'){handleSignInSubmit()}" />
@@ -5068,12 +5142,6 @@
               <button class="btn-primary" style="width:100%;justify-content:center;padding:12px" onclick="handleSignInSubmit()">
                 ${L.signInBtn}
               </button>
-
-              ${ownerLoggedOnce ? `
-                <button class="btn-gold" style="width:100%;margin-top:10px;padding:11px" onclick="quickOwnerLogin()">
-                  ${L.quickOwnerBtn}
-                </button>
-              ` : ''}
             ` : `
               <div style="font-size:12px;font-weight:700;color:var(--text-secondary);margin-bottom:4px">${L.usernameLabel}</div>
               <input id="signup-username" class="composer-input" style="width:100%;margin-bottom:10px" placeholder="e.g. whisker_knight" />
