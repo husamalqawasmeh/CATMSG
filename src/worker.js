@@ -52,8 +52,8 @@ export class CatMsgStorageDO {
           const body = await request.json();
           const nowIso = new Date().toISOString();
 
-          if (saveKey === "__promo_codes_registry__") {
-            await this.ctx.storage.put("userdata:__promo_codes_registry__", body || {});
+          if (saveKey === "__promo_codes_registry__" || saveKey === "__hmj_levels__" || saveKey === "__hmj_lists__") {
+            await this.ctx.storage.put(`userdata:${saveKey}`, body || {});
             return jsonResponse({
               ok: true,
               key: saveKey,
