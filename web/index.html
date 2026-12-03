@@ -2825,8 +2825,15 @@
           for (const [k, v] of Object.entries(hmjB.secretCoins || {})) {
             mergedCoins[k] = Math.max(mergedCoins[k] || 0, v || 0);
           }
+          const fishTimeA = hmjA.fishUpdatedAt ? (Date.parse(hmjA.fishUpdatedAt) || 0) : 0;
+          const fishTimeB = hmjB.fishUpdatedAt ? (Date.parse(hmjB.fishUpdatedAt) || 0) : 0;
+          const resolvedFish = (fishTimeA === 0 && fishTimeB === 0)
+            ? Math.max(hmjA.fish || 0, hmjB.fish || 0)
+            : (fishTimeB >= fishTimeA ? (hmjB.fish || 0) : (hmjA.fish || 0));
+          const resolvedFishAt = fishTimeB >= fishTimeA ? (hmjB.fishUpdatedAt || hmjA.fishUpdatedAt || null) : (hmjA.fishUpdatedAt || null);
+          const winHmj = winner.currentUser.hmjProgress || {};
           winner.currentUser.hmjProgress = {
-            ...(winner.currentUser.hmjProgress || {}),
+            ...winHmj,
             completedLevels: { ...(hmjA.completedLevels || {}), ...(hmjB.completedLevels || {}) },
             bestPercent: mergedBest,
             secretCoins: mergedCoins,
@@ -2836,7 +2843,14 @@
             challengeUnlocked: !!(hmjA.challengeUnlocked || hmjB.challengeUnlocked),
             challengeCompleted: !!(hmjA.challengeCompleted || hmjB.challengeCompleted),
             unlockedSkins: Array.from(new Set(['classic_cat', ...(hmjA.unlockedSkins || []), ...(hmjB.unlockedSkins || [])])),
-            selectedSkin: (winner.currentUser.hmjProgress && winner.currentUser.hmjProgress.selectedSkin) || hmjB.selectedSkin || hmjA.selectedSkin || 'classic_cat',
+            selectedSkin: winHmj.selectedSkin || hmjB.selectedSkin || hmjA.selectedSkin || 'classic_cat',
+            unlockedTrails: Array.from(new Set(['classic_spark', ...(hmjA.unlockedTrails || []), ...(hmjB.unlockedTrails || [])])),
+            selectedTrail: winHmj.selectedTrail || hmjB.selectedTrail || hmjA.selectedTrail || 'classic_spark',
+            customColor: typeof winHmj.customColor === 'string' ? winHmj.customColor : (hmjB.customColor || hmjA.customColor || ''),
+            glowFrameEnabled: typeof winHmj.glowFrameEnabled === 'boolean' ? winHmj.glowFrameEnabled : !!(hmjB.glowFrameEnabled || hmjA.glowFrameEnabled),
+            glowFrameColor: winHmj.glowFrameColor || hmjB.glowFrameColor || hmjA.glowFrameColor || 'match',
+            fish: resolvedFish,
+            fishUpdatedAt: resolvedFishAt,
             likedLevels: Array.from(new Set([...(hmjA.likedLevels || []), ...(hmjB.likedLevels || [])])),
             likedLists: Array.from(new Set([...(hmjA.likedLists || []), ...(hmjB.likedLists || [])])),
             stars: Math.max(hmjA.stars || 0, hmjB.stars || 0),

@@ -6,7 +6,9 @@
  *  - 4 Handcrafted Main Levels
  *  - The Challenge (Secret Vault Gate + intense Challenge stage)
  *  - 3 Multi-Stage Gauntlets with Unlockable Chests & Trails/Skins
- *  - Gaming Cat Storyline: Fix Pixel's MeowBox (Xbox) across 4 hardware repair missions for +100 MeowCoins, Exclusive Badge & MeowBox Cube Skin
+ *  - Gaming Cat Storyline: Fix Pixel's MeowBox (Xbox) across 4 hardware repair missions for +100 🐟 Fish, Exclusive Badge & MeowBox Cube Skin
+ *  - Fish (🐟) Economy: Earn Fish from levels, Gauntlets, The Challenge & Storyline to buy Cat Icons & Trails
+ *  - Free Color Picker & Free Glowing Frame customization for your Cat Cube & Ship
  *  - Visual Grid Level Editor + Playtest + Cloud Publishing
  *  - Online Community Levels with Creator Rating Option (Stars, Difficulty, Featured/Epic, Likes, Creator Points)
  *  - Custom Level Lists (create, publish, like, track completion progress)
@@ -29,12 +31,54 @@
   };
 
   const CUBE_SKINS = [
-    { id: 'classic_cat', name: 'Classic Cat', emoji: '🐱', body: '#FF9F68', border: '#FFD166', trail: '#FFD166', unlockText: 'Default' },
-    { id: 'cyber_cat',   name: 'Cyber Kitty', emoji: '😸', body: '#5CE1E6', border: '#FFFFFF', trail: '#5CE1E6', unlockText: 'Earn 4 Stars' },
-    { id: 'flame_paw',   name: 'Flame Paw',   emoji: '🦁', body: '#FF6B6B', border: '#FFD166', trail: '#FF9F68', unlockText: 'Fire Paw Gauntlet' },
-    { id: 'frost_cat',   name: 'Frost Whisker', emoji: '❄️', body: '#74C0FC', border: '#E7F5FF', trail: '#A5D8FF', unlockText: 'Frost Whisker Gauntlet' },
-    { id: 'cosmic_cat',  name: 'Galaxy Loaf', emoji: '🌌', body: '#9D4EDD', border: '#5CE1E6', trail: '#C77DFF', unlockText: 'Cosmic Cat Gauntlet' },
-    { id: 'meowbox_cat', name: 'MeowBox VIP', emoji: '🎮', body: '#10B981', border: '#A7F3D0', trail: '#34D399', unlockText: 'Fix Pixel\'s MeowBox' }
+    { id: 'classic_cat', name: 'Classic Cat',     emoji: '🐱', body: '#FF9F68', border: '#FFD166', trail: '#FFD166', priceFish: 0,   unlockText: 'Free Default' },
+    { id: 'neon_tabby',  name: 'Neon Tabby',      emoji: '😺', body: '#FF7EB6', border: '#FFFFFF', trail: '#FF7EB6', priceFish: 20,  unlockText: '20 🐟 Fish' },
+    { id: 'cool_cat',    name: 'Cool Shades Cat', emoji: '😎', body: '#FFD166', border: '#FFFFFF', trail: '#FFD166', priceFish: 35,  unlockText: '35 🐟 Fish' },
+    { id: 'ninja_kitty', name: 'Ninja Kitty',     emoji: '🥷', body: '#3B3355', border: '#5CE1E6', trail: '#5CE1E6', priceFish: 50,  unlockText: '50 🐟 Fish' },
+    { id: 'royal_loaf',  name: 'Royal Loaf',      emoji: '👑', body: '#F59E0B', border: '#FEF08A', trail: '#FFD166', priceFish: 75,  unlockText: '75 🐟 Fish' },
+    { id: 'cyber_bot',   name: 'Cyber Meowbot',   emoji: '🤖', body: '#06B6D4', border: '#E0F2FE', trail: '#5CE1E6', priceFish: 100, unlockText: '100 🐟 Fish' },
+    { id: 'dragon_cat',  name: 'Dragon Cat',      emoji: '🐉', body: '#EF4444', border: '#FFD166', trail: '#FF6B6B', priceFish: 150, unlockText: '150 🐟 Fish' },
+    { id: 'cyber_cat',   name: 'Cyber Kitty',     emoji: '😸', body: '#5CE1E6', border: '#FFFFFF', trail: '#5CE1E6', priceFish: 40,  unlockText: '4 ⭐ Stars or 40 🐟' },
+    { id: 'flame_paw',   name: 'Flame Paw',       emoji: '🦁', body: '#FF6B6B', border: '#FFD166', trail: '#FF9F68', priceFish: 0,   unlockText: 'Fire Paw Gauntlet' },
+    { id: 'frost_cat',   name: 'Frost Whisker',   emoji: '❄️', body: '#74C0FC', border: '#E7F5FF', trail: '#A5D8FF', priceFish: 0,   unlockText: 'Frost Whisker Gauntlet' },
+    { id: 'cosmic_cat',  name: 'Galaxy Loaf',     emoji: '🌌', body: '#9D4EDD', border: '#5CE1E6', trail: '#C77DFF', priceFish: 0,   unlockText: 'Cosmic Cat Gauntlet' },
+    { id: 'meowbox_cat', name: 'MeowBox VIP',     emoji: '🎮', body: '#10B981', border: '#A7F3D0', trail: '#34D399', priceFish: 0,   unlockText: 'Fix Pixel\'s MeowBox' }
+  ];
+
+  const TRAILS = [
+    { id: 'classic_spark',   name: 'Classic Spark',       icon: '✨', priceFish: 0,   preview: 'linear-gradient(90deg,#FFD166,#FF9F68)', desc: 'Clean geometric glow matching your Cube color.' },
+    { id: 'rainbow_ribbon',  name: 'Rainbow Ribbon',      icon: '🌈', priceFish: 25,  preview: 'linear-gradient(90deg,#FF5A5F,#FFD166,#43D9AD,#5CE1E6,#C77DFF)', desc: 'Vibrant cycling rainbow streak behind your cat!' },
+    { id: 'plasma_fire',     name: 'Plasma Fire',         icon: '🔥', priceFish: 35,  preview: 'linear-gradient(90deg,#EF4444,#F97316,#FDE047)', desc: 'Blazing orange-gold ember trail!' },
+    { id: 'hyper_lightning', name: 'Hyper Lightning',     icon: '⚡', priceFish: 45,  preview: 'linear-gradient(90deg,#06B6D4,#5CE1E6,#FFFFFF)', desc: 'Electric cyan-white high-voltage bolts!' },
+    { id: 'sakura_petals',   name: 'Sakura Sparkles',     icon: '🌸', priceFish: 55,  preview: 'linear-gradient(90deg,#EC4899,#FF7EB6,#FBCFE8)', desc: 'Glowing pink diamond petals!' },
+    { id: 'stardust_comet',  name: 'Stardust Comet',      icon: '🌌', priceFish: 80,  preview: 'linear-gradient(90deg,#7C3AED,#C77DFF,#5CE1E6)', desc: 'Deep galaxy purple & cyan comet tail!' },
+    { id: 'golden_fish',     name: 'Golden Fish Stream',  icon: '🐟', priceFish: 100, preview: 'linear-gradient(90deg,#F59E0B,#FFD166,#FEF08A)', desc: 'Shimmering golden stream with sparkling 🐟 glints!' }
+  ];
+
+  const FREE_COLOR_PRESETS = [
+    { id: 'default', label: 'Icon Default', hex: '' },
+    { id: 'orange',  label: 'Tangerine',    hex: '#FF9F68' },
+    { id: 'cyan',    label: 'Cyber Cyan',   hex: '#5CE1E6' },
+    { id: 'pink',    label: 'Hot Pink',     hex: '#FF7EB6' },
+    { id: 'green',   label: 'MeowBox',      hex: '#10B981' },
+    { id: 'gold',    label: 'Gold',         hex: '#FFD166' },
+    { id: 'purple',  label: 'Neon Purple',  hex: '#C77DFF' },
+    { id: 'red',     label: 'Crimson',      hex: '#FF5A5F' },
+    { id: 'mint',    label: 'Mint',         hex: '#43D9AD' },
+    { id: 'blue',    label: 'Electric Blue',hex: '#3B82F6' },
+    { id: 'white',   label: 'Pure White',   hex: '#F8FAFC' },
+    { id: 'dark',    label: 'Obsidian',     hex: '#1E1B2E' }
+  ];
+
+  const GLOW_FRAME_PRESETS = [
+    { id: 'match',   label: 'Match Cube', hex: 'match' },
+    { id: 'rainbow', label: '🌈 Rainbow', hex: 'rainbow' },
+    { id: 'gold',    label: 'Gold',       hex: '#FFD166' },
+    { id: 'cyan',    label: 'Cyan',       hex: '#5CE1E6' },
+    { id: 'pink',    label: 'Pink',       hex: '#FF7EB6' },
+    { id: 'green',   label: 'MeowBox',    hex: '#10B981' },
+    { id: 'purple',  label: 'Purple',     hex: '#C77DFF' },
+    { id: 'white',   label: 'White',      hex: '#FFFFFF' }
   ];
 
   const DIFFICULTIES = [
@@ -77,7 +121,7 @@
       theme: 'cyber',
       bpm: 128,
       baseSpeed: 295,
-      rewardCoins: 15,
+      rewardFish: 15,
       description: 'Bounce into the neon grid! Master clean jumps, yellow jump pads, and your first Ship flight.',
       objects: buildObjects([
         { t: 'spike', x: 11, y: 0 },
@@ -109,7 +153,7 @@
       theme: 'neonpink',
       bpm: 136,
       baseSpeed: 315,
-      rewardCoins: 20,
+      rewardFish: 20,
       description: 'Jump Orbs and Pink High Pads! Tap mid-air inside glowing rings to chain stylish leaps.',
       objects: buildObjects([
         { t: 'spike', x: 10, y: 0 }, { t: 'spike', x: 11, y: 0 },
@@ -140,7 +184,7 @@
       theme: 'emerald',
       bpm: 146,
       baseSpeed: 335,
-      rewardCoins: 25,
+      rewardFish: 25,
       description: 'Speed Portals engaged! Navigate orb staircases and tight emerald ship corridors.',
       objects: buildObjects([
         { t: 'spike', x: 10, y: 0 },
@@ -173,7 +217,7 @@
       theme: 'sunset',
       bpm: 160,
       baseSpeed: 355,
-      rewardCoins: 35,
+      rewardFish: 35,
       description: 'High-octane rhythm gauntlet! Fast portals, double orb chains, and precision ship weaves.',
       objects: buildObjects([
         { t: 'spike', x: 10, y: 0 }, { t: 'spike', x: 11, y: 0 },
@@ -209,7 +253,7 @@
     theme: 'crimson',
     bpm: 168,
     baseSpeed: 350,
-    rewardCoins: 30,
+    rewardFish: 30,
     description: 'The Vault Keeper\'s ultimate test! Short, intense, and packed with Cube ↔ Ship swaps.',
     objects: buildObjects([
       { t: 'portal_fast', x: 7, y: 0 },
@@ -237,9 +281,9 @@
       name: 'Fire Paw Gauntlet',
       icon: '🔥',
       color: '#FF6B6B',
-      rewardCoins: 25,
+      rewardFish: 25,
       rewardSkin: 'flame_paw',
-      rewardLabel: '+25 🪙 + 🔥 Flame Paw Skin',
+      rewardLabel: '+25 🐟 Fish + 🔥 Flame Paw Icon',
       levels: [
         {
           id: 'g_fire_1', name: 'Ember Hop', creator: 'Gauntlet Master', difficulty: 'easy', stars: 2, theme: 'sunset', bpm: 130, baseSpeed: 300,
@@ -277,9 +321,9 @@
       name: 'Frost Whisker Gauntlet',
       icon: '❄️',
       color: '#5CE1E6',
-      rewardCoins: 35,
+      rewardFish: 35,
       rewardSkin: 'frost_cat',
-      rewardLabel: '+35 🪙 + ❄️ Frost Whisker Skin',
+      rewardLabel: '+35 🐟 Fish + ❄️ Frost Whisker Icon',
       levels: [
         {
           id: 'g_frost_1', name: 'Ice Cube Slide', creator: 'Gauntlet Master', difficulty: 'normal', stars: 3, theme: 'cyber', bpm: 132, baseSpeed: 310,
@@ -318,9 +362,9 @@
       name: 'Cosmic Cat Gauntlet',
       icon: '🌌',
       color: '#C77DFF',
-      rewardCoins: 50,
+      rewardFish: 50,
       rewardSkin: 'cosmic_cat',
-      rewardLabel: '+50 🪙 + 🌌 Galaxy Loaf Skin',
+      rewardLabel: '+50 🐟 Fish + 🌌 Galaxy Loaf Icon',
       levels: [
         {
           id: 'g_cos_1', name: 'Starlight Jump', creator: 'Gauntlet Master', difficulty: 'hard', stars: 6, theme: 'cosmic', bpm: 145, baseSpeed: 330,
@@ -429,7 +473,7 @@
       partIcon: '🎮',
       title: 'Ch. 4: Final Reboot!',
       dialogue: '"This is it! Flash the MeowBox OS Chip in one final Cube + Ship dash and claim your legendary Gaming Cat reward!"',
-      afterDialogue: '"WOOHOO!! 🟢 MEOWBOX IS FIXED!! Green light shining bright! Claim your +100 MeowCoins, 🎮 MeowBox Mechanic Badge, and MeowBox VIP Cube Skin!"',
+      afterDialogue: '"WOOHOO!! 🟢 MEOWBOX IS FIXED!! Green light shining bright! Claim your +100 🐟 Fish, 🎮 MeowBox Mechanic Badge, and MeowBox VIP Cube Icon!"',
       level: {
         id: 'story_lv_4', name: 'Repair 4: MeowBox Reboot', creator: 'Pixel the Gaming Cat', difficulty: 'harder', stars: 7, theme: 'emerald', bpm: 156, baseSpeed: 340,
         objects: buildObjects([
@@ -660,6 +704,13 @@
         challengeCompleted: false,
         unlockedSkins: ['classic_cat'],
         selectedSkin: 'classic_cat',
+        unlockedTrails: ['classic_spark'],
+        selectedTrail: 'classic_spark',
+        customColor: '',
+        glowFrameEnabled: false,
+        glowFrameColor: 'match',
+        fish: 0,
+        fishUpdatedAt: null,
         likedLevels: [],
         likedLists: [],
         creatorPoints: 0,
@@ -678,6 +729,13 @@
     if (!Array.isArray(p.unlockedSkins)) p.unlockedSkins = ['classic_cat'];
     if (!p.unlockedSkins.includes('classic_cat')) p.unlockedSkins.unshift('classic_cat');
     if (!p.selectedSkin) p.selectedSkin = 'classic_cat';
+    if (!Array.isArray(p.unlockedTrails)) p.unlockedTrails = ['classic_spark'];
+    if (!p.unlockedTrails.includes('classic_spark')) p.unlockedTrails.unshift('classic_spark');
+    if (!p.selectedTrail) p.selectedTrail = 'classic_spark';
+    if (typeof p.customColor !== 'string') p.customColor = '';
+    if (typeof p.glowFrameEnabled !== 'boolean') p.glowFrameEnabled = false;
+    if (typeof p.glowFrameColor !== 'string' || !p.glowFrameColor) p.glowFrameColor = 'match';
+    if (typeof p.fish !== 'number') p.fish = 0;
     if (!Array.isArray(p.likedLevels)) p.likedLevels = [];
     if (!Array.isArray(p.likedLists)) p.likedLists = [];
     if (typeof p.stars !== 'number') p.stars = 0;
@@ -686,6 +744,13 @@
       p.unlockedSkins.push('cyber_cat');
     }
     return p;
+  }
+
+  function addFish(delta) {
+    const p = getProgress();
+    p.fish = Math.max(0, (p.fish || 0) + delta);
+    p.fishUpdatedAt = new Date().toISOString();
+    return p.fish;
   }
 
   function persistHost() {
@@ -785,6 +850,34 @@
   function getSkinObj() {
     const p = getProgress();
     return CUBE_SKINS.find(s => s.id === p.selectedSkin) || CUBE_SKINS[0];
+  }
+
+  function getTrailObj() {
+    const p = getProgress();
+    return TRAILS.find(t => t.id === p.selectedTrail) || TRAILS[0];
+  }
+
+  function getResolvedPlayerStyle(nowSec = 0) {
+    const p = getProgress();
+    const skin = getSkinObj();
+    const trail = getTrailObj();
+    const bodyColor = (p.customColor && p.customColor.trim()) ? p.customColor.trim() : skin.body;
+    const borderColor = (p.customColor && p.customColor.trim()) ? '#FFFFFF' : skin.border;
+    let glowColor = bodyColor;
+    if (p.glowFrameColor === 'rainbow') {
+      glowColor = `hsl(${Math.floor((nowSec * 140) % 360)}, 95%, 64%)`;
+    } else if (p.glowFrameColor && p.glowFrameColor !== 'match') {
+      glowColor = p.glowFrameColor;
+    }
+    return {
+      skin,
+      trail,
+      emoji: skin.emoji,
+      bodyColor,
+      borderColor,
+      glowFrameEnabled: !!p.glowFrameEnabled,
+      glowColor
+    };
   }
 
   function resetRun(useCheckpoint = false) {
@@ -919,18 +1012,16 @@
         prog.secretCoins[lv.id] = play.collectedCoins.size;
       }
 
-      // Award stars & MeowCoins on first normal-mode completion
+      // Award Stars & Fish on first normal-mode completion
       if (!alreadyDone) {
         const starGain = lv.stars || (lv.rated ? 3 : 1);
         prog.stars = (prog.stars || 0) + starGain;
         if (prog.stars >= 4 && !prog.unlockedSkins.includes('cyber_cat')) {
           prog.unlockedSkins.push('cyber_cat');
         }
-        const coinBonus = lv.rewardCoins || (ctx.type === 'online' ? 10 : 12);
-        if (window.state && window.state.currentUser) {
-          window.state.currentUser.meowCoins = (window.state.currentUser.meowCoins || 0) + coinBonus;
-        }
-        rewardMsg = `+${starGain} ⭐ & +${coinBonus} 🪙 MeowCoins!`;
+        const fishBonus = lv.rewardFish || (ctx.type === 'online' ? 10 : 12);
+        addFish(fishBonus);
+        rewardMsg = `+${starGain} ⭐ & +${fishBonus} 🐟 Fish!`;
       }
 
       if (ctx.type === 'challenge') {
@@ -949,7 +1040,7 @@
 
       persistHost();
     } else {
-      rewardMsg = 'Practice Complete! Try Normal Mode for Stars & MeowCoins!';
+      rewardMsg = 'Practice Complete! Try Normal Mode for Stars & 🐟 Fish!';
     }
 
     updateHudDom();
@@ -970,8 +1061,8 @@
     play.player.dead = true;
     play.deadTimer = 0.55;
     SFX.crash();
-    const skin = getSkinObj();
-    spawnParticles(play.player.x + 16, play.player.y + 16, skin.body, 22, 270);
+    const style = getResolvedPlayerStyle(performance.now() / 1000);
+    spawnParticles(play.player.x + 16, play.player.y + 16, style.bodyColor, 22, 270);
 
     // Save best %
     if (!play.practiceMode && hmj.activeLevel) {
@@ -1028,7 +1119,7 @@
         p.vy = JUMP_V;
         p.onGround = false;
         SFX.jump();
-        spawnParticles(p.x + p.size / 2, p.y + p.size, getSkinObj().trail, 5, 110);
+        spawnParticles(p.x + p.size / 2, p.y + p.size, getResolvedPlayerStyle(performance.now() / 1000).bodyColor, 5, 110);
       }
       p.vy += GRAVITY * dt;
       if (p.vy > 1050) p.vy = 1050;
@@ -1281,17 +1372,70 @@
       ctx.fillRect(finSx - 12, 0, 36, GROUND_Y);
     }
 
-    // Player neon trail
-    const skin = getSkinObj();
-    for (const tr of play.trail) {
+    // Player custom trail (Classic Spark, Rainbow, Plasma Fire, Lightning, Sakura, Stardust, Golden Fish)
+    const style = getResolvedPlayerStyle(now);
+    const trailId = style.trail.id;
+    for (let ti = 0; ti < play.trail.length; ti++) {
+      const tr = play.trail[ti];
       const tx = tr.x - camX;
-      ctx.fillStyle = skin.trail;
-      ctx.globalAlpha = Math.max(0, tr.alpha * 0.45);
-      ctx.fillRect(tx - 4, tr.y - 4, 8, 8);
+      const ratio = (ti + 1) / Math.max(1, play.trail.length);
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, tr.alpha * 0.65);
+
+      if (trailId === 'rainbow_ribbon') {
+        const hue = (now * 260 + ti * 18) % 360;
+        ctx.fillStyle = `hsl(${hue}, 95%, 60%)`;
+        const sz = 5 + ratio * 7;
+        ctx.fillRect(tx - sz / 2, tr.y - sz / 2, sz, sz);
+      } else if (trailId === 'plasma_fire') {
+        const fireCols = ['#EF4444', '#F97316', '#FACC15'];
+        ctx.fillStyle = fireCols[ti % fireCols.length];
+        const sz = 4 + ratio * 8;
+        ctx.beginPath();
+        ctx.arc(tx, tr.y - (1 - ratio) * 8, sz / 2, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (trailId === 'hyper_lightning') {
+        ctx.strokeStyle = ti % 2 === 0 ? '#5CE1E6' : '#FFFFFF';
+        ctx.lineWidth = 2 + ratio * 2;
+        const jit = ((ti % 2 === 0) ? -1 : 1) * (4 + (1 - ratio) * 4);
+        if (ti > 0) {
+          const prev = play.trail[ti - 1];
+          ctx.beginPath();
+          ctx.moveTo(prev.x - camX, prev.y);
+          ctx.lineTo(tx, tr.y + jit);
+          ctx.stroke();
+        }
+      } else if (trailId === 'sakura_petals') {
+        ctx.fillStyle = ti % 2 === 0 ? '#FF7EB6' : '#FBCFE8';
+        ctx.translate(tx, tr.y + Math.sin(now * 6 + ti) * 4);
+        ctx.rotate(ti * 0.5);
+        ctx.fillRect(-4, -4, 8, 8);
+      } else if (trailId === 'stardust_comet') {
+        ctx.fillStyle = ti % 2 === 0 ? '#C77DFF' : '#5CE1E6';
+        const r = 3 + ratio * 5;
+        ctx.beginPath();
+        ctx.arc(tx, tr.y, r, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (trailId === 'golden_fish') {
+        ctx.fillStyle = ti % 2 === 0 ? '#FFD166' : '#FEF08A';
+        const sz = 4 + ratio * 6;
+        ctx.fillRect(tx - sz / 2, tr.y - sz / 2, sz, sz);
+        if (ti % 5 === 0) {
+          ctx.font = '11px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('🐟', tx, tr.y - 6);
+        }
+      } else {
+        ctx.fillStyle = style.bodyColor;
+        const sz = 5 + ratio * 4;
+        ctx.fillRect(tx - sz / 2, tr.y - sz / 2, sz, sz);
+      }
+      ctx.restore();
     }
     ctx.globalAlpha = 1;
 
-    // Player Cube or Ship
+    // Player Cube or Ship (with FREE Custom Color + FREE Glowing Frame!)
     if (!p.dead) {
       const px = p.x - camX + p.size / 2;
       const py = p.y + p.size / 2;
@@ -1299,11 +1443,16 @@
       ctx.translate(px, py);
       ctx.rotate(p.rot);
 
+      if (style.glowFrameEnabled) {
+        ctx.shadowColor = style.glowColor;
+        ctx.shadowBlur = 18;
+      }
+
       if (p.mode === 'ship') {
         // Sleek geometric cat jet ship
         ctx.fillStyle = '#2B2540';
-        ctx.strokeStyle = skin.border;
-        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = style.glowFrameEnabled ? style.glowColor : style.borderColor;
+        ctx.lineWidth = style.glowFrameEnabled ? 3.5 : 2.5;
         ctx.beginPath();
         ctx.moveTo(-20, 10);
         ctx.lineTo(22, 4);
@@ -1314,13 +1463,14 @@
         ctx.stroke();
 
         // Mini cat cube pilot sitting on top
-        ctx.fillStyle = skin.body;
+        ctx.fillStyle = style.bodyColor;
         ctx.fillRect(-10, -18, 18, 16);
         ctx.strokeRect(-10, -18, 18, 16);
+        ctx.shadowBlur = 0;
         ctx.font = '13px sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(skin.emoji, -1, -10);
+        ctx.fillText(style.emoji, -1, -10);
 
         // Thruster flame
         ctx.fillStyle = play.holding ? '#FFD166' : '#FF7EB6';
@@ -1333,13 +1483,21 @@
       } else {
         // Geometric Neon Cat Cube!
         const half = p.size / 2;
-        ctx.fillStyle = skin.body;
-        ctx.strokeStyle = skin.border;
-        ctx.lineWidth = 3;
+        ctx.fillStyle = style.bodyColor;
+        ctx.strokeStyle = style.glowFrameEnabled ? style.glowColor : style.borderColor;
+        ctx.lineWidth = style.glowFrameEnabled ? 3.5 : 3;
         ctx.fillRect(-half, -half, p.size, p.size);
         ctx.strokeRect(-half, -half, p.size, p.size);
 
+        if (style.glowFrameEnabled) {
+          // Crisp extra outer glowing frame ring
+          ctx.strokeStyle = style.glowColor;
+          ctx.lineWidth = 2;
+          ctx.strokeRect(-half - 3, -half - 3, p.size + 6, p.size + 6);
+        }
+
         // Inner geometric frame
+        ctx.shadowBlur = 0;
         ctx.strokeStyle = 'rgba(0,0,0,0.28)';
         ctx.lineWidth = 2;
         ctx.strokeRect(-half + 5, -half + 5, p.size - 10, p.size - 10);
@@ -1347,7 +1505,7 @@
         ctx.font = '20px sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(skin.emoji, 0, 1);
+        ctx.fillText(style.emoji, 0, 1);
       }
       ctx.restore();
     }
@@ -1722,9 +1880,7 @@
       if (g.rewardSkin && !prog.unlockedSkins.includes(g.rewardSkin)) {
         prog.unlockedSkins.push(g.rewardSkin);
       }
-      if (window.state && window.state.currentUser) {
-        window.state.currentUser.meowCoins = (window.state.currentUser.meowCoins || 0) + g.rewardCoins;
-      }
+      addFish(g.rewardFish || 25);
       persistHost();
       SFX.victory();
       toast(`🎁 Opened ${g.name} Chest! Earned ${g.rewardLabel}!`);
@@ -1758,9 +1914,9 @@
         prog.unlockedSkins.push('meowbox_cat');
       }
       prog.selectedSkin = 'meowbox_cat';
+      addFish(100);
       if (window.state && window.state.currentUser) {
         const cu = window.state.currentUser;
-        cu.meowCoins = (cu.meowCoins || 0) + 100;
         if (!Array.isArray(cu.unlockedBadges)) cu.unlockedBadges = [];
         if (!cu.unlockedBadges.includes('🎮 MeowBox Mechanic')) {
           cu.unlockedBadges.push('🎮 MeowBox Mechanic');
@@ -1768,7 +1924,7 @@
       }
       persistHost();
       SFX.victory();
-      toast('🎮🟢 MEOWBOX FIXED! Claimed +100 🪙 MeowCoins, 🎮 MeowBox Mechanic Badge, & MeowBox VIP Cube Skin!');
+      toast('🎮🟢 MEOWBOX FIXED! Claimed +100 🐟 Fish, 🎮 MeowBox Mechanic Badge, & MeowBox VIP Cube Icon!');
       renderHmj();
     },
 
@@ -2012,15 +2168,82 @@
       renderHmj();
     },
 
-    // Skins
+    // Cat Icons, Trails, Free Color & Free Glowing Frame
     selectSkin(skinId) {
       const prog = getProgress();
+      const sk = CUBE_SKINS.find(s => s.id === skinId);
+      if (!sk) return;
       if (!prog.unlockedSkins.includes(skinId)) {
-        const sk = CUBE_SKINS.find(s => s.id === skinId);
-        toast(`🔒 Unlock ${sk ? sk.name : skinId}: ${sk ? sk.unlockText : ''}`);
+        if (sk.priceFish > 0) {
+          if ((prog.fish || 0) < sk.priceFish) {
+            toast(`🐟 Need ${sk.priceFish} Fish to unlock ${sk.name}! Beat levels, Gauntlets, or Storyline to earn Fish!`);
+            return;
+          }
+          addFish(-sk.priceFish);
+          prog.unlockedSkins.push(skinId);
+          prog.selectedSkin = skinId;
+          persistHost();
+          SFX.victory();
+          toast(`🎉 Bought & equipped ${sk.emoji} ${sk.name} for ${sk.priceFish} 🐟 Fish!`);
+          renderHmj();
+          return;
+        }
+        toast(`🔒 Unlock ${sk.name}: ${sk.unlockText}`);
         return;
       }
       prog.selectedSkin = skinId;
+      persistHost();
+      SFX.coin();
+      renderHmj();
+    },
+
+    selectTrail(trailId) {
+      const prog = getProgress();
+      const tr = TRAILS.find(t => t.id === trailId);
+      if (!tr) return;
+      if (!prog.unlockedTrails.includes(trailId)) {
+        if (tr.priceFish > 0) {
+          if ((prog.fish || 0) < tr.priceFish) {
+            toast(`🐟 Need ${tr.priceFish} Fish to unlock ${tr.name} Trail!`);
+            return;
+          }
+          addFish(-tr.priceFish);
+          prog.unlockedTrails.push(trailId);
+          prog.selectedTrail = trailId;
+          persistHost();
+          SFX.victory();
+          toast(`✨ Bought & equipped ${tr.icon} ${tr.name} Trail for ${tr.priceFish} 🐟 Fish!`);
+          renderHmj();
+          return;
+        }
+      }
+      prog.selectedTrail = trailId;
+      persistHost();
+      SFX.coin();
+      renderHmj();
+    },
+
+    setCustomColor(hex) {
+      const prog = getProgress();
+      prog.customColor = String(hex || '').trim();
+      persistHost();
+      SFX.coin();
+      renderHmj();
+    },
+
+    toggleGlowFrame() {
+      const prog = getProgress();
+      prog.glowFrameEnabled = !prog.glowFrameEnabled;
+      persistHost();
+      SFX.coin();
+      toast(prog.glowFrameEnabled ? '🌟 Glowing Frame ON (Free)!' : '🌟 Glowing Frame OFF');
+      renderHmj();
+    },
+
+    setGlowFrameColor(hexOrMode) {
+      const prog = getProgress();
+      prog.glowFrameColor = hexOrMode || 'match';
+      if (!prog.glowFrameEnabled) prog.glowFrameEnabled = true;
       persistHost();
       SFX.coin();
       renderHmj();
@@ -2032,7 +2255,6 @@
   // --- UI RENDERER ---
   function renderTopHeader() {
     const prog = getProgress();
-    const coins = (window.state && window.state.currentUser && window.state.currentUser.meowCoins) || 0;
     const tabs = [
       { id: 'main',      label: '▶ Main Levels' },
       { id: 'story',     label: '🎮 MeowBox Story' },
@@ -2041,7 +2263,7 @@
       { id: 'online',    label: '🌐 Online & Rate' },
       { id: 'lists',     label: '📋 Lists' },
       { id: 'editor',    label: '🛠️ Level Editor' },
-      { id: 'skins',     label: '🐱 Icons' }
+      { id: 'skins',     label: '🐱 Icons & Trails' }
     ];
 
     return `
@@ -2050,7 +2272,7 @@
           <div style="width:36px;height:36px;border-radius:11px;background:linear-gradient(135deg,#FF9F68,#FFD166);display:flex;align-items:center;justify-content:center;font-size:21px;box-shadow:0 4px 12px rgba(255,159,104,0.35)">🐱</div>
           <div>
             <div style="font-weight:900;font-size:15.5px;letter-spacing:0.3px">Hyper Meow Jump</div>
-            <div style="font-size:11px;color:var(--text-secondary)">⭐ ${prog.stars} Stars • 🔨 ${prog.creatorPoints} CP • 🪙 ${coins}</div>
+            <div style="font-size:11px;color:var(--text-secondary)">⭐ ${prog.stars} Stars • 🔨 ${prog.creatorPoints} CP • <strong style="color:#5CE1E6">🐟 ${prog.fish || 0} Fish</strong></div>
           </div>
         </div>
         <div style="flex:1"></div>
@@ -2071,7 +2293,7 @@
       <div style="padding:18px;overflow-y:auto;flex:1">
         <div style="margin-bottom:14px">
           <div style="font-size:19px;font-weight:900">🐱 Main Levels</div>
-          <div style="font-size:12.5px;color:var(--text-secondary);margin-top:3px">Jump, flip, and fly to the beat! Beat levels in Normal Mode to earn ⭐ Stars, 🪙 MeowCoins, and unlock Skins & The Challenge.</div>
+          <div style="font-size:12.5px;color:var(--text-secondary);margin-top:3px">Jump, flip, and fly to the beat! Beat levels in Normal Mode to earn ⭐ Stars & 🐟 Fish to unlock Cat Icons & Trails!</div>
         </div>
         <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px">
           ${MAIN_LEVELS.map((lv, idx) => {
@@ -2087,7 +2309,7 @@
                     <div style="width:42px;height:42px;border-radius:12px;background:rgba(0,0,0,0.35);border:2px solid ${diff.color};display:flex;align-items:center;justify-content:center;font-size:22px">${diff.emoji}</div>
                     <div>
                       <div style="font-weight:900;font-size:15.5px">${idx + 1}. ${esc(lv.name)} ${done ? '✅' : ''}</div>
-                      <div style="font-size:11.5px;color:${diff.color};font-weight:800">${diff.label} • ⭐ ${lv.stars} • +${lv.rewardCoins} 🪙</div>
+                      <div style="font-size:11.5px;color:${diff.color};font-weight:800">${diff.label} • ⭐ ${lv.stars} • +${lv.rewardFish} 🐟</div>
                     </div>
                   </div>
                   <div style="font-size:12px;font-weight:800;color:var(--gold)">🐾 ${coins}/3</div>
@@ -2154,7 +2376,7 @@
           <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:12px;border-radius:12px;background:rgba(16,185,129,0.12);border:1.5px dashed #10B981">
             <div>
               <div style="font-weight:900;font-size:13.5px;color:#34D399">🎁 Grand Storyline Reward</div>
-              <div style="font-size:12px;color:var(--text-secondary)">+100 🪙 MeowCoins + Exclusive <strong>🎮 MeowBox Mechanic</strong> CatMsg Badge + <strong>🎮 MeowBox VIP</strong> Neon Cube Skin!</div>
+              <div style="font-size:12px;color:var(--text-secondary)">+100 🐟 Fish + Exclusive <strong>🎮 MeowBox Mechanic</strong> CatMsg Badge + <strong>🎮 MeowBox VIP</strong> Neon Cube Icon!</div>
             </div>
             ${prog.storyRewardClaimed
               ? `<span class="badge-tag" style="color:#34D399;border-color:#10B981">✅ REWARD CLAIMED</span>`
@@ -2193,7 +2415,7 @@
       <div style="padding:18px;overflow-y:auto;flex:1">
         <div style="margin-bottom:14px">
           <div style="font-size:19px;font-weight:900">🛡️ Gauntlets</div>
-          <div style="font-size:12.5px;color:var(--text-secondary);margin-top:3px">Conquer 3 chained stages in order to unlock each Gauntlet Chest and earn MeowCoins + exclusive Cube Skins!</div>
+          <div style="font-size:12.5px;color:var(--text-secondary);margin-top:3px">Conquer 3 chained stages in order to unlock each Gauntlet Chest and earn 🐟 Fish + exclusive Cat Icons!</div>
         </div>
         <div style="display:flex;flex-direction:column;gap:14px">
           ${GAUNTLETS.map(g => {
@@ -2257,7 +2479,7 @@
 
           <div style="background:rgba(0,0,0,0.42);padding:12px 14px;border-radius:12px;border:1px solid rgba(255,209,102,0.3);font-size:12.5px;line-height:1.5;font-style:italic">
             🐱 Vault Keeper: ${unlocked
-              ? '"Impressive... you opened the Gate! Prove your paws in THE CHALLENGE for +10 ⭐ Stars & +30 🪙 MeowCoins!"'
+              ? '"Impressive... you opened the Gate! Prove your paws in THE CHALLENGE for +10 ⭐ Stars & +30 🐟 Fish!"'
               : '"Halt! Earn 3 ⭐ Stars from any levels — OR whisper my secret code below to open the Vault Gate! (Hint: hypermeow)"'}
           </div>
 
@@ -2531,31 +2753,140 @@
 
   function renderSkinsTab() {
     const prog = getProgress();
+    const style = getResolvedPlayerStyle(performance.now() / 1000);
+    const previewBorder = style.glowFrameEnabled ? (prog.glowFrameColor === 'rainbow' ? '#FF7EB6' : style.glowColor) : style.borderColor;
+    const previewGlow = style.glowFrameEnabled
+      ? `box-shadow:0 0 22px ${previewBorder}, 0 0 0 3px ${previewBorder}99`
+      : `box-shadow:0 6px 18px rgba(0,0,0,0.4)`;
+
     return `
-      <div style="padding:18px;overflow-y:auto;flex:1">
-        <div style="margin-bottom:14px">
-          <div style="font-size:19px;font-weight:900">🐱 Cat Cube Icons & Trails</div>
-          <div style="font-size:12.5px;color:var(--text-secondary)">Customize your jumping Cat Cube! Unlock special skins by earning Stars, clearing Gauntlets, and fixing Pixel's MeowBox!</div>
-        </div>
-        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px">
-          ${CUBE_SKINS.map(sk => {
-            const owned = prog.unlockedSkins.includes(sk.id);
-            const equipped = prog.selectedSkin === sk.id;
-            return `
-              <div class="quest-card" style="flex-direction:column;align-items:center;text-align:center;gap:10px;border-color:${equipped ? '#43D9AD' : 'var(--border)'};opacity:${owned ? 1 : 0.65}">
-                <div style="width:58px;height:58px;border-radius:10px;background:${sk.body};border:3px solid ${sk.border};display:flex;align-items:center;justify-content:center;font-size:30px;box-shadow:0 0 16px ${sk.trail}66">
-                  ${sk.emoji}
-                </div>
-                <div>
-                  <div style="font-weight:900;font-size:14.5px">${esc(sk.name)}</div>
-                  <div style="font-size:11.5px;color:var(--text-secondary);margin-top:2px">${owned ? '✅ Unlocked' : `🔒 ${esc(sk.unlockText)}`}</div>
-                </div>
-                <button class="${equipped ? 'btn-gold' : (owned ? 'btn-primary' : 'btn-outline')}" style="width:100%;justify-content:center;padding:7px" onclick="HMJ.selectSkin('${sk.id}')">
-                  ${equipped ? '✨ Equipped' : (owned ? 'Equip Icon' : '🔒 Locked')}
-                </button>
+      <div style="padding:18px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:18px">
+        <!-- LIVE PREVIEW & FISH WALLET BANNER -->
+        <div class="quest-card" style="justify-content:space-between;flex-wrap:wrap;gap:14px;border-color:#5CE1E6;background:linear-gradient(135deg,#121833,#211740)">
+          <div style="display:flex;align-items:center;gap:16px">
+            <div style="width:68px;height:68px;border-radius:12px;background:${style.bodyColor};border:3.5px solid ${previewBorder};display:flex;align-items:center;justify-content:center;font-size:34px;${previewGlow}">
+              ${style.emoji}
+            </div>
+            <div>
+              <div style="font-weight:900;font-size:18px">🐱 Icon Kit & 🐟 Fish Shop</div>
+              <div style="font-size:12.5px;color:var(--text-secondary);margin-top:3px">
+                Icon: <strong>${esc(style.skin.name)}</strong> • Trail: <strong>${style.trail.icon} ${esc(style.trail.name)}</strong> • Glow Frame: <strong>${style.glowFrameEnabled ? '🌟 ON' : 'OFF'}</strong>
               </div>
-            `;
-          }).join('')}
+              <div style="height:8px;width:190px;border-radius:999px;margin-top:8px;background:${style.trail.preview}"></div>
+            </div>
+          </div>
+          <div style="padding:10px 18px;border-radius:14px;background:rgba(92,225,230,0.14);border:2px solid #5CE1E6;text-align:center">
+            <div style="font-size:10.5px;font-weight:900;color:#5CE1E6;letter-spacing:0.8px">YOUR FISH</div>
+            <div style="font-size:22px;font-weight:900">🐟 ${prog.fish || 0}</div>
+          </div>
+        </div>
+
+        <!-- SECTION 1: FREE COLOR PICKER & FREE GLOWING FRAME -->
+        <div class="quest-card" style="flex-direction:column;align-items:stretch;gap:14px;border-color:var(--mint)">
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+            <div>
+              <div style="font-weight:900;font-size:16px">🎨 Free Cube Color & 🌟 Free Glowing Frame</div>
+              <div style="font-size:12px;color:var(--text-secondary)">100% Free customization! Pick any body color and toggle a glowing neon frame around your Cat Cube & Ship.</div>
+            </div>
+            <span class="badge-tag" style="color:var(--mint);border-color:var(--mint)">✨ 100% FREE</span>
+          </div>
+
+          <!-- Free Color Swatches -->
+          <div>
+            <div style="font-size:12px;font-weight:800;color:var(--text-secondary);margin-bottom:6px">Cube Body Color (Free):</div>
+            <div style="display:flex;flex-wrap:wrap;gap:7px;align-items:center">
+              ${FREE_COLOR_PRESETS.map(c => {
+                const active = (prog.customColor || '') === c.hex;
+                return `
+                  <button class="${active ? 'btn-gold' : 'btn-outline'}" style="padding:5px 9px;font-size:11.5px;display:inline-flex;align-items:center;gap:6px" onclick="HMJ.setCustomColor('${c.hex}')">
+                    <span style="width:13px;height:13px;border-radius:4px;background:${c.hex || style.skin.body};border:1px solid rgba(255,255,255,0.6);display:inline-block"></span>
+                    <span>${esc(c.label)}</span>
+                  </button>
+                `;
+              }).join('')}
+              <label class="btn-outline" style="padding:4px 9px;font-size:11.5px;display:inline-flex;align-items:center;gap:6px;cursor:pointer">
+                <span>🎨 Custom:</span>
+                <input type="color" value="${esc(prog.customColor || style.skin.body)}" onchange="HMJ.setCustomColor(this.value)" style="width:22px;height:18px;border:none;background:transparent;cursor:pointer;padding:0" />
+              </label>
+            </div>
+          </div>
+
+          <!-- Free Glowing Frame Option -->
+          <div style="padding-top:10px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:8px">
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+              <div style="font-size:12.5px;font-weight:800">🌟 Glowing Frame Option (Free):</div>
+              <button class="${prog.glowFrameEnabled ? 'btn-gold' : 'btn-outline'}" style="padding:6px 14px;font-size:12px" onclick="HMJ.toggleGlowFrame()">
+                ${prog.glowFrameEnabled ? '🌟 Glowing Frame: ON' : '☆ Glowing Frame: OFF (Tap to Enable)'}
+              </button>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:7px;align-items:center">
+              ${GLOW_FRAME_PRESETS.map(g => {
+                const active = prog.glowFrameEnabled && (prog.glowFrameColor || 'match') === g.hex;
+                const swBg = g.hex === 'rainbow'
+                  ? 'linear-gradient(90deg,#FF5A5F,#FFD166,#43D9AD,#5CE1E6,#C77DFF)'
+                  : (g.hex === 'match' ? style.bodyColor : g.hex);
+                return `
+                  <button class="${active ? 'btn-gold' : 'btn-outline'}" style="padding:5px 9px;font-size:11.5px;display:inline-flex;align-items:center;gap:6px" onclick="HMJ.setGlowFrameColor('${g.hex}')">
+                    <span style="width:13px;height:13px;border-radius:4px;background:${swBg};border:1px solid #fff;display:inline-block"></span>
+                    <span>${esc(g.label)}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION 2: CAT ICONS (FISH SHOP + UNLOCKABLES) -->
+        <div>
+          <div style="font-weight:900;font-size:17px;margin-bottom:10px">🐱 Cat Icons (Buy with 🐟 Fish or Unlock!)</div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(195px,1fr));gap:12px">
+            ${CUBE_SKINS.map(sk => {
+              const owned = prog.unlockedSkins.includes(sk.id);
+              const equipped = prog.selectedSkin === sk.id;
+              const canBuy = !owned && sk.priceFish > 0;
+              return `
+                <div class="quest-card" style="flex-direction:column;align-items:center;text-align:center;gap:9px;border-color:${equipped ? '#43D9AD' : (canBuy ? 'rgba(92,225,230,0.45)' : 'var(--border)')};opacity:${owned || canBuy ? 1 : 0.65}">
+                  <div style="width:56px;height:56px;border-radius:10px;background:${sk.body};border:3px solid ${sk.border};display:flex;align-items:center;justify-content:center;font-size:29px;box-shadow:0 0 14px ${sk.trail}66">
+                    ${sk.emoji}
+                  </div>
+                  <div>
+                    <div style="font-weight:900;font-size:14px">${esc(sk.name)}</div>
+                    <div style="font-size:11px;color:var(--text-secondary);margin-top:2px">${owned ? '✅ Owned' : esc(sk.unlockText)}</div>
+                  </div>
+                  <button class="${equipped ? 'btn-gold' : (owned || canBuy ? 'btn-primary' : 'btn-outline')}" style="width:100%;justify-content:center;padding:7px;font-size:12px" onclick="HMJ.selectSkin('${sk.id}')">
+                    ${equipped ? '✨ Equipped' : (owned ? 'Equip Icon' : (canBuy ? `🐟 Buy (${sk.priceFish})` : '🔒 Locked'))}
+                  </button>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+
+        <!-- SECTION 3: TRAILS (FISH SHOP) -->
+        <div>
+          <div style="font-weight:900;font-size:17px;margin-bottom:10px">✨ Trails (Buy with 🐟 Fish!)</div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(225px,1fr));gap:12px">
+            ${TRAILS.map(tr => {
+              const owned = prog.unlockedTrails.includes(tr.id);
+              const equipped = prog.selectedTrail === tr.id;
+              return `
+                <div class="quest-card" style="flex-direction:column;align-items:stretch;gap:9px;border-color:${equipped ? '#43D9AD' : 'var(--border)'}">
+                  <div style="display:flex;align-items:center;gap:8px">
+                    <span style="font-size:22px">${tr.icon}</span>
+                    <div>
+                      <div style="font-weight:900;font-size:14px">${esc(tr.name)}</div>
+                      <div style="font-size:11px;color:var(--text-secondary)">${owned ? '✅ Owned' : `🐟 ${tr.priceFish} Fish`}</div>
+                    </div>
+                  </div>
+                  <div style="height:10px;border-radius:999px;background:${tr.preview};box-shadow:0 0 10px rgba(255,255,255,0.2)"></div>
+                  <div style="font-size:11.5px;color:var(--text-muted);line-height:1.35">${esc(tr.desc)}</div>
+                  <button class="${equipped ? 'btn-gold' : 'btn-primary'}" style="width:100%;justify-content:center;padding:7px;font-size:12px" onclick="HMJ.selectTrail('${tr.id}')">
+                    ${equipped ? '✨ Equipped' : (owned ? 'Equip Trail' : `🐟 Buy Trail (${tr.priceFish})`)}
+                  </button>
+                </div>
+              `;
+            }).join('')}
+          </div>
         </div>
       </div>
     `;
