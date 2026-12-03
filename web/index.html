@@ -2424,6 +2424,9 @@
       ceoSubDays: '30',
       businessAnnouncementMode: false,
       dailyPuzzle: null,
+      unreadDmCounts: {},
+      seenInboxPingIds: new Set(),
+      _clearChatInputOnNextRender: false,
 
       // Whiteboard state (Just for Fun, No Rewards)
       activeMarkerId: 'marker_white',
@@ -3171,6 +3174,8 @@
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden' && state.isSignedIn) {
         autoPersistIfEnabled();
+      } else if (document.visibilityState === 'visible' && state.isSignedIn) {
+        pollLiveChatMessages(true);
       }
     });
 
@@ -3184,6 +3189,8 @@
           state.isSignedIn = true;
           await loadSavedUserData(verifiedUser);
           render();
+          startLiveChatPolling();
+          pollLiveChatMessages(true);
         } else {
           // Clear any legacy/unverified active user key so strangers can never auto-enter any account
           clearVerifiedAuthSession();
@@ -3206,8 +3213,11 @@
       if (state.isSignedIn) {
         autoPersistIfEnabled();
       }
+      stopLiveChatPolling();
       clearVerifiedAuthSession();
       state.isSignedIn = false;
+      state.unreadDmCounts = {};
+      state.seenInboxPingIds = new Set();
       state.authTab = 'signin';
       state.showGoogleAuthPanel = false;
       state.modal = null;
@@ -3356,6 +3366,8 @@
       state.showGoogleAuthPanel = false;
       setVerifiedAuthSession(username);
       autoPersistIfEnabled();
+      startLiveChatPolling();
+      pollLiveChatMessages(true);
       showToast(
         state.lang === 'ar'
           ? `🌐🐾 تم تسجيل الدخول عبر Google (${rawEmail}) باسم @${username}!`
@@ -3425,6 +3437,8 @@
       state.isSignedIn = true;
       setVerifiedAuthSession('abood');
       autoPersistIfEnabled();
+      startLiveChatPolling();
+      pollLiveChatMessages(true);
       showToast(state.lang === 'ar' ? '👑💎 مرحباً بعودتك يا قائد القلعة abood (اشتراك بريميوم مدى الحياة مفعّل)!' : '👑💎 Welcome back, Castle Owner abood (CatMsg Premium Lifetime Active)!');
     }
 
@@ -3529,6 +3543,8 @@
       state.isSignedIn = true;
       setVerifiedAuthSession(username);
       autoPersistIfEnabled();
+      startLiveChatPolling();
+      pollLiveChatMessages(true);
       showToast(
         state.lang === 'ar'
           ? `🐾 تم تسجيل الدخول باسم @${username} ومزامنة تقدم حسابك عبر المتصفح!`
@@ -3625,6 +3641,8 @@
       state.isSignedIn = true;
       setVerifiedAuthSession(username);
       autoPersistIfEnabled();
+      startLiveChatPolling();
+      pollLiveChatMessages(true);
       showToast(
         state.lang === 'ar'
           ? `🎉 مرحباً @${username}! تم إنشاء حسابك بكلمة مرور وحفظه عبر جميع المتصفحات!`
@@ -3685,9 +3703,322 @@
       return srv.categories[0].channels[0];
     }
 
+    function normalizeCanonicalUsername(raw) {
+      const clean = String(raw || '').toLowerCase().trim().replace(/^@/, '').replace(/\s+/g, '_');
+      if (clean === 'captain_purr' || clean === 'captainpurr' || clean === 'owner' || clean === 'user_captain') {
+        return 'abood';
+      }
+      return clean;
+    }
+
+    function isMeowAiPartner(partnerOrId) {
+      if (!partnerOrId) return false;
+      if (typeof partnerOrId === 'string') {
+        return partnerOrId === 'user_meow_ai' || normalizeCanonicalUsername(partnerOrId) === 'meow_ai';
+      }
+      return partnerOrId.id === 'user_meow_ai' || normalizeCanonicalUsername(partnerOrId.username) === 'meow_ai';
+    }
+
+    function getPartnerCanonicalUsername(partnerOrId) {
+      if (!partnerOrId) return '';
+      if (isMeowAiPartner(partnerOrId)) return 'meow_ai';
+      const partnerObj = typeof partnerOrId === 'string' ? state.users[partnerOrId] : partnerOrId;
+      const partnerId = typeof partnerOrId === 'string' ? partnerOrId : (partnerObj && partnerObj.id);
+      if (partnerObj && partnerObj.username) return normalizeCanonicalUsername(partnerObj.username);
+      if (partnerId === 'user_captain') return 'abood';
+      if (typeof partnerId === 'string' && partnerId.startsWith('user_acc_')) {
+        return normalizeCanonicalUsername(partnerId.slice('user_acc_'.length));
+      }
+      return normalizeCanonicalUsername(partnerId || '');
+    }
+
+    function getDmChannelKeyForPartner(partnerOrId) {
+      if (isMeowAiPartner(partnerOrId)) return 'dm_user_meow_ai';
+      const myU = normalizeCanonicalUsername(state.currentUser && state.currentUser.username);
+      const partnerU = getPartnerCanonicalUsername(partnerOrId);
+      const partnerId = typeof partnerOrId === 'string' ? partnerOrId : (partnerOrId && partnerOrId.id);
+      if (!myU || !partnerU) return 'dm_' + (partnerId || 'unknown');
+      const pair = [myU, partnerU].sort();
+      return `dm_pair_${pair[0]}__${pair[1]}`;
+    }
+
+    function getDmInboxChannelKey(username) {
+      const clean = normalizeCanonicalUsername(username);
+      return clean ? `dm_inbox_${clean}` : '';
+    }
+
+    function getUnreadDmCountForUser(u) {
+      const uname = getPartnerCanonicalUsername(u);
+      return (uname && state.unreadDmCounts && state.unreadDmCounts[uname]) ? state.unreadDmCounts[uname] : 0;
+    }
+
+    function getTotalUnreadDmCount() {
+      if (!state.unreadDmCounts) return 0;
+      return Object.values(state.unreadDmCounts).reduce((sum, n) => sum + (Number(n) || 0), 0);
+    }
+
+    function getSeenDmPingsStorageKey() {
+      const myU = normalizeCanonicalUsername(state.currentUser && state.currentUser.username);
+      return myU ? `catmsg_seen_dm_pings_${myU}_v1` : '';
+    }
+
+    function loadSeenDmPingIds() {
+      const sk = getSeenDmPingsStorageKey();
+      if (!sk) return new Set();
+      try {
+        const raw = localStorage.getItem(sk);
+        const parsed = raw ? JSON.parse(raw) : [];
+        if (Array.isArray(parsed)) return new Set(parsed.slice(-300));
+      } catch (e) {}
+      return new Set();
+    }
+
+    function saveSeenDmPingIds(idSet) {
+      const sk = getSeenDmPingsStorageKey();
+      if (!sk) return;
+      try {
+        localStorage.setItem(sk, JSON.stringify(Array.from(idSet).slice(-300)));
+      } catch (e) {}
+    }
+
+    function migrateLegacyLocalDmMessages(partnerOrId) {
+      if (isMeowAiPartner(partnerOrId)) return;
+      const partnerId = typeof partnerOrId === 'string' ? partnerOrId : (partnerOrId && partnerOrId.id);
+      if (!partnerId) return;
+      const legacyKey = 'dm_' + partnerId;
+      const canonicalKey = getDmChannelKeyForPartner(partnerOrId);
+      if (legacyKey === canonicalKey) return;
+      const legacyList = state.messagesByChannel[legacyKey];
+      if (!Array.isArray(legacyList) || legacyList.length === 0) return;
+      mergeCloudMessages(canonicalKey, legacyList);
+      delete state.messagesByChannel[legacyKey];
+    }
+
+    function extractMessageSortTime(m) {
+      if (!m || typeof m !== 'object') return 0;
+      if (typeof m.createdAt === 'number' && m.createdAt > 0) return m.createdAt;
+      const idStr = String(m.id || '');
+      const match = idStr.match(/^m_(?:bot_)?(\d{10,})/);
+      if (match) return parseInt(match[1], 10) || 0;
+      return 0;
+    }
+
+    function mergeCloudMessages(channelKey, serverMessages) {
+      if (!channelKey || !Array.isArray(serverMessages) || serverMessages.length === 0) {
+        return { changed: false, addedCount: 0 };
+      }
+      const existingList = Array.isArray(state.messagesByChannel[channelKey])
+        ? state.messagesByChannel[channelKey]
+        : [];
+      const existingById = new Map();
+      for (const m of existingList) {
+        if (m && m.id) existingById.set(m.id, m);
+      }
+
+      let changed = false;
+      let addedCount = 0;
+      const mergedMap = new Map(existingById);
+
+      for (const sm of serverMessages) {
+        if (!sm || typeof sm !== 'object' || !sm.id) continue;
+        if (sm.type === 'dm_inbox_ping') continue;
+        const prev = mergedMap.get(sm.id);
+        if (!prev) {
+          mergedMap.set(sm.id, sm);
+          changed = true;
+          addedCount++;
+        } else {
+          // Update reactions or pin state if server copy changed
+          const prevSig = JSON.stringify({ r: prev.reactions || {}, p: !!prev.isPinned, c: prev.content || '' });
+          const nextSig = JSON.stringify({ r: sm.reactions || {}, p: !!sm.isPinned, c: sm.content || '' });
+          if (prevSig !== nextSig) {
+            mergedMap.set(sm.id, { ...prev, ...sm });
+            changed = true;
+          }
+        }
+      }
+
+      if (!changed) return { changed: false, addedCount: 0 };
+
+      const seeded = [];
+      const timestamped = [];
+      for (const msg of mergedMap.values()) {
+        const ts = extractMessageSortTime(msg);
+        if (ts > 0) {
+          timestamped.push({ msg, ts });
+        } else {
+          seeded.push(msg);
+        }
+      }
+      timestamped.sort((a, b) => a.ts - b.ts);
+      state.messagesByChannel[channelKey] = [...seeded, ...timestamped.map(x => x.msg)];
+      return { changed: true, addedCount };
+    }
+
+    let _liveChatPollTimer = null;
+    let _isPollingMessages = false;
+
+    async function syncChannelMessagesFromCloud(channelKey, options = {}) {
+      if (!state.isSignedIn || !channelKey) return false;
+      // Meow AI DM is private per-user local/snapshot chat
+      if (channelKey === 'dm_user_meow_ai') return false;
+      try {
+        const res = await fetch(`/api/messages?channelId=${encodeURIComponent(channelKey)}`, { cache: 'no-store' });
+        if (!res.ok) return false;
+        const data = await res.json();
+        if (!state.isSignedIn) return false;
+        if (data && data.ok && Array.isArray(data.messages)) {
+          const scrollEl = document.getElementById('messages-scroll');
+          const wasNearBottom = !scrollEl || (scrollEl.scrollHeight - scrollEl.scrollTop - scrollEl.clientHeight < 90);
+          const { changed, addedCount } = mergeCloudMessages(channelKey, data.messages);
+          if (changed) {
+            const isViewingThisChannel = (getActiveChannelKey() === channelKey) &&
+              (state.navMode === 'server' || (state.navMode === 'dms' && state.dmSubView === 'conversation'));
+            if (isViewingThisChannel && !options.silent) {
+              render();
+              if (addedCount > 0 && wasNearBottom) {
+                scrollToBottom();
+              }
+            }
+          }
+          return changed;
+        }
+      } catch (e) {}
+      return false;
+    }
+
+    async function syncDmInboxFromCloud() {
+      if (!state.isSignedIn) return false;
+      const myU = normalizeCanonicalUsername(state.currentUser && state.currentUser.username);
+      const inboxKey = getDmInboxChannelKey(myU);
+      if (!inboxKey) return false;
+
+      if (!(state.seenInboxPingIds instanceof Set) || state.seenInboxPingIds.size === 0) {
+        state.seenInboxPingIds = loadSeenDmPingIds();
+      }
+      const hadSeenBefore = !!localStorage.getItem(getSeenDmPingsStorageKey());
+
+      try {
+        const res = await fetch(`/api/messages?channelId=${encodeURIComponent(inboxKey)}`, { cache: 'no-store' });
+        if (!res.ok) return false;
+        const data = await res.json();
+        if (!state.isSignedIn || !data || !data.ok || !Array.isArray(data.messages)) return false;
+
+        let uiNeedsUpdate = false;
+        let latestNewToast = null;
+        const channelsToPrefetch = new Set();
+
+        for (const ev of data.messages) {
+          if (!ev || typeof ev !== 'object' || !ev.id) continue;
+          const senderU = normalizeCanonicalUsername(ev.fromUsername || ev.senderUsername);
+          if (!senderU || senderU === myU || senderU === 'meow_ai') continue;
+
+          const isNewPing = !state.seenInboxPingIds.has(ev.id);
+          const candidateId = (senderU === 'abood')
+            ? 'user_captain'
+            : (ev.fromUserId || `user_acc_${senderU}`);
+          const wasDeleted = Array.isArray(state.currentUser.removedFriendIds) &&
+            state.currentUser.removedFriendIds.includes(candidateId);
+
+          // Ensure sender exists in state.users so recipient always sees incoming DMs (without resurrecting deleted friends from old pings)
+          let partnerObj = Object.values(state.users).find(u => u && getPartnerCanonicalUsername(u) === senderU);
+          if (!partnerObj && (isNewPing || !wasDeleted)) {
+            partnerObj = {
+              id: candidateId,
+              username: senderU,
+              displayName: ev.fromDisplayName || senderU,
+              avatarEmoji: ev.fromAvatar || '🐱',
+              avatarColorHex: '#5CE1E6',
+              presence: 'Purring',
+              presenceColor: '#43B581',
+              customStatus: 'CatMsg Member 🐾',
+              roleTitle: ev.fromIsOwner ? 'Owner' : 'Cat Member',
+              roleColor: ev.fromRoleColor || (ev.fromIsOwner ? '#FFD166' : '#43D9AD'),
+              isOwner: !!ev.fromIsOwner,
+              equippedBadge: ev.fromBadge || (ev.fromIsOwner ? '👑 Supreme Loaf' : '🐾 CatMsg Friend'),
+              unlockedBadges: Array.isArray(ev.fromBadges) ? ev.fromBadges : [],
+              bio: `CatMsg member (@${senderU}).`
+            };
+            state.users[candidateId] = partnerObj;
+            if (!Array.isArray(state.currentUser.friendIds)) state.currentUser.friendIds = [];
+            if (!state.currentUser.friendIds.includes(candidateId)) state.currentUser.friendIds.push(candidateId);
+            state.currentUser.removedFriendIds = (state.currentUser.removedFriendIds || []).filter(fid => fid !== candidateId);
+            uiNeedsUpdate = true;
+          }
+
+          if (isNewPing) {
+            state.seenInboxPingIds.add(ev.id);
+            const dmKey = ev.channelKey || (partnerObj ? getDmChannelKeyForPartner(partnerObj) : getDmChannelKeyForPartner(senderU));
+            channelsToPrefetch.add(dmKey);
+
+            const isCurrentlyOpen = state.navMode === 'dms' &&
+              state.dmSubView === 'conversation' &&
+              getActiveChannelKey() === dmKey;
+            const isRecentPing = typeof ev.createdAt === 'number' && (Date.now() - ev.createdAt < 10 * 60 * 1000);
+
+            if (!isCurrentlyOpen && (hadSeenBefore || isRecentPing)) {
+              state.unreadDmCounts[senderU] = (state.unreadDmCounts[senderU] || 0) + 1;
+              latestNewToast = state.lang === 'ar'
+                ? `💬 رسالة جديدة من @${senderU}: "${String(ev.preview || '').slice(0, 60)}"`
+                : `💬 New Direct Meow from @${senderU}: "${String(ev.preview || '').slice(0, 60)}"`;
+              uiNeedsUpdate = true;
+            } else if (!isCurrentlyOpen && !hadSeenBefore) {
+              // On first-ever inbox bootstrap, prefetch messages quietly without spamming old toasts
+              uiNeedsUpdate = true;
+            }
+          }
+        }
+
+        saveSeenDmPingIds(state.seenInboxPingIds);
+
+        for (const chKey of channelsToPrefetch) {
+          await syncChannelMessagesFromCloud(chKey, { silent: true });
+        }
+
+        if (latestNewToast) {
+          showToast(latestNewToast);
+        } else if (uiNeedsUpdate) {
+          render();
+        }
+        return uiNeedsUpdate;
+      } catch (e) {}
+      return false;
+    }
+
+    async function pollLiveChatMessages(force = false) {
+      if (!state.isSignedIn) return;
+      if (!force && document.visibilityState !== 'visible') return;
+      if (_isPollingMessages) return;
+      _isPollingMessages = true;
+      try {
+        const isChatActive = (state.navMode === 'server') || (state.navMode === 'dms' && state.dmSubView === 'conversation');
+        const activeKey = isChatActive ? getActiveChannelKey() : null;
+        await Promise.all([
+          activeKey ? syncChannelMessagesFromCloud(activeKey) : Promise.resolve(),
+          syncDmInboxFromCloud()
+        ]);
+      } finally {
+        _isPollingMessages = false;
+      }
+    }
+
+    function startLiveChatPolling() {
+      if (_liveChatPollTimer) clearInterval(_liveChatPollTimer);
+      _liveChatPollTimer = setInterval(() => {
+        pollLiveChatMessages(false);
+      }, 3000);
+    }
+
+    function stopLiveChatPolling() {
+      if (_liveChatPollTimer) {
+        clearInterval(_liveChatPollTimer);
+        _liveChatPollTimer = null;
+      }
+    }
+
     function getActiveChannelKey() {
       if (state.navMode === 'dms' && state.dmSubView === 'conversation') {
-        return 'dm_' + state.selectedDmUserId;
+        return getDmChannelKeyForPartner(state.selectedDmUserId);
       }
       return state.selectedChannelId;
     }
@@ -4231,6 +4562,7 @@
         autoPersistIfEnabled();
       }
       render();
+      syncChannelMessagesFromCloud(channelId);
     }
 
     function openDmsHome() {
@@ -4238,6 +4570,7 @@
       state.dmSubView = 'friends';
       state.mobileSidebarOpen = false;
       render();
+      syncDmInboxFromCloud();
     }
 
     function openDmConversation(userId) {
@@ -4245,7 +4578,15 @@
       state.dmSubView = 'conversation';
       state.selectedDmUserId = userId;
       state.mobileSidebarOpen = false;
+      const partnerU = getPartnerCanonicalUsername(userId);
+      if (partnerU && state.unreadDmCounts[partnerU]) {
+        delete state.unreadDmCounts[partnerU];
+      }
+      migrateLegacyLocalDmMessages(userId);
+      const dmKey = getDmChannelKeyForPartner(userId);
       render();
+      syncChannelMessagesFromCloud(dmKey);
+      scrollToBottom();
     }
 
     function openQuests() {
@@ -4885,14 +5226,24 @@
       const trimmed = (contentText || '').trim();
       if (!trimmed && !stickerId && !singleEmoji) return;
 
+      const isDm = state.navMode === 'dms' && state.dmSubView === 'conversation';
+      const partner = isDm ? state.users[state.selectedDmUserId] : null;
+      const isHumanDm = isDm && partner && !isMeowAiPartner(partner);
+      const isMeowAiDm = isDm && isMeowAiPartner(partner || state.selectedDmUserId);
+
       const key = getActiveChannelKey();
       if (!state.messagesByChannel[key]) state.messagesByChannel[key] = [];
 
-      const isDm = state.navMode === 'dms' && state.dmSubView === 'conversation';
+      const myUsername = normalizeCanonicalUsername(state.currentUser.username);
+      const partnerUsername = isHumanDm ? getPartnerCanonicalUsername(partner) : null;
+      const nowMs = Date.now();
       const canBusinessAnnounce = getUserPremiumTier() === 'business';
       const newMsg = {
-        id: 'm_' + Date.now(),
+        id: 'm_' + nowMs + '_' + Math.random().toString(36).slice(2, 7),
+        createdAt: nowMs,
         senderId: state.currentUser.id,
+        senderUsername: myUsername,
+        recipientUsername: partnerUsername,
         senderName: state.currentUser.displayName,
         senderAvatar: state.currentUser.avatarEmoji,
         senderRoleColor: state.currentUser.roleColor,
@@ -4906,7 +5257,7 @@
         replyToSenderName: state.replyingTo ? state.replyingTo.senderName : null,
         replyToPreview: state.replyingTo ? (state.replyingTo.content || '[Cat Emoji]') : null,
         reactions: {},
-        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        time: new Date(nowMs).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         isPinned: false
       };
 
@@ -4914,6 +5265,7 @@
       const wasReply = !!state.replyingTo;
       state.replyingTo = null;
       state.showStickerPicker = false;
+      state._clearChatInputOnNextRender = true;
 
       incrementQuest('sendMessages', 1);
       if (stickerId) incrementQuest('sendSticker', 1);
@@ -4922,55 +5274,102 @@
 
       autoPersistIfEnabled();
 
-      fetch(`/api/messages?channelId=${encodeURIComponent(key)}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(newMsg)
-      }).catch(() => {});
+      // Persist message to shared cloud channel (server channels + user-to-user DMs)
+      if (!isMeowAiDm) {
+        fetch(`/api/messages?channelId=${encodeURIComponent(key)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(newMsg)
+        }).catch(() => {});
+
+        // Notify the recipient's DM inbox so the message shows up on their side even if they haven't opened the DM or added you yet
+        if (isHumanDm && partnerUsername && partnerUsername !== myUsername) {
+          const recipientInboxKey = getDmInboxChannelKey(partnerUsername);
+          if (recipientInboxKey) {
+            const inboxPing = {
+              id: 'inbox_' + newMsg.id,
+              type: 'dm_inbox_ping',
+              channelKey: key,
+              msgId: newMsg.id,
+              fromUsername: myUsername,
+              fromUserId: state.currentUser.id,
+              fromDisplayName: state.currentUser.displayName,
+              fromAvatar: state.currentUser.avatarEmoji,
+              fromRoleColor: state.currentUser.roleColor,
+              fromIsOwner: !!state.currentUser.isOwner,
+              fromBadges: getEquippedBadgesList(state.currentUser),
+              fromBadge: state.currentUser.equippedBadge,
+              preview: trimmed || singleEmoji || '[Cat Sticker]',
+              createdAt: nowMs,
+              time: newMsg.time
+            };
+            fetch(`/api/messages?channelId=${encodeURIComponent(recipientInboxKey)}`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(inboxPing)
+            }).catch(() => {});
+          }
+        }
+      }
 
       render();
       scrollToBottom();
 
-      // Playful Meow AI Reply
-      setTimeout(() => {
-        const responder = (isDm && state.users[state.selectedDmUserId])
-          ? state.users[state.selectedDmUserId]
-          : (state.users.user_meow_ai || getDefaultMeowAiUser());
-        if (!responder) return;
+      // Automated replies ONLY from Meow AI (never from human user accounts without their permission!)
+      const explicitlyMentionedMeowAi = !isDm && /(?:@meow_ai|@meowai|\bmeow\s*ai\b)/i.test(trimmed);
+      if (isMeowAiDm || explicitlyMentionedMeowAi) {
+        const replyChannelKey = key;
+        setTimeout(() => {
+          const responder = getDefaultMeowAiUser();
+          if (!responder) return;
 
-        const repliesEn = [
-          `Meow AI here! 🤖🐾 Pawsitively agreed, @${state.currentUser.displayName}! Let's celebrate with extra tuna!`,
-          `Beep-purr! 🤖🎶 *Meow AI vibrates at 45Hz purr frequency* How can I help you in the Castle today?`,
-          `Meow AI scan complete: 100% certified awesome cat message! 🐟🤖`,
-          `10/10 take, @${state.currentUser.displayName}! Awarding you maximum purrs from Meow AI 🍞👑`
-        ];
-        const repliesAr = [
-          `معك Meow AI! 🤖🐾 أتفق معك تماماً @${state.currentUser.displayName}! لنحتفل بوجبة تونة فاخرة!`,
-          `مياو-بيب! 🤖🎶 *Meow AI يعمل بتردد خرخرة 45 هرتز* كيف يمكنني مساعدتك في القلعة اليوم؟`,
-          `اكتمل فحص Meow AI: رسالة قطة رائعة بنسبة 100%! 🐟🤖`,
-          `كلام حكيم 10/10 يا @${state.currentUser.displayName}! تحياتي من Meow AI 🍞👑`
-        ];
-        const pool = state.lang === 'ar' ? repliesAr : repliesEn;
+          const repliesEn = [
+            `Meow AI here! 🤖🐾 Pawsitively agreed, @${state.currentUser.displayName}! Let's celebrate with extra tuna!`,
+            `Beep-purr! 🤖🎶 *Meow AI vibrates at 45Hz purr frequency* How can I help you in the Castle today?`,
+            `Meow AI scan complete: 100% certified awesome cat message! 🐟🤖`,
+            `10/10 take, @${state.currentUser.displayName}! Awarding you maximum purrs from Meow AI 🍞👑`
+          ];
+          const repliesAr = [
+            `معك Meow AI! 🤖🐾 أتفق معك تماماً @${state.currentUser.displayName}! لنحتفل بوجبة تونة فاخرة!`,
+            `مياو-بيب! 🤖🎶 *Meow AI يعمل بتردد خرخرة 45 هرتز* كيف يمكنني مساعدتك في القلعة اليوم؟`,
+            `اكتمل فحص Meow AI: رسالة قطة رائعة بنسبة 100%! 🐟🤖`,
+            `كلام حكيم 10/10 يا @${state.currentUser.displayName}! تحياتي من Meow AI 🍞👑`
+          ];
+          const pool = state.lang === 'ar' ? repliesAr : repliesEn;
+          const botNow = Date.now();
 
-        const botMsg = {
-          id: 'm_bot_' + Date.now(),
-          senderId: responder.id,
-          senderName: responder.displayName,
-          senderAvatar: responder.avatarEmoji,
-          senderRoleColor: responder.roleColor,
-          senderBadge: responder.equippedBadge,
-          content: pool[Math.floor(Math.random() * pool.length)],
-          replyToSenderName: state.currentUser.displayName,
-          replyToPreview: trimmed || '[Cat Sticker]',
-          reactions: { '🐾': [responder.id] },
-          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-          isPinned: false
-        };
-        state.messagesByChannel[key].push(botMsg);
-        autoPersistIfEnabled();
-        render();
-        scrollToBottom();
-      }, 1100);
+          const botMsg = {
+            id: 'm_bot_' + botNow + '_' + Math.random().toString(36).slice(2, 6),
+            createdAt: botNow,
+            senderId: responder.id,
+            senderUsername: 'meow_ai',
+            senderName: responder.displayName,
+            senderAvatar: responder.avatarEmoji,
+            senderRoleColor: responder.roleColor,
+            senderBadge: responder.equippedBadge,
+            content: pool[Math.floor(Math.random() * pool.length)],
+            replyToSenderName: state.currentUser.displayName,
+            replyToPreview: trimmed || '[Cat Sticker]',
+            reactions: { '🐾': [responder.id] },
+            time: new Date(botNow).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            isPinned: false
+          };
+          if (!state.messagesByChannel[replyChannelKey]) state.messagesByChannel[replyChannelKey] = [];
+          state.messagesByChannel[replyChannelKey].push(botMsg);
+          autoPersistIfEnabled();
+          if (explicitlyMentionedMeowAi) {
+            fetch(`/api/messages?channelId=${encodeURIComponent(replyChannelKey)}`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(botMsg)
+            }).catch(() => {});
+          }
+          if (getActiveChannelKey() === replyChannelKey) {
+            render();
+            scrollToBottom();
+          }
+        }, 900);
+      }
     }
 
     function toggleReaction(msgId, emoji) {
@@ -4979,6 +5378,7 @@
       const msg = list.find(m => m.id === msgId);
       if (!msg) return;
 
+      if (!msg.reactions) msg.reactions = {};
       if (!msg.reactions[emoji]) msg.reactions[emoji] = [];
       const idx = msg.reactions[emoji].indexOf(state.currentUser.id);
       if (idx >= 0) {
@@ -4989,6 +5389,13 @@
         incrementQuest('addReactions', 1);
       }
       autoPersistIfEnabled();
+      if (key !== 'dm_user_meow_ai') {
+        fetch(`/api/messages?channelId=${encodeURIComponent(key)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(msg)
+        }).catch(() => {});
+      }
       render();
     }
 
@@ -4999,6 +5406,13 @@
       if (!msg) return;
       msg.isPinned = !msg.isPinned;
       autoPersistIfEnabled();
+      if (key !== 'dm_user_meow_ai') {
+        fetch(`/api/messages?channelId=${encodeURIComponent(key)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(msg)
+        }).catch(() => {});
+      }
       showToast(msg.isPinned ? '📌 Pinned!' : '📌 Unpinned.');
     }
 
@@ -5231,6 +5645,17 @@
       const savedModalScrollTop = prevModalCardEl ? prevModalCardEl.scrollTop : 0;
       const savedWindowScrollY = window.scrollY || 0;
 
+      // Preserve active input draft & caret across live message polling re-renders
+      const activeEl = document.activeElement;
+      const savedActiveId = (activeEl && activeEl.id && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA')) ? activeEl.id : null;
+      const savedActiveVal = savedActiveId ? activeEl.value : null;
+      const savedSelStart = (savedActiveId && typeof activeEl.selectionStart === 'number') ? activeEl.selectionStart : null;
+      const savedSelEnd = (savedActiveId && typeof activeEl.selectionEnd === 'number') ? activeEl.selectionEnd : null;
+      const prevChatInputEl = document.getElementById('chat-input');
+      const savedChatDraft = (sameView && prevChatInputEl && !state._clearChatInputOnNextRender) ? prevChatInputEl.value : null;
+      const shouldClearChatInput = !!state._clearChatInputOnNextRender;
+      state._clearChatInputOnNextRender = false;
+
       if (!state.isSignedIn) {
         _lastRenderedViewKey = 'auth_portal';
         app.innerHTML = `
@@ -5244,6 +5669,7 @@
 
       const claimableCount = state.quests.filter(q => q.currentProgress >= q.targetCount && !q.isClaimed).length;
       const completedCount = state.quests.filter(q => q.currentProgress >= q.targetCount).length;
+      const totalUnreadDms = getTotalUnreadDmCount();
       const srv = getCurrentServer();
       const ch = getCurrentChannel();
 
@@ -5253,7 +5679,10 @@
           <div class="server-rail">
             <div class="rail-btn-wrap ${state.navMode === 'dms' ? 'active' : ''}" onclick="openDmsHome()" title="${L.catFriends}">
               <div class="rail-pill"></div>
-              <div class="rail-btn">🐾</div>
+              <div class="rail-btn">
+                🐾
+                ${totalUnreadDms > 0 ? `<span class="rail-badge">${totalUnreadDms}</span>` : ''}
+              </div>
             </div>
 
             <div class="rail-btn-wrap ${state.navMode === 'quests' ? 'active' : ''}" onclick="openQuests()" title="${L.questsHeaderTitle}">
@@ -5394,6 +5823,29 @@
         window.scrollTo(0, savedWindowScrollY);
       }
 
+      // Restore chat draft / active input so background chat sync never interrupts typing
+      const nextChatInputEl = document.getElementById('chat-input');
+      if (nextChatInputEl && savedChatDraft !== null && !shouldClearChatInput) {
+        nextChatInputEl.value = savedChatDraft;
+      }
+      if (savedActiveId && sameView) {
+        const nextActiveEl = document.getElementById(savedActiveId);
+        if (nextActiveEl) {
+          if (savedActiveId === 'chat-input' && shouldClearChatInput) {
+            nextActiveEl.value = '';
+            nextActiveEl.focus();
+          } else {
+            if (savedActiveVal !== null && nextActiveEl.value !== savedActiveVal) {
+              nextActiveEl.value = savedActiveVal;
+            }
+            nextActiveEl.focus();
+            if (savedSelStart !== null && savedSelEnd !== null && typeof nextActiveEl.setSelectionRange === 'function') {
+              try { nextActiveEl.setSelectionRange(savedSelStart, savedSelEnd); } catch (e) {}
+            }
+          }
+        }
+      }
+
       if (state.navMode === 'whiteboard') {
         setTimeout(initWhiteboardCanvas, 20);
       }
@@ -5458,7 +5910,9 @@
         <div class="cat-header" style="margin-top:12px">
           <span>${L.directMeows}</span>
         </div>
-        ${friends.map(u => `
+        ${friends.map(u => {
+          const unread = getUnreadDmCountForUser(u);
+          return `
           <div class="chan-item ${state.navMode === 'dms' && state.dmSubView === 'conversation' && state.selectedDmUserId === u.id ? 'active' : ''}" onclick="openDmConversation('${u.id}')">
             <div class="avatar-wrap" style="width:28px;height:28px;font-size:15px">
               ${u.avatarEmoji}
@@ -5468,8 +5922,10 @@
               <div style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(u.displayName)}</div>
               <div style="font-size:10.5px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(u.customStatus)}</div>
             </div>
+            ${unread > 0 ? `<span class="rail-badge" style="position:static;flex-shrink:0">${unread}</span>` : ''}
           </div>
-        `).join('')}
+        `;
+        }).join('')}
       `;
     }
 
@@ -5862,7 +6318,9 @@
             </div>
           </div>
 
-          ${friends.map(f => `
+          ${friends.map(f => {
+            const unread = getUnreadDmCountForUser(f);
+            return `
             <div class="quest-card" style="justify-content:space-between">
               <div style="display:flex;align-items:center;gap:14px">
                 <div class="avatar-wrap" style="width:46px;height:46px;font-size:24px">
@@ -5873,6 +6331,7 @@
                   <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
                     <span style="font-weight:800;font-size:15px">${escapeHtml(f.displayName)}</span>
                     <span style="font-size:11.5px;color:var(--text-muted)">@${escapeHtml(f.username || f.id)}</span>
+                    ${unread > 0 ? `<span class="badge-tag" style="background:var(--coral);color:#fff;border-color:var(--coral)">💬 ${unread} new</span>` : ''}
                     ${renderUserBadgesTags(f)}
                   </div>
                   <div style="color:var(--text-secondary);font-size:12.5px;margin-top:4px">${L.presenceLabels[f.presence] || f.presence} • ${escapeHtml(f.customStatus)}</div>
@@ -5883,7 +6342,8 @@
                 <button class="btn-outline" style="color:var(--coral);border-color:rgba(255,107,107,0.45)" onclick="removeFriend('${f.id}')">${L.deleteFriendBtn}</button>
               </div>
             </div>
-          `).join('')}
+          `;
+          }).join('')}
         </div>
       `;
     }
@@ -6419,6 +6879,7 @@
       const isDm = state.navMode === 'dms' && state.dmSubView === 'conversation';
       if (isDm) {
         const partner = state.users[state.selectedDmUserId] || Object.values(state.users)[0];
+        if (!partner) return '';
         return `
           <div class="member-sidebar">
             <div style="height:84px;background:linear-gradient(135deg, ${partner.avatarColorHex}, var(--purrple))"></div>

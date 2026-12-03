@@ -139,8 +139,13 @@ export class CatMsgStorageDO {
         try {
           const body = await request.json();
           const list = (await this.ctx.storage.get(`messages:${channelId}`)) || [];
-          list.push(body);
-          if (list.length > 100) list.shift();
+          const existingIdx = (body && body.id) ? list.findIndex(m => m && m.id === body.id) : -1;
+          if (existingIdx >= 0) {
+            list[existingIdx] = body;
+          } else {
+            list.push(body);
+            if (list.length > 200) list.shift();
+          }
           await this.ctx.storage.put(`messages:${channelId}`, list);
           return jsonResponse({ ok: true, message: body });
         } catch (err) {
@@ -329,9 +334,14 @@ export default {
           if (!sharedMessagesByChannel[channelId]) {
             sharedMessagesByChannel[channelId] = [];
           }
-          sharedMessagesByChannel[channelId].push(body);
-          if (sharedMessagesByChannel[channelId].length > 100) {
-            sharedMessagesByChannel[channelId].shift();
+          const existingIdx = (body && body.id) ? sharedMessagesByChannel[channelId].findIndex(m => m && m.id === body.id) : -1;
+          if (existingIdx >= 0) {
+            sharedMessagesByChannel[channelId][existingIdx] = body;
+          } else {
+            sharedMessagesByChannel[channelId].push(body);
+            if (sharedMessagesByChannel[channelId].length > 200) {
+              sharedMessagesByChannel[channelId].shift();
+            }
           }
           return jsonResponse({ ok: true, message: body });
         } catch (err) {
