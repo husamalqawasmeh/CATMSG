@@ -34,15 +34,34 @@
     { id: 'classic_cat', name: 'Classic Cat',     emoji: '🐱', body: '#FF9F68', border: '#FFD166', trail: '#FFD166', priceFish: 0,   unlockText: 'Free Default' },
     { id: 'neon_tabby',  name: 'Neon Tabby',      emoji: '😺', body: '#FF7EB6', border: '#FFFFFF', trail: '#FF7EB6', priceFish: 20,  unlockText: '20 🐟 Fish' },
     { id: 'cool_cat',    name: 'Cool Shades Cat', emoji: '😎', body: '#FFD166', border: '#FFFFFF', trail: '#FFD166', priceFish: 35,  unlockText: '35 🐟 Fish' },
+    { id: 'meowbox_cat', name: 'MeowBox VIP',     emoji: '🎮', body: '#10B981', border: '#A7F3D0', trail: '#34D399', priceFish: 40,  unlockText: '40 🐟 Fish' },
+    { id: 'cyber_cat',   name: 'Cyber Kitty',     emoji: '😸', body: '#5CE1E6', border: '#FFFFFF', trail: '#5CE1E6', priceFish: 45,  unlockText: '4 ⭐ Stars or 45 🐟' },
     { id: 'ninja_kitty', name: 'Ninja Kitty',     emoji: '🥷', body: '#3B3355', border: '#5CE1E6', trail: '#5CE1E6', priceFish: 50,  unlockText: '50 🐟 Fish' },
     { id: 'royal_loaf',  name: 'Royal Loaf',      emoji: '👑', body: '#F59E0B', border: '#FEF08A', trail: '#FFD166', priceFish: 75,  unlockText: '75 🐟 Fish' },
     { id: 'cyber_bot',   name: 'Cyber Meowbot',   emoji: '🤖', body: '#06B6D4', border: '#E0F2FE', trail: '#5CE1E6', priceFish: 100, unlockText: '100 🐟 Fish' },
     { id: 'dragon_cat',  name: 'Dragon Cat',      emoji: '🐉', body: '#EF4444', border: '#FFD166', trail: '#FF6B6B', priceFish: 150, unlockText: '150 🐟 Fish' },
-    { id: 'cyber_cat',   name: 'Cyber Kitty',     emoji: '😸', body: '#5CE1E6', border: '#FFFFFF', trail: '#5CE1E6', priceFish: 40,  unlockText: '4 ⭐ Stars or 40 🐟' },
     { id: 'flame_paw',   name: 'Flame Paw',       emoji: '🦁', body: '#FF6B6B', border: '#FFD166', trail: '#FF9F68', priceFish: 0,   unlockText: 'Fire Paw Gauntlet' },
     { id: 'frost_cat',   name: 'Frost Whisker',   emoji: '❄️', body: '#74C0FC', border: '#E7F5FF', trail: '#A5D8FF', priceFish: 0,   unlockText: 'Frost Whisker Gauntlet' },
-    { id: 'cosmic_cat',  name: 'Galaxy Loaf',     emoji: '🌌', body: '#9D4EDD', border: '#5CE1E6', trail: '#C77DFF', priceFish: 0,   unlockText: 'Cosmic Cat Gauntlet' },
-    { id: 'meowbox_cat', name: 'MeowBox VIP',     emoji: '🎮', body: '#10B981', border: '#A7F3D0', trail: '#34D399', priceFish: 0,   unlockText: 'Fix Pixel\'s MeowBox' }
+    { id: 'cosmic_cat',  name: 'Galaxy Loaf',     emoji: '🌌', body: '#9D4EDD', border: '#5CE1E6', trail: '#C77DFF', priceFish: 0,   unlockText: 'Cosmic Cat Gauntlet' }
+  ];
+
+  const FLYING_SKINS = [
+    {
+      id: 'default_jet',
+      name: 'Cat Jet Ship',
+      icon: '🚀',
+      priceFish: 0,
+      unlockText: 'Free Default',
+      desc: 'Classic geometric jet ship piloted by your equipped Cat Cube.'
+    },
+    {
+      id: 'flying_gamer_cat',
+      name: 'Flying Gamer Cat',
+      icon: '🦸🎮',
+      priceFish: 0,
+      unlockText: 'Fix Pixel\'s MeowBox Quest',
+      desc: 'MeowBox-green Gamer Cat soaring in a Superman pose wearing gaming headphones and holding a console controller!'
+    }
   ];
 
   const TRAILS = [
@@ -473,7 +492,7 @@
       partIcon: '🎮',
       title: 'Ch. 4: Final Reboot!',
       dialogue: '"This is it! Flash the MeowBox OS Chip in one final Cube + Ship dash and claim your legendary Gaming Cat reward!"',
-      afterDialogue: '"WOOHOO!! 🟢 MEOWBOX IS FIXED!! Green light shining bright! Claim your +100 🐟 Fish, 🎮 MeowBox Mechanic Badge, and MeowBox VIP Cube Icon!"',
+      afterDialogue: '"WOOHOO!! 🟢 MEOWBOX IS FIXED!! Green light shining bright! Claim your +100 🐟 Fish, 🎮 MeowBox Mechanic Badge, and the exclusive 🦸🎮 Flying Gamer Cat skin!"',
       level: {
         id: 'story_lv_4', name: 'Repair 4: MeowBox Reboot', creator: 'Pixel the Gaming Cat', difficulty: 'harder', stars: 7, theme: 'emerald', bpm: 156, baseSpeed: 340,
         objects: buildObjects([
@@ -704,6 +723,8 @@
         challengeCompleted: false,
         unlockedSkins: ['classic_cat'],
         selectedSkin: 'classic_cat',
+        unlockedFlyingSkins: ['default_jet'],
+        selectedFlyingSkin: 'default_jet',
         unlockedTrails: ['classic_spark'],
         selectedTrail: 'classic_spark',
         customColor: '',
@@ -729,6 +750,12 @@
     if (!Array.isArray(p.unlockedSkins)) p.unlockedSkins = ['classic_cat'];
     if (!p.unlockedSkins.includes('classic_cat')) p.unlockedSkins.unshift('classic_cat');
     if (!p.selectedSkin) p.selectedSkin = 'classic_cat';
+    if (!Array.isArray(p.unlockedFlyingSkins)) p.unlockedFlyingSkins = ['default_jet'];
+    if (!p.unlockedFlyingSkins.includes('default_jet')) p.unlockedFlyingSkins.unshift('default_jet');
+    if (p.storyRewardClaimed && !p.unlockedFlyingSkins.includes('flying_gamer_cat')) {
+      p.unlockedFlyingSkins.push('flying_gamer_cat');
+    }
+    if (!p.selectedFlyingSkin) p.selectedFlyingSkin = 'default_jet';
     if (!Array.isArray(p.unlockedTrails)) p.unlockedTrails = ['classic_spark'];
     if (!p.unlockedTrails.includes('classic_spark')) p.unlockedTrails.unshift('classic_spark');
     if (!p.selectedTrail) p.selectedTrail = 'classic_spark';
@@ -857,9 +884,15 @@
     return TRAILS.find(t => t.id === p.selectedTrail) || TRAILS[0];
   }
 
+  function getFlyingSkinObj() {
+    const p = getProgress();
+    return FLYING_SKINS.find(f => f.id === p.selectedFlyingSkin) || FLYING_SKINS[0];
+  }
+
   function getResolvedPlayerStyle(nowSec = 0) {
     const p = getProgress();
     const skin = getSkinObj();
+    const flyingSkin = getFlyingSkinObj();
     const trail = getTrailObj();
     const bodyColor = (p.customColor && p.customColor.trim()) ? p.customColor.trim() : skin.body;
     const borderColor = (p.customColor && p.customColor.trim()) ? '#FFFFFF' : skin.border;
@@ -871,13 +904,267 @@
     }
     return {
       skin,
+      flyingSkin,
       trail,
       emoji: skin.emoji,
       bodyColor,
       borderColor,
+      customColor: (p.customColor && p.customColor.trim()) ? p.customColor.trim() : '',
       glowFrameEnabled: !!p.glowFrameEnabled,
       glowColor
     };
+  }
+
+  function drawFlyingGamerCat(ctx, style, play, now) {
+    // Superman-flying MeowBox Gamer Cat with gaming headphones & console controller in outstretched hands!
+    const furCol = style.customColor || '#10B981';
+    const trimCol = style.glowFrameEnabled ? style.glowColor : '#A7F3D0';
+    const wave = Math.sin(now * 16) * 2.5;
+
+    ctx.save();
+
+    if (style.glowFrameEnabled) {
+      ctx.shadowColor = style.glowColor;
+      ctx.shadowBlur = 18;
+    }
+
+    // 1. Billowing Neon MeowBox Cape (Superman style!)
+    ctx.fillStyle = '#059669';
+    ctx.strokeStyle = trimCol;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(4, -5);
+    ctx.quadraticCurveTo(-12, -13 + wave * 0.6, -27, -7 + wave);
+    ctx.lineTo(-23, 4 + wave * 0.7);
+    ctx.quadraticCurveTo(-10, 2, 2, 3);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // 2. Streaming Cat Tail behind back legs
+    ctx.strokeStyle = furCol;
+    ctx.lineWidth = 4;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-14, 4);
+    ctx.quadraticCurveTo(-22, 10 - wave * 0.6, -29, 3 - wave);
+    ctx.stroke();
+    ctx.strokeStyle = '#A7F3D0';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-25, 6 - wave * 0.8);
+    ctx.lineTo(-29, 3 - wave);
+    ctx.stroke();
+
+    // 3. Back legs stretched straight back in Superman flight pose
+    ctx.fillStyle = furCol;
+    ctx.strokeStyle = trimCol;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.roundRect(-21, 1, 11, 5.5, 3);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.roundRect(-19, 6, 10, 5, 3);
+    ctx.fill();
+    ctx.stroke();
+
+    // Boost shimmer sparks from feet when thrusting
+    if (play.holding) {
+      ctx.fillStyle = '#34D399';
+      ctx.beginPath();
+      ctx.moveTo(-22, 3);
+      ctx.lineTo(-32 - Math.random() * 8, 6);
+      ctx.lineTo(-22, 9);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // 4. Horizontal Cat Torso (MeowBox VIP green look!)
+    ctx.fillStyle = furCol;
+    ctx.strokeStyle = trimCol;
+    ctx.lineWidth = style.glowFrameEnabled ? 2.6 : 2;
+    ctx.beginPath();
+    ctx.roundRect(-13, -6, 22, 14, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    // MeowBox glowing emblem on chest/side
+    ctx.fillStyle = '#064E3B';
+    ctx.beginPath();
+    ctx.arc(-2, 1, 4.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#34D399';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(-4, -1); ctx.lineTo(0, 3);
+    ctx.moveTo(0, -1); ctx.lineTo(-4, 3);
+    ctx.stroke();
+
+    // 5. Outstretched Front Arms (Superman flying position!)
+    ctx.fillStyle = furCol;
+    ctx.strokeStyle = trimCol;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.roundRect(7, -3, 14, 5.5, 3);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.roundRect(6, 3, 14, 5, 3);
+    ctx.fill();
+    ctx.stroke();
+
+    // 6. Console Controller (MeowBox/Xbox Gamepad) held right in outstretched hands!
+    ctx.save();
+    ctx.shadowBlur = 0;
+    ctx.translate(22, 2);
+    // Gamepad shell + grips
+    ctx.fillStyle = '#181825';
+    ctx.strokeStyle = '#A7F3D0';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.roundRect(-5, -6, 11, 12, 3.5);
+    ctx.fill();
+    ctx.stroke();
+    // Glowing green MeowBox power button on controller
+    ctx.fillStyle = '#10B981';
+    ctx.beginPath();
+    ctx.arc(0.5, -2.5, 2, 0, Math.PI * 2);
+    ctx.fill();
+    // Mini ABXY console buttons
+    ctx.fillStyle = '#22C55E'; ctx.fillRect(2, 1.5, 1.8, 1.8);
+    ctx.fillStyle = '#EF4444'; ctx.fillRect(3.8, 0, 1.8, 1.8);
+    ctx.fillStyle = '#3B82F6'; ctx.fillRect(-2.5, 1, 2, 2);
+    ctx.fillStyle = '#FFD166'; ctx.fillRect(-2.5, -3.5, 1.8, 1.8);
+    ctx.restore();
+
+    // 7. Cat Head facing forward
+    ctx.fillStyle = furCol;
+    ctx.strokeStyle = trimCol;
+    ctx.lineWidth = 2;
+    // Left & Right triangular cat ears
+    ctx.beginPath();
+    ctx.moveTo(3, -10); ctx.lineTo(5, -18); ctx.lineTo(10, -12); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(9, -11); ctx.lineTo(13, -18); ctx.lineTo(15, -10); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    // Inner ear pink/mint
+    ctx.fillStyle = '#A7F3D0';
+    ctx.beginPath();
+    ctx.moveTo(5.2, -12); ctx.lineTo(6.2, -15.5); ctx.lineTo(8.5, -12.5); ctx.closePath();
+    ctx.fill();
+
+    // Round cat head
+    ctx.fillStyle = furCol;
+    ctx.beginPath();
+    ctx.arc(10, -7, 8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Cute Gamer Cat face (looking forward)
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#14121D';
+    ctx.beginPath(); ctx.arc(13.5, -8.5, 1.6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath(); ctx.arc(14, -9, 0.6, 0, Math.PI * 2); ctx.fill();
+    // Nose & smile
+    ctx.fillStyle = '#FF7EB6';
+    ctx.beginPath(); ctx.arc(16.5, -6.5, 1.1, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#14121D';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.arc(15.2, -5.2, 1.5, 0.1, Math.PI - 0.1); ctx.stroke();
+
+    // 8. Gaming Headphones over the Cat's Head!
+    ctx.strokeStyle = '#1E1B2E';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(9.5, -7.5, 8.8, Math.PI * 1.08, Math.PI * 1.92);
+    ctx.stroke();
+    ctx.strokeStyle = '#34D399';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.arc(9.5, -7.5, 9.2, Math.PI * 1.15, Math.PI * 1.85);
+    ctx.stroke();
+
+    // Glowing MeowBox-Green Earcup
+    ctx.fillStyle = '#181825';
+    ctx.strokeStyle = '#34D399';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.roundRect(5, -10.5, 5.5, 7.5, 2.5);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#10B981';
+    ctx.fillRect(6.5, -8.5, 2.5, 3.5);
+
+    // Headset boom mic pointing toward mouth
+    ctx.strokeStyle = '#34D399';
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(9, -4);
+    ctx.quadraticCurveTo(13, -2, 15.5, -4);
+    ctx.stroke();
+
+    // Optional outer glowing frame ring when Free Glowing Frame is enabled
+    if (style.glowFrameEnabled) {
+      ctx.strokeStyle = style.glowColor;
+      ctx.lineWidth = 1.6;
+      ctx.globalAlpha = 0.7;
+      ctx.beginPath();
+      ctx.roundRect(-24, -19, 53, 33, 12);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  function renderFlyingGamerCatSvg(furColor = '#10B981', glowColor = '#34D399', glowEnabled = false) {
+    const fc = furColor || '#10B981';
+    const gc = glowEnabled ? (glowColor || '#34D399') : '#A7F3D0';
+    const filter = glowEnabled ? `filter:drop-shadow(0 0 8px ${gc})` : '';
+    return `
+      <svg viewBox="-32 -22 68 40" width="96" height="56" style="overflow:visible;${filter}">
+        <!-- Superman Cape -->
+        <path d="M 4 -5 Q -12 -13 -27 -7 L -23 4 Q -10 2 2 3 Z" fill="#059669" stroke="${gc}" stroke-width="1.6"/>
+        <!-- Tail -->
+        <path d="M -14 4 Q -22 10 -29 3" fill="none" stroke="${fc}" stroke-width="4" stroke-linecap="round"/>
+        <path d="M -25 6 L -29 3" fill="none" stroke="#A7F3D0" stroke-width="2" stroke-linecap="round"/>
+        <!-- Back legs (Superman flight pose) -->
+        <rect x="-21" y="1" width="11" height="5.5" rx="2.7" fill="${fc}" stroke="${gc}" stroke-width="1.5"/>
+        <rect x="-19" y="6" width="10" height="5" rx="2.5" fill="${fc}" stroke="${gc}" stroke-width="1.5"/>
+        <!-- Torso -->
+        <rect x="-13" y="-6" width="22" height="14" rx="6" fill="${fc}" stroke="${gc}" stroke-width="1.8"/>
+        <circle cx="-2" cy="1" r="4.2" fill="#064E3B"/>
+        <path d="M -4 -1 L 0 3 M 0 -1 L -4 3" stroke="#34D399" stroke-width="1.4"/>
+        <!-- Outstretched Arms -->
+        <rect x="7" y="-3" width="14" height="5.5" rx="2.7" fill="${fc}" stroke="${gc}" stroke-width="1.5"/>
+        <rect x="6" y="3" width="14" height="5" rx="2.5" fill="${fc}" stroke="${gc}" stroke-width="1.5"/>
+        <!-- Console Controller in Hands -->
+        <g transform="translate(22,2)">
+          <rect x="-5" y="-6" width="11" height="12" rx="3.5" fill="#181825" stroke="#A7F3D0" stroke-width="1.3"/>
+          <circle cx="0.5" cy="-2.5" r="2" fill="#10B981"/>
+          <rect x="2" y="1.5" width="1.8" height="1.8" fill="#22C55E"/>
+          <rect x="3.8" y="0" width="1.8" height="1.8" fill="#EF4444"/>
+          <rect x="-2.5" y="1" width="2" height="2" fill="#3B82F6"/>
+          <rect x="-2.5" y="-3.5" width="1.8" height="1.8" fill="#FFD166"/>
+        </g>
+        <!-- Cat Ears & Head -->
+        <polygon points="3,-10 5,-18 10,-12" fill="${fc}" stroke="${gc}" stroke-width="1.6"/>
+        <polygon points="9,-11 13,-18 15,-10" fill="${fc}" stroke="${gc}" stroke-width="1.6"/>
+        <circle cx="10" cy="-7" r="8" fill="${fc}" stroke="${gc}" stroke-width="1.8"/>
+        <!-- Face -->
+        <circle cx="13.5" cy="-8.5" r="1.6" fill="#14121D"/>
+        <circle cx="14" cy="-9" r="0.6" fill="#FFFFFF"/>
+        <circle cx="16.5" cy="-6.5" r="1.1" fill="#FF7EB6"/>
+        <!-- Gaming Headphones -->
+        <path d="M 1.2 -9.8 A 8.8 8.8 0 0 1 18.2 -9.5" fill="none" stroke="#1E1B2E" stroke-width="3"/>
+        <path d="M 1.6 -10.2 A 9.2 9.2 0 0 1 17.8 -9.9" fill="none" stroke="#34D399" stroke-width="1.2"/>
+        <rect x="5" y="-10.5" width="5.5" height="7.5" rx="2.5" fill="#181825" stroke="#34D399" stroke-width="1.6"/>
+        <rect x="6.5" y="-8.5" width="2.5" height="3.5" fill="#10B981"/>
+        <path d="M 9 -4 Q 13 -2 15.5 -4" fill="none" stroke="#34D399" stroke-width="1.3"/>
+      </svg>
+    `;
   }
 
   function resetRun(useCheckpoint = false) {
@@ -1449,37 +1736,41 @@
       }
 
       if (p.mode === 'ship') {
-        // Sleek geometric cat jet ship
-        ctx.fillStyle = '#2B2540';
-        ctx.strokeStyle = style.glowFrameEnabled ? style.glowColor : style.borderColor;
-        ctx.lineWidth = style.glowFrameEnabled ? 3.5 : 2.5;
-        ctx.beginPath();
-        ctx.moveTo(-20, 10);
-        ctx.lineTo(22, 4);
-        ctx.lineTo(14, -8);
-        ctx.lineTo(-16, -6);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
+        if (style.flyingSkin && style.flyingSkin.id === 'flying_gamer_cat') {
+          drawFlyingGamerCat(ctx, style, play, now);
+        } else {
+          // Sleek geometric cat jet ship
+          ctx.fillStyle = '#2B2540';
+          ctx.strokeStyle = style.glowFrameEnabled ? style.glowColor : style.borderColor;
+          ctx.lineWidth = style.glowFrameEnabled ? 3.5 : 2.5;
+          ctx.beginPath();
+          ctx.moveTo(-20, 10);
+          ctx.lineTo(22, 4);
+          ctx.lineTo(14, -8);
+          ctx.lineTo(-16, -6);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
 
-        // Mini cat cube pilot sitting on top
-        ctx.fillStyle = style.bodyColor;
-        ctx.fillRect(-10, -18, 18, 16);
-        ctx.strokeRect(-10, -18, 18, 16);
-        ctx.shadowBlur = 0;
-        ctx.font = '13px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(style.emoji, -1, -10);
+          // Mini cat cube pilot sitting on top
+          ctx.fillStyle = style.bodyColor;
+          ctx.fillRect(-10, -18, 18, 16);
+          ctx.strokeRect(-10, -18, 18, 16);
+          ctx.shadowBlur = 0;
+          ctx.font = '13px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(style.emoji, -1, -10);
 
-        // Thruster flame
-        ctx.fillStyle = play.holding ? '#FFD166' : '#FF7EB6';
-        ctx.beginPath();
-        ctx.moveTo(-20, 4);
-        ctx.lineTo(-28 - Math.random() * 8, 7);
-        ctx.lineTo(-20, 10);
-        ctx.closePath();
-        ctx.fill();
+          // Thruster flame
+          ctx.fillStyle = play.holding ? '#FFD166' : '#FF7EB6';
+          ctx.beginPath();
+          ctx.moveTo(-20, 4);
+          ctx.lineTo(-28 - Math.random() * 8, 7);
+          ctx.lineTo(-20, 10);
+          ctx.closePath();
+          ctx.fill();
+        }
       } else {
         // Geometric Neon Cat Cube!
         const half = p.size / 2;
@@ -1910,10 +2201,10 @@
         return;
       }
       prog.storyRewardClaimed = true;
-      if (!prog.unlockedSkins.includes('meowbox_cat')) {
-        prog.unlockedSkins.push('meowbox_cat');
+      if (!prog.unlockedFlyingSkins.includes('flying_gamer_cat')) {
+        prog.unlockedFlyingSkins.push('flying_gamer_cat');
       }
-      prog.selectedSkin = 'meowbox_cat';
+      prog.selectedFlyingSkin = 'flying_gamer_cat';
       addFish(100);
       if (window.state && window.state.currentUser) {
         const cu = window.state.currentUser;
@@ -1924,7 +2215,7 @@
       }
       persistHost();
       SFX.victory();
-      toast('🎮🟢 MEOWBOX FIXED! Claimed +100 🐟 Fish, 🎮 MeowBox Mechanic Badge, & MeowBox VIP Cube Icon!');
+      toast('🎮🟢 MEOWBOX FIXED! Claimed +100 🐟 Fish, 🎮 MeowBox Mechanic Badge, & 🦸🎮 Flying Gamer Cat Skin!');
       renderHmj();
     },
 
@@ -2223,6 +2514,21 @@
       renderHmj();
     },
 
+    selectFlyingSkin(flyingId) {
+      const prog = getProgress();
+      const fs = FLYING_SKINS.find(f => f.id === flyingId);
+      if (!fs) return;
+      if (!prog.unlockedFlyingSkins.includes(flyingId)) {
+        toast(`🔒 Unlock ${fs.name}: ${fs.unlockText}!`);
+        return;
+      }
+      prog.selectedFlyingSkin = flyingId;
+      persistHost();
+      SFX.coin();
+      toast(`🚀 Equipped ${fs.name} for Flying Cat mode!`);
+      renderHmj();
+    },
+
     setCustomColor(hex) {
       const prog = getProgress();
       prog.customColor = String(hex || '').trim();
@@ -2374,9 +2680,14 @@
 
           <!-- Grand Reward Box -->
           <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:12px;border-radius:12px;background:rgba(16,185,129,0.12);border:1.5px dashed #10B981">
-            <div>
-              <div style="font-weight:900;font-size:13.5px;color:#34D399">🎁 Grand Storyline Reward</div>
-              <div style="font-size:12px;color:var(--text-secondary)">+100 🐟 Fish + Exclusive <strong>🎮 MeowBox Mechanic</strong> CatMsg Badge + <strong>🎮 MeowBox VIP</strong> Neon Cube Icon!</div>
+            <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+              <div style="padding:4px 8px;border-radius:12px;background:rgba(0,0,0,0.35);border:1px solid #10B981">
+                ${renderFlyingGamerCatSvg('#10B981', '#34D399', true)}
+              </div>
+              <div>
+                <div style="font-weight:900;font-size:13.5px;color:#34D399">🎁 Grand Storyline Reward</div>
+                <div style="font-size:12px;color:var(--text-secondary)">+100 🐟 Fish + Exclusive <strong>🎮 MeowBox Mechanic</strong> CatMsg Badge + Exclusive <strong>🦸🎮 Flying Gamer Cat</strong> Skin (Flying Cat Mode)!</div>
+              </div>
             </div>
             ${prog.storyRewardClaimed
               ? `<span class="badge-tag" style="color:#34D399;border-color:#10B981">✅ REWARD CLAIMED</span>`
@@ -2770,7 +3081,7 @@
             <div>
               <div style="font-weight:900;font-size:18px">🐱 Icon Kit & 🐟 Fish Shop</div>
               <div style="font-size:12.5px;color:var(--text-secondary);margin-top:3px">
-                Icon: <strong>${esc(style.skin.name)}</strong> • Trail: <strong>${style.trail.icon} ${esc(style.trail.name)}</strong> • Glow Frame: <strong>${style.glowFrameEnabled ? '🌟 ON' : 'OFF'}</strong>
+                Cube: <strong>${esc(style.skin.name)}</strong> • Flying Cat: <strong>${esc(style.flyingSkin.name)}</strong> • Trail: <strong>${style.trail.icon} ${esc(style.trail.name)}</strong> • Glow: <strong>${style.glowFrameEnabled ? '🌟 ON' : 'OFF'}</strong>
               </div>
               <div style="height:8px;width:190px;border-radius:999px;margin-top:8px;background:${style.trail.preview}"></div>
             </div>
@@ -2836,7 +3147,36 @@
           </div>
         </div>
 
-        <!-- SECTION 2: CAT ICONS (FISH SHOP + UNLOCKABLES) -->
+        <!-- SECTION 2: FLYING CAT GAMEMODE SKINS -->
+        <div>
+          <div style="font-weight:900;font-size:17px;margin-bottom:10px">🚀 Flying Cat Skins (Flying Cat / Ship Gamemode)</div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px">
+            ${FLYING_SKINS.map(fs => {
+              const owned = prog.unlockedFlyingSkins.includes(fs.id);
+              const equipped = prog.selectedFlyingSkin === fs.id;
+              const isGamer = fs.id === 'flying_gamer_cat';
+              return `
+                <div class="quest-card" style="flex-direction:column;align-items:center;text-align:center;gap:10px;border-color:${equipped ? '#43D9AD' : (isGamer ? '#10B981' : 'var(--border)')};opacity:${owned ? 1 : 0.78};background:${isGamer ? 'linear-gradient(145deg,#091F18,#10382A)' : ''}">
+                  <div style="height:64px;display:flex;align-items:center;justify-content:center">
+                    ${isGamer
+                      ? renderFlyingGamerCatSvg(style.customColor || '#10B981', previewBorder, style.glowFrameEnabled)
+                      : `<div style="font-size:40px">🚀${style.emoji}</div>`}
+                  </div>
+                  <div>
+                    <div style="font-weight:900;font-size:14.5px">${fs.icon} ${esc(fs.name)}</div>
+                    <div style="font-size:11.5px;color:var(--text-secondary);margin-top:2px">${owned ? '✅ Unlocked' : `🔒 ${esc(fs.unlockText)}`}</div>
+                    <div style="font-size:11px;color:var(--text-muted);margin-top:4px;line-height:1.35">${esc(fs.desc)}</div>
+                  </div>
+                  <button class="${equipped ? 'btn-gold' : (owned ? 'btn-primary' : 'btn-outline')}" style="width:100%;justify-content:center;padding:7px;font-size:12px" onclick="HMJ.selectFlyingSkin('${fs.id}')">
+                    ${equipped ? '✨ Equipped' : (owned ? 'Equip Flying Skin' : '🔒 Complete MeowBox Quest')}
+                  </button>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+
+        <!-- SECTION 3: CAT ICONS (FISH SHOP + UNLOCKABLES) -->
         <div>
           <div style="font-weight:900;font-size:17px;margin-bottom:10px">🐱 Cat Icons (Buy with 🐟 Fish or Unlock!)</div>
           <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(195px,1fr));gap:12px">
