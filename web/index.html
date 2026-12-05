@@ -2,7 +2,7 @@
 <html lang="en" dir="ltr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>🐱 CatMsg (PurrCord) — Cat-Themed Discord Messaging</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#14121D" />
@@ -37,18 +37,25 @@
       font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
     }
 
-    body {
+    html, body {
       background: var(--feed-bg);
       color: var(--text-primary);
       height: 100vh;
+      height: 100dvh;
+      width: 100%;
+      max-width: 100vw;
       overflow: hidden;
       user-select: none;
+      -webkit-text-size-adjust: 100%;
+      touch-action: manipulation;
     }
 
     .app-shell {
       display: flex;
       height: 100vh;
-      width: 100vw;
+      height: 100dvh;
+      width: 100%;
+      max-width: 100vw;
       overflow: hidden;
     }
 
@@ -818,16 +825,109 @@
     }
 
     @media (max-width: 680px) {
+      .server-rail {
+        width: 52px;
+        padding: 8px 0;
+        gap: 6px;
+        overflow-y: auto;
+      }
+      .rail-btn-wrap {
+        width: 52px;
+      }
+      .rail-btn {
+        width: 38px;
+        height: 38px;
+        border-radius: 13px;
+        font-size: 18px;
+      }
       .channel-sidebar {
         display: none;
       }
       .channel-sidebar.mobile-open {
         display: flex;
         position: fixed;
-        inset-inline-start: 74px;
+        inset-inline-start: 52px;
         top: 0;
         bottom: 0;
+        width: min(250px, calc(100vw - 52px));
         z-index: 90;
+        box-shadow: 8px 0 32px rgba(0, 0, 0, 0.55);
+      }
+      .main-view {
+        min-width: 0;
+        width: calc(100% - 52px);
+      }
+      .top-bar {
+        padding: 6px 8px;
+        gap: 6px;
+        min-height: 48px;
+        height: auto;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+      .top-bar::-webkit-scrollbar {
+        display: none;
+      }
+      .top-bar .topic-text {
+        display: none;
+      }
+      .top-bar .lang-pill,
+      .top-bar .coin-pill,
+      .top-bar .bucks-pill {
+        padding: 4px 8px;
+        font-size: 11px;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+      .messages-scroll {
+        padding: 10px 10px 14px;
+      }
+      .msg-item {
+        padding: 6px 6px;
+      }
+      .welcome-card {
+        padding: 12px;
+        gap: 10px;
+      }
+      .composer-bar {
+        padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px));
+        gap: 6px;
+      }
+      .composer-bar .btn-square {
+        width: 36px;
+        height: 36px;
+        font-size: 16px;
+        flex-shrink: 0;
+      }
+      .composer-input,
+      input,
+      select,
+      textarea {
+        font-size: 16px !important;
+      }
+      .composer-bar .composer-input {
+        min-width: 0;
+        padding: 9px 11px;
+      }
+      .composer-bar .btn-primary {
+        padding: 9px 12px;
+        font-size: 13px;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+      .modal-card {
+        width: 96%;
+        padding: 15px;
+        max-height: 88dvh;
+      }
+      .auth-card {
+        padding: 18px;
+        max-height: 92dvh;
+        overflow-y: auto;
+      }
+      .quest-card {
+        padding: 12px;
       }
     }
 
@@ -1274,7 +1374,7 @@
         claimAllReadyQuestsBtn: (n) => `⚡ Claim All Ready Quests (${n}) — Free`,
         lifetimePremiumTag: '💎 LIFETIME PREMIUM',
         premiumActiveTag: '💎 LIFETIME PREMIUM ACTIVE',
-        premiumDiscountTag: '💎 16% Premium Discount Active',
+        premiumDiscountTag: '✉️ 16% Off Email Offers Active',
         appsBtnLabel: '🧩 Apps & Activities',
         appsLauncherHeader: '🧩 Apps & Activities',
         appsLauncherSub: 'Launch interactive Apps & Activities right inside CatMsg.',
@@ -1321,10 +1421,10 @@
         youtubeClaimedBadge: '✓ +20 🪙 Claimed',
         premiumNavBtn: '💎 CatMsg Premium',
         premiumCardTitle: '💎 CatMsg Premium Tiers (Basic • Premium • Business)',
-        premiumCardDesc: '✨ All CatMsg features (Chat, Cat Houses, DMs, Stickers, Badges, Quests, ⚡ Claim All Quests, Daily Puzzle, and Whiteboard) are 100% FREE for everyone! Subscriptions unlock Shop Discounts, Exclusive Whiteboard Markers, Custom VIP Tags, Bi-Weekly +35 🪙 Drops, and Business Announcement Perks (0% extra quest coins so quests stay fair).',
+        premiumCardDesc: '✨ All CatMsg features (Chat, Cat Houses, DMs, Stickers, Badges, Quests, ⚡ Claim All Quests, Daily Puzzle, and Whiteboard) are 100% FREE for everyone! Subscriptions unlock 16% Off Email Offers with the Owner, Exclusive Whiteboard Markers, Custom VIP Tags, Bi-Weekly +35 🪙 Drops, and Business Announcement Perks (0% extra quest coins so quests stay fair).',
         premiumQolBullets: [
           '✨ 100% of CatMsg Features (Including ⚡ Claim All Ready Quests) Are FREE for Everyone',
-          '🏷️ 8% (Basic) / 16% (Premium & Business) Shop Discount on Stickers, Badges & Markers',
+          '✉️ 16% Off When Offering for Anything by Emailing the Owner (Premium & Business)',
           '🎁 +35 Free MeowCoins Every 2 Weeks on CatMsg Premium & Business',
           '🎨 Exclusive Whiteboard Markers + 🏢 Business Announcement Banner Perks'
         ],
@@ -1356,7 +1456,7 @@
             mailtoSubject: 'CatMsg%20Premium%20Subscription%20Deal',
             bullets: [
               '✅ Includes Everything in CatMsg Premium Basic',
-              '🏷️ 16% MeowCoin Shop Discount on All Stickers, Royal Badges & Markers',
+              '✉️ 16% Off When Offering for Anything by Emailing the Owner (meowbuilderkitten@gmail.com)',
               '🎁 +35 Free MeowCoins Every 2 Weeks (Claimable in 1 Click!)',
               '🎨 4 Exclusive Whiteboard Markers Free (+Royal Gold & Sunset Coral)',
               '💎 Exclusive VIP Diamond Badge & Shimmering Profile Card'
@@ -1371,7 +1471,7 @@
             color: '#10B981',
             mailtoSubject: 'CatMsg%20Premium%20Business%20Deal',
             bullets: [
-              '✅ Always Includes Everything in CatMsg Premium (+35 🪙 Every 2 Weeks & 16% Shop Discount)',
+              '✅ Always Includes Everything in CatMsg Premium (+35 🪙 Every 2 Weeks & 16% Off Email Offers)',
               '📣 Business Announcement Banner Mode in Chat Composer',
               '🎨 Executive Cyan Whiteboard Marker Free + All 4 Premium Markers',
               '🏢👑 Verified Business VIP Profile Tag & Cat House Priority Badge',
@@ -1515,7 +1615,7 @@
         claimAllReadyQuestsBtn: (n) => `⚡ استلام جميع المهام الجاهزة (${n}) — مجاناً`,
         lifetimePremiumTag: '💎 بريميوم مدى الحياة',
         premiumActiveTag: '💎 اشتراك مدى الحياة مفعّل',
-        premiumDiscountTag: '💎 خصم بريميوم 16% مفعّل',
+        premiumDiscountTag: '✉️ خصم 16% على عروض البريد مفعّل',
         appsBtnLabel: '🧩 التطبيقات والأنشطة (Apps & Activities)',
         appsLauncherHeader: '🧩 التطبيقات والأنشطة (Apps & Activities)',
         appsLauncherSub: 'شغّل التطبيقات والأنشطة التفاعلية مباشرة داخل CatMsg.',
@@ -1565,7 +1665,7 @@
         premiumCardDesc: '✨ جميع ميزات CatMsg (الدردشة، بيوت القطط، الرسائل الخاصة، الملصقات، الشارات، المهام، زر استلام جميع المهام، اللغز اليومي، والسبورة) مجانية 100% للجميع! تمنح الاشتراكات خصومات في المتجر، أقلام سبورة حصرية، شارات VIP، +35 🪙 مجانية كل أسبوعين، ووضع إعلان الأعمال (مع 0% عملات إضافية من المهام للعدل بين الجميع).',
         premiumQolBullets: [
           '✨ جميع ميزات CatMsg (بما فيها ⚡ زر استلام جميع المهام) مجانية 100% للجميع',
-          '🏷️ خصم 8% (الأساسي) / 16% (المميز والأعمال) في المتجر على الملصقات والشارات والأقلام',
+          '✉️ خصم 16% عند تقديم عرض لأي شيء عبر مراسلة المالك بالبريد (المميز والأعمال)',
           '🎁 +35 عملة مياو مجانية كل أسبوعين لمشتركي CatMsg المميز والأعمال',
           '🎨 أقلام سبورة حصرية + 📣 وضع إعلانات الأعمال المميز'
         ],
@@ -1597,7 +1697,7 @@
             mailtoSubject: 'CatMsg%20Premium%20Subscription%20Deal',
             bullets: [
               '✅ يشمل كل مزايا CatMsg المميز الأساسي',
-              '🏷️ خصم 16% في متجر عملات مياو على جميع الملصقات والشارات والأقلام',
+              '✉️ خصم 16% عند تقديم عرض لأي شيء عبر مراسلة المالك بالبريد (meowbuilderkitten@gmail.com)',
               '🎁 +35 عملة مياو مجانية كل أسبوعين (بضغطة زر!)',
               '🎨 4 أقلام حصرية للسبورة مجاناً (+الذهبي الملكي والمرجاني)',
               '💎 شارة VIP الماسية المميزة للملف الشخصي'
@@ -1612,7 +1712,7 @@
             color: '#10B981',
             mailtoSubject: 'CatMsg%20Premium%20Business%20Deal',
             bullets: [
-              '✅ يشمل دائماً كل ما في CatMsg المميز (+35 🪙 كل أسبوعين وخصم 16% في المتجر)',
+              '✅ يشمل دائماً كل ما في CatMsg المميز (+35 🪙 كل أسبوعين وخصم 16% على عروض البريد)',
               '📣 وضع إعلانات الأعمال المميز في الدردشة',
               '🎨 قلم الأعمال السماوي الحصري مجاناً + جميع أقلام البريميوم الأربعة',
               '🏢👑 شارة الأعمال الموثقة وأولوية تمييز بيت القطط',
@@ -1756,7 +1856,7 @@
         claimAllReadyQuestsBtn: (n) => `⚡ 一键领取全部可领任务 (${n}) — 免费`,
         lifetimePremiumTag: '💎 终身会员',
         premiumActiveTag: '💎 终身会员已激活',
-        premiumDiscountTag: '💎 会员 16% 折扣已生效',
+        premiumDiscountTag: '✉️ 邮件洽谈 16% 折扣已生效',
         appsBtnLabel: '🧩 应用与活动',
         appsLauncherHeader: '🧩 应用与活动',
         appsLauncherSub: '直接在 CatMsg 内启动互动应用与活动。',
@@ -1806,7 +1906,7 @@
         premiumCardDesc: '✨ CatMsg 的所有核心功能（聊天、猫屋、私聊、贴纸、徽章、任务、⚡ 一键领取全部任务、每日拼图与白板）对所有人 100% 免费！订阅会员可解锁商店折扣、专属白板画笔、VIP 标签、每两周 +35 🪙 喵币礼包及商业公告模式（任务额外喵币为 0%，保证公平）。',
         premiumQolBullets: [
           '✨ 100% 的 CatMsg 功能（包含 ⚡ 一键领取全部任务）对所有人免费开放',
-          '🏷️ 基础版 8% / 会员与商业版 16% 商店折扣（贴纸、徽章与画笔）',
+          '✉️ 邮件联系站长洽谈任何项目享 16% 折扣（会员与商业版）',
           '🎁 CatMsg 会员与商业版每 2 周免费领取 +35 喵币',
           '🎨 专属白板画笔 + 📣 商业公告横幅权益'
         ],
@@ -1838,7 +1938,7 @@
             mailtoSubject: 'CatMsg%20Premium%20Subscription%20Deal',
             bullets: [
               '✅ 包含 CatMsg 会员基础版全部权益',
-              '🏷️ 全部贴纸、皇家徽章与白板画笔享 16% 喵币折扣',
+              '✉️ 通过邮件联系站长洽谈任何交易享 16% 折扣 (meowbuilderkitten@gmail.com)',
               '🎁 每 2 周免费领取 +35 喵币（一键领取！）',
               '🎨 免费解锁 4 款专属白板画笔（+皇家金 & 珊瑚橙）',
               '💎 专属 VIP 钻石资料徽章'
@@ -1853,7 +1953,7 @@
             color: '#10B981',
             mailtoSubject: 'CatMsg%20Premium%20Business%20Deal',
             bullets: [
-              '✅ 始终包含 CatMsg 会员全部权益（每 2 周 +35 🪙 与商店 16% 折扣）',
+              '✅ 始终包含 CatMsg 会员全部权益（每 2 周 +35 🪙 与邮件洽谈 16% 折扣）',
               '📣 聊天框商业公告横幅模式',
               '🎨 免费解锁行政青白板画笔 + 全部 4 款会员画笔',
               '🏢👑 认证商业 VIP 徽章与猫屋优先标识',
@@ -1997,7 +2097,7 @@
         claimAllReadyQuestsBtn: (n) => `⚡ Забрать все готовые квесты (${n}) — Бесплатно`,
         lifetimePremiumTag: '💎 ПОЖИЗНЕННЫЙ ПРЕМИУМ',
         premiumActiveTag: '💎 ПОЖИЗНЕННЫЙ ПРЕМИУМ АКТИВЕН',
-        premiumDiscountTag: '💎 Активна скидка Премиум 16%',
+        premiumDiscountTag: '✉️ Активна скидка 16% на сделки по почте',
         appsBtnLabel: '🧩 Приложения и активности',
         appsLauncherHeader: '🧩 Приложения и активности',
         appsLauncherSub: 'Запускайте интерактивные приложения и активности прямо внутри CatMsg.',
@@ -2047,7 +2147,7 @@
         premiumCardDesc: '✨ Все функции CatMsg (чат, Кото-дома, ЛС, стикеры, значки, квесты, ⚡ сбор всех квестов, ежедневный пазл и доска) на 100% БЕСПЛАТНЫ! Подписки открывают скидки в магазине, эксклюзивные маркеры доски, VIP-теги, +35 🪙 каждые 2 недели и бизнес-объявления (0% доп. монет за квесты ради честности).',
         premiumQolBullets: [
           '✨ 100% функций CatMsg (включая ⚡ сбор всех готовых квестов) БЕСПЛАТНЫ для всех',
-          '🏷️ Скидка 8% (Базовый) / 16% (Премиум и Бизнес) на стикеры, значки и маркеры',
+          '✉️ Скидка 16% при предложении сделки на что угодно по почте владельцу (Премиум и Бизнес)',
           '🎁 +35 бесплатных МяуКоинов каждые 2 недели в CatMsg Премиум и Бизнес',
           '🎨 Эксклюзивные маркеры для доски + 📣 баннеры бизнес-объявлений'
         ],
@@ -2079,7 +2179,7 @@
             mailtoSubject: 'CatMsg%20Premium%20Subscription%20Deal',
             bullets: [
               '✅ Включает всё из CatMsg Премиум Базовый',
-              '🏷️ Скидка 16% в магазине на все стикеры, королевские значки и маркеры',
+              '✉️ Скидка 16% при предложении сделки на что угодно по почте владельцу (meowbuilderkitten@gmail.com)',
               '🎁 +35 бесплатных МяуКоинов каждые 2 недели (в 1 клик!)',
               '🎨 4 эксклюзивных маркера бесплатно (+Королевское золото и Коралл)',
               '💎 Эксклюзивный бриллиантовый VIP-значок профиля'
@@ -2094,7 +2194,7 @@
             color: '#10B981',
             mailtoSubject: 'CatMsg%20Premium%20Business%20Deal',
             bullets: [
-              '✅ Всегда включает ВСЁ из CatMsg Премиум (+35 🪙 раз в 2 недели и скидка 16%)',
+              '✅ Всегда включает ВСЁ из CatMsg Премиум (+35 🪙 раз в 2 недели и скидка 16% по почте)',
               '📣 Режим баннера бизнес-объявлений в чате',
               '🎨 Эксклюзивный бирюзовый бизнес-маркер + все 4 Премиум-маркера бесплатно',
               '🏢👑 Подтверждённый бизнес-значок VIP и приоритетный тег Кото-дома',
@@ -2308,6 +2408,225 @@
       { id: 'marker_sunset_coral', name: '🔥 Sunset Coral Marker', nameAr: '🔥 قلم مرجاني غروب (Premium+)', colorHex: '#FF6B6B', priceCoins: 50, tierRequired: 'standard' },
       { id: 'marker_exec_cyan', name: '🩵 Executive Cyan Marker', nameAr: '🩵 قلم الأعمال السماوي (Business)', colorHex: '#5CE1E6', priceCoins: 75, tierRequired: 'business' }
     ];
+
+    const BANNER_COLOR_PRESETS = [
+      { id: 'pink_purple', label: 'Pink → Purple', color1: '#FF7EB6', color2: '#9D7BFF', useTwoColors: true },
+      { id: 'sunset',      label: 'Sunset Gold',   color1: '#FF6B6B', color2: '#FFD166', useTwoColors: true },
+      { id: 'cyber',       label: 'Cyber Ocean',   color1: '#5CE1E6', color2: '#3B82F6', useTwoColors: true },
+      { id: 'meowbox',     label: 'MeowBox Neon',  color1: '#10B981', color2: '#059669', useTwoColors: true },
+      { id: 'midnight',    label: 'Royal Indigo',  color1: '#312E81', color2: '#9333EA', useTwoColors: true },
+      { id: 'solid_pink',  label: 'Solid Pink',    color1: '#FF7EB6', color2: '#FF7EB6', useTwoColors: false },
+      { id: 'solid_cyan',  label: 'Solid Cyan',    color1: '#06B6D4', color2: '#06B6D4', useTwoColors: false },
+      { id: 'solid_dark',  label: 'Obsidian',      color1: '#1E1B2E', color2: '#1E1B2E', useTwoColors: false }
+    ];
+
+    const SHOP_BANNERS = [
+      {
+        id: 'banner_starry_cat',
+        name: '🌌 Starry Night Cat',
+        nameAr: '🌌 قطة الليل المرصّع بالنجوم',
+        description: 'Dreamy deep-space indigo sky sparkling with golden starlight and crescent moon glow.',
+        descriptionAr: 'سماء فضائية زرقاء عميقة تتلألأ بالنجوم الذهبية وضوء الهلال.',
+        priceCoins: 80,
+        cssBackground: "radial-gradient(circle at 82% 28%, #FFD166 0%, #FFD166 8%, transparent 12%), radial-gradient(circle at 18% 35%, rgba(255,255,255,0.9) 1px, transparent 2px), radial-gradient(circle at 46% 22%, rgba(92,225,230,0.95) 1.5px, transparent 3px), radial-gradient(circle at 66% 68%, rgba(255,209,102,0.9) 1.5px, transparent 3px), linear-gradient(135deg, #0B1026 0%, #24144D 55%, #4C1D95 100%)"
+      },
+      {
+        id: 'banner_sakura_garden',
+        name: '🌸 Sakura Cat Garden',
+        nameAr: '🌸 حديقة ساكورا للقطط',
+        description: 'Soft cherry-blossom twilight gradient with pastel pink bloom highlights.',
+        descriptionAr: 'تدرج أزهار الكرز الناعم مع إضاءات وردية ساحرة.',
+        priceCoins: 100,
+        cssBackground: "radial-gradient(circle at 20% 25%, rgba(255,255,255,0.45) 0%, transparent 32%), radial-gradient(circle at 80% 75%, rgba(255,126,182,0.55) 0%, transparent 40%), linear-gradient(125deg, #F472B6 0%, #FB7185 45%, #FDE68A 100%)"
+      },
+      {
+        id: 'banner_cyber_grid',
+        name: '⚡ Cyber Neon Grid',
+        nameAr: '⚡ شبكة النيون السيبرانية',
+        description: 'Retro synthwave cyan & magenta laser grid horizon for futuristic cats.',
+        descriptionAr: 'شبكة ليزر نيون مستقبلية باللونين السماوي والبنفسجي.',
+        priceCoins: 120,
+        cssBackground: "repeating-linear-gradient(90deg, rgba(92,225,230,0.22) 0 1px, transparent 1px 24px), repeating-linear-gradient(0deg, rgba(255,126,182,0.2) 0 1px, transparent 1px 18px), linear-gradient(135deg, #09071A 0%, #1E1B4B 48%, #701A75 100%)"
+      },
+      {
+        id: 'banner_volcanic_lava',
+        name: '🔥 Volcanic Magma Wave',
+        nameAr: '🔥 موجة الحمم البركانية',
+        description: 'Blazing crimson, ember orange, and molten gold energy wave.',
+        descriptionAr: 'موجة طاقة متوهجة من الأحمر القرمزي والبرتقالي والذهبي.',
+        priceCoins: 150,
+        cssBackground: "radial-gradient(circle at 75% 30%, rgba(255,209,102,0.6) 0%, transparent 42%), radial-gradient(circle at 25% 80%, rgba(239,68,68,0.75) 0%, transparent 48%), linear-gradient(135deg, #450A0A 0%, #DC2626 48%, #F97316 82%, #FACC15 100%)"
+      },
+      {
+        id: 'banner_royal_castle',
+        name: '👑 Royal Golden Castle',
+        nameAr: '👑 القلعة الذهبية الملكية',
+        description: 'Regal imperial velvet & gleaming gold diagonal stripes fit for Cat Royalty.',
+        descriptionAr: 'مخمل ملكي فاخر بخطوط ذهبية لامعة تليق بملوك القطط.',
+        priceCoins: 200,
+        cssBackground: "repeating-linear-gradient(135deg, rgba(255,209,102,0.16) 0 12px, transparent 12px 26px), linear-gradient(135deg, #3B0764 0%, #7E22CE 42%, #D97706 82%, #FDE047 100%)"
+      },
+      {
+        id: 'banner_meowbox_matrix',
+        name: '🎮 MeowBox Neon Matrix',
+        nameAr: '🎮 مصفوفة مياو بوكس النيون',
+        description: 'Glowing gamer emerald pulse circuits inspired by Pixel\'s legendary MeowBox!',
+        descriptionAr: 'دوائر نيون خضراء متوهجة مستوحاة من جهاز MeowBox الأسطوري!',
+        priceCoins: 250,
+        cssBackground: "repeating-linear-gradient(90deg, rgba(52,211,153,0.22) 0 2px, transparent 2px 20px), radial-gradient(circle at 80% 50%, rgba(16,185,129,0.75) 0%, transparent 45%), linear-gradient(135deg, #022C22 0%, #065F46 52%, #10B981 100%)"
+      }
+    ];
+
+    function getDefaultProfileBanner(user = null) {
+      const c1 = (user && user.avatarColorHex) ? user.avatarColorHex : '#FF7EB6';
+      return {
+        mode: 'gradient',
+        color1: c1,
+        color2: '#9D7BFF',
+        useTwoColors: true,
+        imageDataUrl: '',
+        shopBannerId: null
+      };
+    }
+
+    function getResolvedProfileBanner(user = state.currentUser) {
+      const def = getDefaultProfileBanner(user);
+      const b = user && user.profileBanner && typeof user.profileBanner === 'object' ? user.profileBanner : null;
+      if (!b) return def;
+      return {
+        ...def,
+        ...b
+      };
+    }
+
+    function getProfileBannerStyle(user = state.currentUser) {
+      const b = getResolvedProfileBanner(user);
+      if (b.mode === 'image' && b.imageDataUrl) {
+        return `background:url('${b.imageDataUrl}') center/cover no-repeat`;
+      }
+      if (b.mode === 'shop' && b.shopBannerId) {
+        const found = SHOP_BANNERS.find(sb => sb.id === b.shopBannerId);
+        if (found) return `background:${found.cssBackground}`;
+      }
+      const c1 = b.color1 || '#FF7EB6';
+      const c2 = b.color2 || '#9D7BFF';
+      if (b.useTwoColors) {
+        return `background:linear-gradient(135deg, ${c1}, ${c2})`;
+      }
+      return `background:${c1}`;
+    }
+
+    function setProfileBanner(nextBanner, shouldRender = true) {
+      state.currentUser.profileBanner = {
+        ...getResolvedProfileBanner(state.currentUser),
+        ...nextBanner,
+        updatedAt: new Date().toISOString()
+      };
+      autoPersistIfEnabled();
+      if (shouldRender) render();
+      else {
+        const prevBannerEl = document.getElementById('preview-profile-banner');
+        if (prevBannerEl) prevBannerEl.setAttribute('style', `height:76px;${getProfileBannerStyle(state.currentUser)}`);
+      }
+    }
+
+    function applyBannerPreset(presetId) {
+      const p = BANNER_COLOR_PRESETS.find(x => x.id === presetId);
+      if (!p) return;
+      setProfileBanner({
+        mode: 'gradient',
+        color1: p.color1,
+        color2: p.color2,
+        useTwoColors: p.useTwoColors,
+        shopBannerId: null
+      }, true);
+    }
+
+    function updateBannerWheelColor(which, hex) {
+      const cur = getResolvedProfileBanner(state.currentUser);
+      const patch = { mode: 'gradient', shopBannerId: null };
+      if (which === 1) patch.color1 = hex;
+      else {
+        patch.color2 = hex;
+        patch.useTwoColors = true;
+      }
+      setProfileBanner(patch, false);
+    }
+
+    function setBannerTwoColors(enabled) {
+      setProfileBanner({ mode: 'gradient', useTwoColors: !!enabled, shopBannerId: null }, true);
+    }
+
+    function handleBannerImageUpload(event) {
+      const file = event && event.target && event.target.files && event.target.files[0];
+      if (!file) return;
+      if (!file.type || !file.type.startsWith('image/')) {
+        showToast(state.lang === 'ar' ? '😾 يرجى اختيار ملف صورة صالح!' : '😾 Please choose a valid image file!');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const maxW = 720;
+            const maxH = 240;
+            const scale = Math.min(1, maxW / Math.max(1, img.width), maxH / Math.max(1, img.height));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+            setProfileBanner({ mode: 'image', imageDataUrl: dataUrl, shopBannerId: null }, true);
+            showToast(state.lang === 'ar' ? '🖼️ تم رفع وتعيين صورة غلاف الملف الشخصي!' : '🖼️ Uploaded & applied your custom Profile Banner image!');
+          } catch (e) {
+            showToast('😾 Could not process banner image.');
+          }
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function buyOrEquipBanner(bannerId) {
+      const banner = SHOP_BANNERS.find(b => b.id === bannerId);
+      if (!banner) return;
+      if (!Array.isArray(state.currentUser.unlockedBanners)) state.currentUser.unlockedBanners = [];
+      const owned = state.currentUser.unlockedBanners.includes(banner.id);
+      if (owned) {
+        setProfileBanner({ mode: 'shop', shopBannerId: banner.id }, true);
+        showToast(state.lang === 'ar' ? `🖼️ تم تفعيل غلاف "${banner.nameAr}"!` : `🖼️ Equipped Profile Banner "${banner.name}"!`);
+        return;
+      }
+      const effectiveCost = getEffectiveCoinPrice(banner.priceCoins);
+      if ((state.currentUser.meowCoins || 0) < effectiveCost) {
+        showToast(state.lang === 'ar' ? `😾 تحتاج إلى ${effectiveCost} عملة مياو!` : `😾 Need ${effectiveCost} MeowCoins!`);
+        return;
+      }
+      state.currentUser.meowCoins -= effectiveCost;
+      state.currentUser.unlockedBanners.push(banner.id);
+      setProfileBanner({ mode: 'shop', shopBannerId: banner.id }, true);
+      showToast(state.lang === 'ar' ? `🎉 تم شراء وتفعيل غلاف "${banner.nameAr}" مقابل ${effectiveCost} 🪙!` : `🎉 Bought & equipped "${banner.name}" for ${effectiveCost} 🪙!`);
+    }
+
+    function getUserSubscriptionDisplayName(user = state.currentUser, lang = state.lang) {
+      const tier = getUserPremiumTier(user);
+      const rem = getPremiumDaysRemaining(user);
+      const isLife = !!(user && (user.premiumLifetime || user.isOwner));
+      if (lang === 'ar') {
+        const suf = isLife ? 'مدى الحياة' : (Number.isFinite(rem) ? `متبقي ${rem} يوم` : 'مفعّل');
+        if (tier === 'business') return `اشتراك CatMsg المميز للأعمال (${suf})`;
+        if (tier === 'standard') return `اشتراك CatMsg المميز (${suf})`;
+        if (tier === 'basic') return `اشتراك CatMsg المميز الأساسي (${suf})`;
+        return 'الباقة المجانية';
+      }
+      const suf = isLife ? 'Lifetime' : (Number.isFinite(rem) ? `${rem}d left` : 'Active');
+      if (tier === 'business') return `CatMsg Premium Business (${suf})`;
+      if (tier === 'standard') return `CatMsg Premium (${suf})`;
+      if (tier === 'basic') return `CatMsg Premium Basic (${suf})`;
+      return 'Free Plan';
+    }
 
     const REACTION_PALETTE = ['🐾', '😻', '🐟', '🧶', '🥛', '😾', '⚡', '👑'];
 
@@ -2646,6 +2965,37 @@
       } catch (e) {}
     }
 
+    const AUTH_SESSION_COOKIE_NAME = 'catmsg_verified_session_v6';
+
+    function readAuthSessionCookie() {
+      try {
+        const parts = String(document.cookie || '').split(';');
+        for (const p of parts) {
+          const [k, ...rest] = p.trim().split('=');
+          if (k === AUTH_SESSION_COOKIE_NAME) {
+            const val = decodeURIComponent(rest.join('=')).toLowerCase().trim();
+            if (val) return val;
+          }
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    function writeAuthSessionCookie(username) {
+      try {
+        const clean = (username || '').toLowerCase().trim();
+        if (!clean) return;
+        // Persist for 10 years so users stay logged in until they manually log out
+        document.cookie = `${AUTH_SESSION_COOKIE_NAME}=${encodeURIComponent(clean)}; max-age=315360000; path=/; SameSite=Lax`;
+      } catch (e) {}
+    }
+
+    function clearAuthSessionCookie() {
+      try {
+        document.cookie = `${AUTH_SESSION_COOKIE_NAME}=; max-age=0; path=/; SameSite=Lax`;
+      } catch (e) {}
+    }
+
     function setVerifiedAuthSession(username) {
       const clean = (username || '').toLowerCase().trim();
       if (!clean) return;
@@ -2656,6 +3006,7 @@
           verifiedAt: Date.now()
         }));
         rememberDeviceUsername(clean);
+        writeAuthSessionCookie(clean);
       } catch (e) {}
     }
 
@@ -2663,6 +3014,7 @@
       try {
         localStorage.removeItem(ACTIVE_USER_KEY);
         localStorage.removeItem(AUTH_SESSION_VERIFIED_KEY);
+        clearAuthSessionCookie();
       } catch (e) {}
     }
 
@@ -2670,12 +3022,27 @@
       try {
         const active = (localStorage.getItem(ACTIVE_USER_KEY) || '').toLowerCase().trim();
         const rawVerified = localStorage.getItem(AUTH_SESSION_VERIFIED_KEY);
-        if (!active || !rawVerified) return null;
-        const parsed = JSON.parse(rawVerified);
-        if (!parsed || typeof parsed.username !== 'string') return null;
-        const verifiedUser = parsed.username.toLowerCase().trim();
-        if (!verifiedUser || verifiedUser !== active) return null;
-        return verifiedUser;
+        if (active && rawVerified) {
+          const parsed = JSON.parse(rawVerified);
+          if (parsed && typeof parsed.username === 'string') {
+            const verifiedUser = parsed.username.toLowerCase().trim();
+            if (verifiedUser && verifiedUser === active) {
+              // Keep cookie refreshed so session survives indefinitely until manual logout
+              writeAuthSessionCookie(verifiedUser);
+              return verifiedUser;
+            }
+          }
+        }
+        // Fallback to persistent cookie if browser cleared localStorage while user never manually logged out
+        const cookieUser = readAuthSessionCookie();
+        if (cookieUser) {
+          localStorage.setItem(ACTIVE_USER_KEY, cookieUser);
+          localStorage.setItem(AUTH_SESSION_VERIFIED_KEY, JSON.stringify({
+            username: cookieUser,
+            verifiedAt: Date.now()
+          }));
+          return cookieUser;
+        }
       } catch (e) {}
       return null;
     }
@@ -2744,6 +3111,20 @@
         const markersA = Array.isArray(snapA.currentUser && snapA.currentUser.unlockedMarkers) ? snapA.currentUser.unlockedMarkers : [];
         const markersB = Array.isArray(snapB.currentUser && snapB.currentUser.unlockedMarkers) ? snapB.currentUser.unlockedMarkers : [];
         winner.currentUser.unlockedMarkers = Array.from(new Set([...markersA, ...markersB, 'marker_white']));
+
+        const bannersA = Array.isArray(snapA.currentUser && snapA.currentUser.unlockedBanners) ? snapA.currentUser.unlockedBanners : [];
+        const bannersB = Array.isArray(snapB.currentUser && snapB.currentUser.unlockedBanners) ? snapB.currentUser.unlockedBanners : [];
+        winner.currentUser.unlockedBanners = Array.from(new Set([...bannersA, ...bannersB]));
+
+        const banTimeA = (snapA.currentUser && snapA.currentUser.profileBanner && snapA.currentUser.profileBanner.updatedAt) ? (Date.parse(snapA.currentUser.profileBanner.updatedAt) || 0) : 0;
+        const banTimeB = (snapB.currentUser && snapB.currentUser.profileBanner && snapB.currentUser.profileBanner.updatedAt) ? (Date.parse(snapB.currentUser.profileBanner.updatedAt) || 0) : 0;
+        if (banTimeB > banTimeA && snapB.currentUser && snapB.currentUser.profileBanner) {
+          winner.currentUser.profileBanner = snapB.currentUser.profileBanner;
+        } else if (banTimeA > banTimeB && snapA.currentUser && snapA.currentUser.profileBanner) {
+          winner.currentUser.profileBanner = snapA.currentUser.profileBanner;
+        } else if (!winner.currentUser.profileBanner) {
+          winner.currentUser.profileBanner = (snapB.currentUser && snapB.currentUser.profileBanner) || (snapA.currentUser && snapA.currentUser.profileBanner) || null;
+        }
 
         const codesA = Array.isArray(snapA.currentUser && snapA.currentUser.redeemedCodes) ? snapA.currentUser.redeemedCodes : [];
         const codesB = Array.isArray(snapB.currentUser && snapB.currentUser.redeemedCodes) ? snapB.currentUser.redeemedCodes : [];
@@ -3000,6 +3381,9 @@
         const snapCodes = Array.isArray(snap.currentUser && snap.currentUser.redeemedCodes) ? snap.currentUser.redeemedCodes : [];
         const curCodes = Array.isArray(state.currentUser.redeemedCodes) ? state.currentUser.redeemedCodes : [];
 
+        const snapBanners = Array.isArray(snap.currentUser && snap.currentUser.unlockedBanners) ? snap.currentUser.unlockedBanners : [];
+        const curBanners = Array.isArray(state.currentUser.unlockedBanners) ? state.currentUser.unlockedBanners : [];
+
         state.currentUser = {
           phoneNumber: '',
           phoneRewardClaimed: false,
@@ -3022,6 +3406,7 @@
           meowCoins: resolvedCoins,
           unlockedBadges: Array.from(new Set([...curBadges, ...snapBadges])),
           unlockedStickerIds: Array.from(new Set([...curStickers, ...snapStickers])),
+          unlockedBanners: Array.from(new Set([...curBanners, ...snapBanners])),
           redeemedCodes: Array.from(new Set([...curCodes, ...snapCodes])),
           phoneRewardClaimed: !!(state.currentUser.phoneRewardClaimed || (snap.currentUser && snap.currentUser.phoneRewardClaimed)),
           allQuestsBonusClaimed: !!(state.currentUser.allQuestsBonusClaimed || (snap.currentUser && snap.currentUser.allQuestsBonusClaimed)),
@@ -3225,10 +3610,22 @@
       }
     });
 
-    // Strict Session Persistence: NEVER auto-login into any account without a verified password session
+    // Strict & Persistent Session: Stay logged in indefinitely until the user clicks Sign Out manually,
+    // and NEVER auto-login into any account without an existing verified password session.
+    const _bootVerifiedUser = getVerifiedSessionUsername();
+    if (_bootVerifiedUser) {
+      state.isSignedIn = true;
+      try {
+        const bootRaw = localStorage.getItem(getUserStorageKey(_bootVerifiedUser));
+        if (bootRaw) applySnapshot(JSON.parse(bootRaw));
+      } catch (e) {}
+    }
+
     (async function initSessionAndSync() {
       syncPromoCodesFromCloud();
-      await syncAccountsFromCloud();
+      try {
+        await syncAccountsFromCloud();
+      } catch (e) {}
       try {
         const verifiedUser = getVerifiedSessionUsername();
         if (verifiedUser) {
@@ -3237,6 +3634,12 @@
           render();
           startLiveChatPolling();
           pollLiveChatMessages(true);
+          const subLabel = getUserSubscriptionDisplayName(state.currentUser, state.lang);
+          showToast(
+            state.lang === 'ar'
+              ? `🐾 مرحباً بعودتك @${state.currentUser.username}! اشتراكك الحالي: ${subLabel}`
+              : `🐾 Welcome back @${state.currentUser.username}! Current subscription: ${subLabel}`
+          );
         } else {
           // Clear any legacy/unverified active user key so strangers can never auto-enter any account
           clearVerifiedAuthSession();
@@ -3247,9 +3650,16 @@
         }
       } catch (e) {
         console.warn('Init session error:', e);
-        state.isSignedIn = false;
-        if (_lastRenderedViewKey !== 'auth_portal') {
+        // Never log out a verified user on a transient network error
+        if (getVerifiedSessionUsername()) {
+          state.isSignedIn = true;
           render();
+          startLiveChatPolling();
+        } else {
+          state.isSignedIn = false;
+          if (_lastRenderedViewKey !== 'auth_portal') {
+            render();
+          }
         }
       }
     })();
@@ -3416,8 +3826,8 @@
       pollLiveChatMessages(true);
       showToast(
         state.lang === 'ar'
-          ? `🌐🐾 تم تسجيل الدخول عبر Google (${rawEmail}) باسم @${username}!`
-          : `🌐🐾 Signed in with Google (${rawEmail}) as @${username}!`
+          ? `🌐🐾 مرحباً بعودتك @${username}! اشتراكك الحالي: ${getUserSubscriptionDisplayName(state.currentUser, state.lang)}`
+          : `🌐🐾 Welcome back @${username}! Current subscription: ${getUserSubscriptionDisplayName(state.currentUser, state.lang)}`
       );
     }
 
@@ -3485,7 +3895,12 @@
       autoPersistIfEnabled();
       startLiveChatPolling();
       pollLiveChatMessages(true);
-      showToast(state.lang === 'ar' ? '👑💎 مرحباً بعودتك يا قائد القلعة abood (اشتراك بريميوم مدى الحياة مفعّل)!' : '👑💎 Welcome back, Castle Owner abood (CatMsg Premium Lifetime Active)!');
+      const ownerSubLabel = getUserSubscriptionDisplayName(state.currentUser, state.lang);
+      showToast(
+        state.lang === 'ar'
+          ? `👑💎 مرحباً بعودتك يا قائد القلعة abood! اشتراكك الحالي: ${ownerSubLabel}`
+          : `👑💎 Welcome back, Castle Owner abood! Current subscription: ${ownerSubLabel}`
+      );
     }
 
     function loginRememberedAccount(username) {
@@ -3591,10 +4006,11 @@
       autoPersistIfEnabled();
       startLiveChatPolling();
       pollLiveChatMessages(true);
+      const userSubLabel = getUserSubscriptionDisplayName(state.currentUser, state.lang);
       showToast(
         state.lang === 'ar'
-          ? `🐾 تم تسجيل الدخول باسم @${username} ومزامنة تقدم حسابك عبر المتصفح!`
-          : `🐾 Signed in as @${username}! Your account progress is synced across all browsers.`
+          ? `🐾 مرحباً بعودتك @${username}! اشتراكك الحالي: ${userSubLabel}`
+          : `🐾 Welcome back @${username}! Current subscription: ${userSubLabel}`
       );
     }
 
@@ -5001,9 +5417,8 @@
     }
 
     function getUserPremiumDiscountPercent(user = state.currentUser) {
+      // 16% shop item discounts removed — 16% off now applies when offering for anything by emailing the Owner!
       const tier = getUserPremiumTier(user);
-      if (tier === 'business') return 16;
-      if (tier === 'standard') return 16;
       if (tier === 'basic') return 8;
       return 0;
     }
@@ -6553,6 +6968,7 @@
         roleTitle: snapU.roleTitle || (matchedAcc.isOwner ? 'Owner' : 'Cat Member'),
         roleColor: snapU.roleColor || (matchedAcc.isOwner ? '#FFD166' : '#43D9AD'),
         equippedBadge: snapU.equippedBadge || (matchedAcc.isOwner ? '👑 Supreme Loaf' : '🐾 CatMsg Friend'),
+        profileBanner: snapU.profileBanner || null,
         bio: snapU.bio || `CatMsg friend (@${matchedKey}).`
       };
 
@@ -6810,7 +7226,9 @@
             <div style="font-weight:900;font-size:13px;color:var(--text-secondary);letter-spacing:0.8px">
               ${L.emporiumStickersSection}
             </div>
-            ${getUserPremiumDiscountPercent() > 0 ? `<span class="badge-tag" style="color:var(--gold);border-color:rgba(255,209,102,0.55)">💎 -${getUserPremiumDiscountPercent()}% Shop Discount Active</span>` : ''}
+            ${hasStandardOrBusinessPremium()
+              ? `<span class="badge-tag" style="color:var(--mint);border-color:rgba(16,185,129,0.55)">${L.premiumDiscountTag}</span>`
+              : (getUserPremiumDiscountPercent() > 0 ? `<span class="badge-tag" style="color:var(--gold);border-color:rgba(255,209,102,0.55)">💎 -${getUserPremiumDiscountPercent()}% Basic Shop Discount</span>` : '')}
           </div>
 
           <div class="shop-grid">
@@ -6868,6 +7286,33 @@
               </div>
             `;
           }).join('')}
+
+          <div style="font-weight:900;font-size:13px;color:var(--text-secondary);letter-spacing:0.8px;margin:28px 0 12px">
+            🖼️ PROFILE BANNERS (CUSTOMIZE YOUR PROFILE CARD — ALSO FREE 2-COLOR & IMAGE UPLOAD IN ⚙️ SETTINGS)
+          </div>
+
+          <div class="shop-grid" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr))">
+            ${SHOP_BANNERS.map(bn => {
+              const owned = Array.isArray(state.currentUser.unlockedBanners) && state.currentUser.unlockedBanners.includes(bn.id);
+              const curBanner = getResolvedProfileBanner(state.currentUser);
+              const equipped = curBanner.mode === 'shop' && curBanner.shopBannerId === bn.id;
+              const bnName = state.lang === 'ar' ? bn.nameAr : bn.name;
+              const bnDesc = state.lang === 'ar' ? bn.descriptionAr : bn.description;
+              const effBnPrice = getEffectiveCoinPrice(bn.priceCoins);
+              return `
+                <div class="shop-card" style="padding:0;overflow:hidden;text-align:start;display:flex;flex-direction:column;border-color:${equipped ? 'var(--mint)' : 'var(--border)'}">
+                  <div style="height:66px;width:100%;background:${bn.cssBackground}"></div>
+                  <div style="padding:12px;display:flex;flex-direction:column;gap:6px;flex:1">
+                    <div style="font-weight:900;font-size:13.5px">${escapeHtml(bnName)}</div>
+                    <div style="font-size:11.5px;color:var(--text-secondary);line-height:1.35;flex:1">${escapeHtml(bnDesc)}</div>
+                    <button class="${equipped ? 'btn-outline' : 'btn-gold'}" style="width:100%;margin-top:6px;${equipped ? 'color:var(--mint);border-color:var(--mint)' : ''}" onclick="buyOrEquipBanner('${bn.id}')">
+                      ${equipped ? L.equippedWord : (owned ? '🖼️ Equip Banner' : L.unlockBtn(effBnPrice))}
+                    </button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
 
           <div style="font-weight:900;font-size:13px;color:var(--text-secondary);letter-spacing:0.8px;margin:28px 0 12px">
             ${L.royalBadgesSection}
@@ -6970,7 +7415,7 @@
         if (!partner) return '';
         return `
           <div class="member-sidebar">
-            <div style="height:84px;background:linear-gradient(135deg, ${partner.avatarColorHex}, var(--purrple))"></div>
+            <div style="height:84px;${getProfileBannerStyle(partner)}"></div>
             <div style="padding:0 16px">
               <div class="avatar-wrap" style="width:60px;height:60px;font-size:32px;margin-top:-30px;border:4px solid var(--sidebar-bg);background:var(--card-bg)">
                 ${partner.avatarEmoji}
@@ -7593,9 +8038,9 @@
 
               <div style="font-size:11.5px;font-weight:800;color:var(--text-secondary);margin-bottom:6px">${L.profilePreviewLabel}</div>
               <div class="adv-preview-card">
-                <div style="height:48px;background:linear-gradient(135deg, ${state.currentUser.avatarColorHex || '#FF7EB6'}, var(--purrple))"></div>
+                <div id="preview-profile-banner" style="height:76px;${getProfileBannerStyle(state.currentUser)}"></div>
                 <div style="padding:0 14px 14px">
-                  <div style="display:flex;align-items:flex-end;justify-content:space-between;margin-top:-22px">
+                  <div style="display:flex;align-items:flex-end;justify-content:space-between;margin-top:-24px">
                     <div class="avatar-wrap" style="width:48px;height:48px;font-size:25px;border:3px solid var(--rail-bg);background:var(--card-bg)">
                       <span id="preview-avatar-emoji">${escapeHtml(state.currentUser.avatarEmoji)}</span>
                       <div class="status-dot" style="background:${state.currentUser.presenceColor}"></div>
@@ -7611,6 +8056,72 @@
                   <div style="margin-top:6px;font-size:12.5px;color:var(--text-secondary)" id="preview-custom-status">${escapeHtml(state.currentUser.customStatus)}</div>
                 </div>
               </div>
+
+              <!-- PROFILE BANNER CUSTOMIZER (UP TO 2 COLORS, COLOR WHEEL, IMAGE UPLOAD & SHOP BANNERS) -->
+              ${(() => {
+                const curB = getResolvedProfileBanner(state.currentUser);
+                const ownedShopBanners = SHOP_BANNERS.filter(sb => Array.isArray(state.currentUser.unlockedBanners) && state.currentUser.unlockedBanners.includes(sb.id));
+                return `
+                  <div style="background:var(--card-bg);border:1px solid var(--border);border-radius:14px;padding:12px;margin-bottom:14px">
+                    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:8px">
+                      <span style="font-size:12.5px;font-weight:900;color:var(--paw-pink)">🖼️ Profile Banner Customizer</span>
+                      <div style="display:flex;gap:5px">
+                        <button class="${curB.mode === 'gradient' && !curB.useTwoColors ? 'btn-gold' : 'btn-outline'}" style="padding:4px 8px;font-size:11px" onclick="setBannerTwoColors(false)">1 Color</button>
+                        <button class="${curB.mode === 'gradient' && curB.useTwoColors ? 'btn-gold' : 'btn-outline'}" style="padding:4px 8px;font-size:11px" onclick="setBannerTwoColors(true)">2 Colors</button>
+                      </div>
+                    </div>
+
+                    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">
+                      ${BANNER_COLOR_PRESETS.map(p => {
+                        const swatchBg = p.useTwoColors ? `linear-gradient(135deg,${p.color1},${p.color2})` : p.color1;
+                        return `
+                          <button class="btn-outline" style="padding:4px 8px;font-size:11px;display:inline-flex;align-items:center;gap:5px" onclick="applyBannerPreset('${p.id}')">
+                            <span style="width:14px;height:14px;border-radius:4px;background:${swatchBg};border:1px solid rgba(255,255,255,0.5);display:inline-block"></span>
+                            <span>${p.label}</span>
+                          </button>
+                        `;
+                      }).join('')}
+                    </div>
+
+                    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px">
+                      <label style="display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;cursor:pointer;background:var(--input-bg);padding:5px 9px;border-radius:9px">
+                        <span>🎨 Color 1:</span>
+                        <input type="color" value="${escapeHtml(curB.color1 || '#FF7EB6')}" oninput="updateBannerWheelColor(1, this.value)" style="width:26px;height:22px;border:none;background:transparent;cursor:pointer;padding:0" />
+                      </label>
+                      ${curB.useTwoColors ? `
+                        <label style="display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;cursor:pointer;background:var(--input-bg);padding:5px 9px;border-radius:9px">
+                          <span>🎨 Color 2:</span>
+                          <input type="color" value="${escapeHtml(curB.color2 || '#9D7BFF')}" oninput="updateBannerWheelColor(2, this.value)" style="width:26px;height:22px;border:none;background:transparent;cursor:pointer;padding:0" />
+                        </label>
+                      ` : ''}
+                      <label class="btn-outline" style="padding:6px 10px;font-size:11.5px;cursor:pointer;border-color:rgba(92,225,230,0.5);color:var(--yarn-blue)">
+                        <span>📤 Upload Image</span>
+                        <input type="file" accept="image/*" style="display:none" onchange="handleBannerImageUpload(event)" />
+                      </label>
+                    </div>
+
+                    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;padding-top:8px;border-top:1px solid var(--border)">
+                      <span style="font-size:11px;color:var(--text-secondary);font-weight:700">
+                        🛍️ Shop Banners (${ownedShopBanners.length}/${SHOP_BANNERS.length} owned)
+                      </span>
+                      <button class="btn-outline" style="padding:4px 9px;font-size:11px;color:var(--gold);border-color:rgba(255,209,102,0.5)" onclick="state.modal=null;openQuests()">🪙 Browse Shop Banners</button>
+                    </div>
+                    ${ownedShopBanners.length > 0 ? `
+                      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">
+                        ${ownedShopBanners.map(sb => {
+                          const eq = curB.mode === 'shop' && curB.shopBannerId === sb.id;
+                          return `
+                            <button class="${eq ? 'btn-gold' : 'btn-outline'}" style="padding:4px 9px;font-size:11px;display:inline-flex;align-items:center;gap:5px" onclick="buyOrEquipBanner('${sb.id}')">
+                              <span style="width:16px;height:12px;border-radius:3px;background:${sb.cssBackground};display:inline-block"></span>
+                              <span>${escapeHtml(state.lang === 'ar' ? sb.nameAr : sb.name)}</span>
+                            </button>
+                          `;
+                        }).join('')}
+                      </div>
+                    ` : ''}
+                  </div>
+                `;
+              })()}
 
               <div class="phone-reward-box">
                 <div style="font-size:12px;font-weight:800;color:var(--gold);margin-bottom:4px">${L.phoneOptionalLabel}</div>
