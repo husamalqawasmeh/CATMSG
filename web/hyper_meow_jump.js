@@ -33,7 +33,7 @@
   const CUBE_SKINS = [
     { id: 'classic_cat', name: 'Classic Cat',     emoji: '🐱', body: '#FF9F68', border: '#FFD166', trail: '#FFD166', priceFish: 0,   unlockText: 'Free Default' },
     { id: 'neon_tabby',  name: 'Neon Tabby',      emoji: '😺', body: '#FF7EB6', border: '#FFFFFF', trail: '#FF7EB6', priceFish: 20,  unlockText: '20 🐟 Fish' },
-    { id: 'cool_cat',    name: 'Cool Shades Cat', emoji: '😎', body: '#FFD166', border: '#FFFFFF', trail: '#FFD166', priceFish: 35,  unlockText: '35 🐟 Fish' },
+    { id: 'cool_cat',    name: 'Cool Shades Cat', emoji: '😎', imageUrl: '/skin_cool_cat.png', body: '#FFD166', border: '#FFFFFF', trail: '#FFD166', priceFish: 35,  unlockText: '35 🐟 Fish' },
     { id: 'meowbox_cat', name: 'MeowBox VIP',     emoji: '🎮', body: '#10B981', border: '#A7F3D0', trail: '#34D399', priceFish: 40,  unlockText: '40 🐟 Fish' },
     { id: 'cyber_cat',   name: 'Cyber Kitty',     emoji: '😸', body: '#5CE1E6', border: '#FFFFFF', trail: '#5CE1E6', priceFish: 45,  unlockText: '4 ⭐ Stars or 45 🐟' },
     { id: 'ninja_kitty', name: 'Ninja Kitty',     emoji: '🥷', body: '#3B3355', border: '#5CE1E6', trail: '#5CE1E6', priceFish: 50,  unlockText: '50 🐟 Fish' },
@@ -882,6 +882,27 @@
   function getTrailObj() {
     const p = getProgress();
     return TRAILS.find(t => t.id === p.selectedTrail) || TRAILS[0];
+  }
+
+  const SKIN_IMG_CACHE = {};
+  function getSkinImage(skin) {
+    if (!skin || !skin.imageUrl) return null;
+    if (!SKIN_IMG_CACHE[skin.imageUrl]) {
+      const img = new Image();
+      img.src = skin.imageUrl;
+      SKIN_IMG_CACHE[skin.imageUrl] = img;
+    }
+    const img = SKIN_IMG_CACHE[skin.imageUrl];
+    return (img && img.complete && img.naturalWidth > 0) ? img : null;
+  }
+  // Preload custom skin images immediately
+  CUBE_SKINS.forEach(sk => { if (sk.imageUrl) getSkinImage(sk); });
+
+  function renderSkinGlyphHtml(skin, sizePx = 38) {
+    if (skin && skin.imageUrl) {
+      return `<img src="${skin.imageUrl}" alt="${esc(skin.name)}" style="width:${sizePx}px;height:${sizePx}px;object-fit:contain;display:block" />`;
+    }
+    return skin ? skin.emoji : '🐱';
   }
 
   function getFlyingSkinObj() {
@@ -1757,10 +1778,15 @@
           ctx.fillRect(-10, -18, 18, 16);
           ctx.strokeRect(-10, -18, 18, 16);
           ctx.shadowBlur = 0;
-          ctx.font = '13px sans-serif';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(style.emoji, -1, -10);
+          const pilotImg = getSkinImage(style.skin);
+          if (pilotImg) {
+            ctx.drawImage(pilotImg, -9, -17, 16, 14);
+          } else {
+            ctx.font = '13px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(style.emoji, -1, -10);
+          }
 
           // Thruster flame
           ctx.fillStyle = play.holding ? '#FFD166' : '#FF7EB6';
@@ -1793,10 +1819,15 @@
         ctx.lineWidth = 2;
         ctx.strokeRect(-half + 5, -half + 5, p.size - 10, p.size - 10);
 
-        ctx.font = '20px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(style.emoji, 0, 1);
+        const cubeImg = getSkinImage(style.skin);
+        if (cubeImg) {
+          ctx.drawImage(cubeImg, -half + 3, -half + 3, p.size - 6, p.size - 6);
+        } else {
+          ctx.font = '20px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(style.emoji, 0, 1);
+        }
       }
       ctx.restore();
     }
@@ -3076,7 +3107,7 @@
         <div class="quest-card" style="justify-content:space-between;flex-wrap:wrap;gap:14px;border-color:#5CE1E6;background:linear-gradient(135deg,#121833,#211740)">
           <div style="display:flex;align-items:center;gap:16px">
             <div style="width:68px;height:68px;border-radius:12px;background:${style.bodyColor};border:3.5px solid ${previewBorder};display:flex;align-items:center;justify-content:center;font-size:34px;${previewGlow}">
-              ${style.emoji}
+              ${renderSkinGlyphHtml(style.skin, 54)}
             </div>
             <div>
               <div style="font-weight:900;font-size:18px">🐱 Icon Kit & 🐟 Fish Shop</div>
@@ -3160,7 +3191,7 @@
                   <div style="height:64px;display:flex;align-items:center;justify-content:center">
                     ${isGamer
                       ? renderFlyingGamerCatSvg(style.customColor || '#10B981', previewBorder, style.glowFrameEnabled)
-                      : `<div style="font-size:40px">🚀${style.emoji}</div>`}
+                      : `<div style="font-size:38px;display:inline-flex;align-items:center;gap:4px"><span>🚀</span>${renderSkinGlyphHtml(style.skin, 38)}</div>`}
                   </div>
                   <div>
                     <div style="font-weight:900;font-size:14.5px">${fs.icon} ${esc(fs.name)}</div>
@@ -3187,7 +3218,7 @@
               return `
                 <div class="quest-card" style="flex-direction:column;align-items:center;text-align:center;gap:9px;border-color:${equipped ? '#43D9AD' : (canBuy ? 'rgba(92,225,230,0.45)' : 'var(--border)')};opacity:${owned || canBuy ? 1 : 0.65}">
                   <div style="width:56px;height:56px;border-radius:10px;background:${sk.body};border:3px solid ${sk.border};display:flex;align-items:center;justify-content:center;font-size:29px;box-shadow:0 0 14px ${sk.trail}66">
-                    ${sk.emoji}
+                    ${renderSkinGlyphHtml(sk, 44)}
                   </div>
                   <div>
                     <div style="font-weight:900;font-size:14px">${esc(sk.name)}</div>
