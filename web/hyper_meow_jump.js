@@ -667,6 +667,7 @@
     vaultInput: '',
     // Editor state
     editor: {
+      editingLevelId: null,
       name: 'My Neon Level',
       description: 'Jump, fly, and survive!',
       theme: 'cyber',
@@ -732,6 +733,8 @@
         glowFrameColor: 'match',
         fish: 0,
         fishUpdatedAt: null,
+        uploadedLevels: [],
+        uploadedLists: [],
         likedLevels: [],
         likedLists: [],
         creatorPoints: 0,
@@ -763,6 +766,8 @@
     if (typeof p.glowFrameEnabled !== 'boolean') p.glowFrameEnabled = false;
     if (typeof p.glowFrameColor !== 'string' || !p.glowFrameColor) p.glowFrameColor = 'match';
     if (typeof p.fish !== 'number') p.fish = 0;
+    if (!Array.isArray(p.uploadedLevels)) p.uploadedLevels = [];
+    if (!Array.isArray(p.uploadedLists)) p.uploadedLists = [];
     if (!Array.isArray(p.likedLevels)) p.likedLevels = [];
     if (!Array.isArray(p.likedLists)) p.likedLists = [];
     if (typeof p.stars !== 'number') p.stars = 0;
@@ -824,46 +829,179 @@
     return map;
   }
 
-  // --- CLOUD SYNC FOR ONLINE LEVELS & LISTS ---
+  // --- CLOUD + CATMSG ACCOUNT PERSISTENCE FOR UPLOADED LEVELS & LISTS ---
+  const HMJ_LEVELS_CACHE_KEY = 'catmsg_hmj_levels_cache_v1';
+  const HMJ_LISTS_CACHE_KEY = 'catmsg_hmj_lists_cache_v1';
+
+  function readCachedArray(key) {
+    try {
+      const raw = localStorage.getItem(key);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (e) {}
+    return [];
+  }
+
+  function writeCachedArray(key, arr) {
+    try {
+      localStorage.setItem(key, JSON.stringify(arr || []));
+    } catch (e) {}
+  }
+
+  function mergeLevelArrays(arraysList, deletedIdsSet = null) {
+    const map = new Map();
+    for (const arr of arraysList) {
+      if (!Array.isArray(arr)) continue;
+      for (const lv of arr) {
+        if (!lv || !lv.id) continue;
+        if (deletedIdsSet && deletedIdsSet.has(lv.id)) continue;
+        const prev = map.get(lv.id);
+        if (!prev) {
+          map.set(lv.id, lv);
+        } else {
+          const prevTs = prev.updatedAt || prev.createdAt || 0;
+          const nextTs = lv.updatedAt || lv.createdAt || 0;
+          const winner = nextTs >= prevTs ? { ...prev, ...lv } : { ...lv, ...prev };
+          winner.likes = Math.max(prev.likes || 0, lv.likes || 0);
+          winner.plays = Math.max(prev.plays || 0, lv.plays || 0);
+          if (prev.rated || lv.rated) {
+            winner.rated = true;
+            if (!winner.stars) winner.stars = prev.stars || lv.stars || 3;
+          }
+          map.set(lv.id, winner);
+        }
+      }
+    }
+    return Array.from(map.values()).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  }
+
+  function mergeListArrays(arraysList) {
+    const map = new Map();
+    for (const arr of arraysList) {
+      if (!Array.isArray(arr)) continue;
+      for (const ls of arr) {
+        if (!ls || !ls.id) continue;
+        const prev = map.get(ls.id);
+        if (!prev) map.set(ls.id, ls);
+        else {
+          map.set(ls.id, {
+            ...prev,
+            ...ls,
+            likes: Math.max(prev.likes || 0, ls.likes || 0)
+          });
+        }
+      }
+    }
+    return Array.from(map.values());
+  }
+
+  function hydrateAccountUploadedLevels() {
+    const prog = getProgress();
+    const cachedLevels = readCachedArray(HMJ_LEVELS_CACHE_KEY);
+    const cachedLists = readCachedArray(HMJ_LISTS_CACHE_KEY);
+    hmj.communityLevels = mergeLevelArrays([
+      SEED_COMMUNITY_LEVELS,
+      cachedLevels,
+      prog.uploadedLevels,
+      hmj.communityLevels
+    ]);
+    hmj.communityLists = mergeListArrays([
+      SEED_LISTS,
+      cachedLists,
+      prog.uploadedLists,
+      hmj.communityLists
+    ]);
+  }
+
+  function syncAccountLevelsFromCommunity() {
+    const prog = getProgress();
+    const myU = currentUsername().toLowerCase();
+    const myFromCommunity = hmj.communityLevels.filter(
+      l => l && l.id && !SEED_COMMUNITY_LEVELS.some(s => s.id === l.id) &&
+        String(l.creator || '').toLowerCase() === myU
+    );
+    if (myFromCommunity.length > 0) {
+      prog.uploadedLevels = mergeLevelArrays([prog.uploadedLevels, myFromCommunity]);
+    }
+    const myListsFromCommunity = hmj.communityLists.filter(
+      l => l && l.id && !SEED_LISTS.some(s => s.id === l.id) &&
+        String(l.creator || '').toLowerCase() === myU
+    );
+    if (myListsFromCommunity.length > 0) {
+      prog.uploadedLists = mergeListArrays([prog.uploadedLists, myListsFromCommunity]);
+    }
+  }
+
   async function syncCloudGameData() {
+    hydrateAccountUploadedLevels();
+    const prog = getProgress();
     try {
       const [lvRes, lsRes] = await Promise.all([
         fetch('/api/userdata?key=__hmj_levels__', { cache: 'no-store' }),
         fetch('/api/userdata?key=__hmj_lists__', { cache: 'no-store' })
       ]);
+      let needsCloudReuploadLevels = false;
+      let needsCloudReuploadLists = false;
+
       if (lvRes.ok) {
         const d = await lvRes.json();
-        if (d && d.found && d.snapshot && Array.isArray(d.snapshot.levels)) {
-          const map = new Map();
-          SEED_COMMUNITY_LEVELS.forEach(l => map.set(l.id, l));
-          d.snapshot.levels.forEach(l => { if (l && l.id) map.set(l.id, l); });
-          hmj.communityLevels = Array.from(map.values());
+        const cloudLevels = (d && d.found && d.snapshot && Array.isArray(d.snapshot.levels)) ? d.snapshot.levels : [];
+        const cloudIds = new Set(cloudLevels.map(l => l && l.id));
+        if (prog.uploadedLevels.some(l => l && l.id && !cloudIds.has(l.id))) {
+          needsCloudReuploadLevels = true;
         }
+        hmj.communityLevels = mergeLevelArrays([
+          SEED_COMMUNITY_LEVELS,
+          cloudLevels,
+          prog.uploadedLevels,
+          hmj.communityLevels
+        ]);
+        writeCachedArray(HMJ_LEVELS_CACHE_KEY, hmj.communityLevels);
+        syncAccountLevelsFromCommunity();
       }
       if (lsRes.ok) {
         const d = await lsRes.json();
-        if (d && d.found && d.snapshot && Array.isArray(d.snapshot.lists)) {
-          const map = new Map();
-          SEED_LISTS.forEach(l => map.set(l.id, l));
-          d.snapshot.lists.forEach(l => { if (l && l.id) map.set(l.id, l); });
-          hmj.communityLists = Array.from(map.values());
+        const cloudLists = (d && d.found && d.snapshot && Array.isArray(d.snapshot.lists)) ? d.snapshot.lists : [];
+        const cloudIds = new Set(cloudLists.map(l => l && l.id));
+        if (prog.uploadedLists.some(l => l && l.id && !cloudIds.has(l.id))) {
+          needsCloudReuploadLists = true;
         }
+        hmj.communityLists = mergeListArrays([
+          SEED_LISTS,
+          cloudLists,
+          prog.uploadedLists,
+          hmj.communityLists
+        ]);
+        writeCachedArray(HMJ_LISTS_CACHE_KEY, hmj.communityLists);
+        syncAccountLevelsFromCommunity();
       }
+      if (needsCloudReuploadLevels) saveCloudLevels();
+      if (needsCloudReuploadLists) saveCloudLists();
       if (hmj.tab === 'online' || hmj.tab === 'lists') renderHmj();
     } catch (e) {}
   }
 
-  async function saveCloudLevels() {
+  async function saveCloudLevels(deletedIds = []) {
+    writeCachedArray(HMJ_LEVELS_CACHE_KEY, hmj.communityLevels);
+    syncAccountLevelsFromCommunity();
+    persistHost();
     try {
       await fetch('/api/userdata?key=__hmj_levels__', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ updatedAt: Date.now(), levels: hmj.communityLevels })
+        body: JSON.stringify({
+          updatedAt: Date.now(),
+          deletedIds: Array.isArray(deletedIds) ? deletedIds : [],
+          levels: hmj.communityLevels
+        })
       });
     } catch (e) {}
   }
 
   async function saveCloudLists() {
+    writeCachedArray(HMJ_LISTS_CACHE_KEY, hmj.communityLists);
+    syncAccountLevelsFromCommunity();
+    persistHost();
     try {
       await fetch('/api/userdata?key=__hmj_lists__', {
         method: 'POST',
@@ -2397,12 +2535,14 @@
         description: desc,
         levelIds
       };
-      hmj.communityLists.unshift(newList);
+      const prog = getProgress();
+      prog.uploadedLists = mergeListArrays([prog.uploadedLists, [newList]]);
+      hmj.communityLists = mergeListArrays([hmj.communityLists, [newList]]);
       hmj.showCreateListForm = false;
       hmj.selectedListId = newList.id;
       saveCloudLists();
       SFX.coin();
-      toast(`📋 Published List "${name}" (${levelIds.length} levels)!`);
+      toast(`📋 Published List "${name}" (${levelIds.length} levels) & saved to @${currentUsername()}!`);
       renderHmj();
     },
 
@@ -2463,30 +2603,88 @@
       if (!name) { toast('😾 Give your level a name before publishing!'); return; }
       if (ed.objects.length < 3) { toast('😾 Place at least 3 objects before publishing!'); return; }
 
-      const newLv = {
-        id: 'comm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      const prog = getProgress();
+      const myU = currentUsername();
+      const now = Date.now();
+      const existing = ed.editingLevelId
+        ? hmj.communityLevels.find(l => l.id === ed.editingLevelId && String(l.creator || '').toLowerCase() === myU.toLowerCase())
+        : null;
+
+      const savedLv = {
+        id: existing ? existing.id : ('comm_' + now + '_' + Math.random().toString(36).slice(2, 6)),
         name,
-        creator: currentUsername(),
+        creator: myU,
+        creatorId: (window.state && window.state.currentUser && window.state.currentUser.id) || '',
         difficulty: ed.difficulty,
-        stars: getDiffInfo(ed.difficulty).defaultStars,
-        rated: false,
-        featured: false,
-        ratingBadge: 'unrated',
-        likes: 1,
-        plays: 1,
+        stars: existing && existing.rated ? existing.stars : getDiffInfo(ed.difficulty).defaultStars,
+        rated: existing ? !!existing.rated : false,
+        featured: existing ? !!existing.featured : false,
+        ratingBadge: existing ? (existing.ratingBadge || 'unrated') : 'unrated',
+        likes: existing ? Math.max(1, existing.likes || 1) : 1,
+        plays: existing ? Math.max(1, existing.plays || 1) : 1,
         theme: ed.theme,
         bpm: ed.bpm,
         baseSpeed: ed.baseSpeed,
         description: (ed.description || '').trim() || 'Created in Hyper Meow Jump Level Editor!',
-        createdAt: Date.now(),
+        createdAt: existing ? (existing.createdAt || now) : now,
+        updatedAt: now,
         verified: !!ed.verified,
         objects: JSON.parse(JSON.stringify(ed.objects))
       };
-      hmj.communityLevels.unshift(newLv);
+
+      // Save directly to this CatMsg account's uploadedLevels + global community levels + cloud
+      prog.uploadedLevels = mergeLevelArrays([prog.uploadedLevels, [savedLv]]);
+      hmj.communityLevels = mergeLevelArrays([hmj.communityLevels, [savedLv]]);
+      ed.editingLevelId = null;
       saveCloudLevels();
       SFX.victory();
-      toast(`☁️ Published "${name}" to Online Levels! Anyone can now play & rate it!`);
+      toast(existing
+        ? `💾 Updated "${name}" on your @${myU} account & Online Levels!`
+        : `☁️ Published "${name}" & saved permanently to your @${myU} CatMsg account!`);
       hmj.tab = 'online';
+      hmj.onlineFilter = 'mine';
+      renderHmj();
+    },
+
+    editUploadedLevel(id) {
+      const myU = currentUsername().toLowerCase();
+      const lv = hmj.communityLevels.find(l => l.id === id) ||
+        getProgress().uploadedLevels.find(l => l.id === id);
+      if (!lv) return;
+      if (String(lv.creator || '').toLowerCase() !== myU && !isOwnerUser()) {
+        toast('😾 You can only edit your own uploaded levels!');
+        return;
+      }
+      hmj.editor.editingLevelId = lv.id;
+      hmj.editor.name = lv.name || 'My Level';
+      hmj.editor.description = lv.description || '';
+      hmj.editor.theme = lv.theme || 'cyber';
+      hmj.editor.difficulty = lv.difficulty || 'normal';
+      hmj.editor.bpm = lv.bpm || 138;
+      hmj.editor.baseSpeed = lv.baseSpeed || 315;
+      hmj.editor.objects = JSON.parse(JSON.stringify(lv.objects || []));
+      hmj.editor.scrollX = 0;
+      hmj.editor.undoStack = [];
+      hmj.editor.verified = !!lv.verified;
+      hmj.tab = 'editor';
+      renderHmj();
+      toast(`✏️ Loaded "${lv.name}" into Level Editor!`);
+    },
+
+    deleteUploadedLevel(id) {
+      const myU = currentUsername().toLowerCase();
+      const lv = hmj.communityLevels.find(l => l.id === id) ||
+        getProgress().uploadedLevels.find(l => l.id === id);
+      if (!lv) return;
+      if (String(lv.creator || '').toLowerCase() !== myU && !isOwnerUser()) {
+        toast('😾 You can only delete your own uploaded levels!');
+        return;
+      }
+      const prog = getProgress();
+      prog.uploadedLevels = prog.uploadedLevels.filter(l => l.id !== id);
+      hmj.communityLevels = hmj.communityLevels.filter(l => l.id !== id);
+      saveCloudLevels([id]);
+      toast(`🗑️ Deleted "${lv.name}" from your account & Online Levels.`);
       renderHmj();
     },
 
@@ -2851,6 +3049,8 @@
   function renderOnlineTab() {
     const prog = getProgress();
     const myU = currentUsername();
+    hydrateAccountUploadedLevels();
+    const myCount = hmj.communityLevels.filter(l => (l.creator || '').toLowerCase() === myU.toLowerCase()).length;
     let list = [...hmj.communityLevels];
     if (hmj.onlineFilter === 'rated') list = list.filter(l => l.rated || l.featured);
     else if (hmj.onlineFilter === 'mine') list = list.filter(l => (l.creator || '').toLowerCase() === myU.toLowerCase());
@@ -2862,7 +3062,7 @@
         <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:12px">
           <div>
             <div style="font-size:19px;font-weight:900">🌐 Online Community Levels & ⭐ Creator Rating</div>
-            <div style="font-size:12px;color:var(--text-secondary)">Play player-made levels, like favorites, or open the <strong>⭐ Rate</strong> option to assign Stars, Difficulty & Featured/Epic/Legendary badges!</div>
+            <div style="font-size:12px;color:var(--text-secondary)">Play player-made levels, like favorites, or open the <strong>⭐ Rate</strong> option! Your uploaded levels are saved permanently to your CatMsg account (<strong>@${esc(myU)}</strong>).</div>
           </div>
           <button class="btn-primary" onclick="HMJ.setTab('editor')">🛠️ Create & Publish Level</button>
         </div>
@@ -2873,7 +3073,7 @@
             { id: 'rated', label: '⭐ Rated / Featured' },
             { id: 'liked', label: '👍 Most Liked' },
             { id: 'recent', label: '🕒 Recent' },
-            { id: 'mine', label: '🐱 My Levels' }
+            { id: 'mine', label: `🐱 My Levels (${myCount})` }
           ].map(f => `<button class="${hmj.onlineFilter === f.id ? 'btn-gold' : 'btn-outline'}" style="padding:5px 10px;font-size:12px" onclick="HMJ.setOnlineFilter('${f.id}')">${f.label}</button>`).join('')}
         </div>
 
@@ -2912,6 +3112,10 @@
                     <button class="btn-primary" style="padding:7px 12px;font-size:12px" onclick="HMJ.playOnlineLevel('${lv.id}')">▶ Play</button>
                     <button class="btn-outline" style="padding:7px 10px;font-size:12px" onclick="HMJ.likeOnlineLevel('${lv.id}')">👍 ${lv.likes || 0}</button>
                     <button class="btn-gold" style="padding:7px 10px;font-size:12px" onclick="HMJ.openRatingModal('${lv.id}')">⭐ Rate</button>
+                    ${(String(lv.creator || '').toLowerCase() === myU.toLowerCase() && !SEED_COMMUNITY_LEVELS.some(s => s.id === lv.id)) ? `
+                      <button class="btn-outline" style="padding:7px 10px;font-size:12px;border-color:rgba(92,225,230,0.55);color:var(--yarn-blue)" onclick="HMJ.editUploadedLevel('${lv.id}')">✏️ Edit</button>
+                      <button class="btn-outline" style="padding:7px 10px;font-size:12px;border-color:rgba(255,107,107,0.55);color:var(--coral)" onclick="HMJ.deleteUploadedLevel('${lv.id}')">🗑️</button>
+                    ` : ''}
                   </div>
                 </div>
 
@@ -3086,7 +3290,7 @@
             <button class="btn-outline" style="padding:7px 10px;font-size:12px" onclick="HMJ.undoEditor()">↩ Undo</button>
             <button class="btn-outline" style="padding:7px 10px;font-size:12px;color:var(--coral)" onclick="HMJ.clearEditor()">🧹 Clear</button>
             <button class="btn-gold" style="padding:7px 12px;font-size:12px" onclick="HMJ.playtestEditor()">▶ Playtest ${ed.verified ? '✅' : ''}</button>
-            <button class="btn-primary" style="padding:7px 14px;font-size:12px" onclick="HMJ.publishEditorLevel()">☁️ Publish Online</button>
+            <button class="btn-primary" style="padding:7px 14px;font-size:12px" onclick="HMJ.publishEditorLevel()">${ed.editingLevelId ? '💾 Update Level' : '☁️ Publish & Save'}</button>
           </div>
         </div>
       </div>
@@ -3351,6 +3555,7 @@
   window.HyperMeowJump = {
     mount(el) {
       hmj.rootEl = el;
+      hydrateAccountUploadedLevels();
       syncCloudGameData();
       renderHmj();
       if (hmj.tab === 'play' && hmj.activeLevel && !hmj.play.running) {

@@ -3213,6 +3213,29 @@
             ? Math.max(hmjA.fish || 0, hmjB.fish || 0)
             : (fishTimeB >= fishTimeA ? (hmjB.fish || 0) : (hmjA.fish || 0));
           const resolvedFishAt = fishTimeB >= fishTimeA ? (hmjB.fishUpdatedAt || hmjA.fishUpdatedAt || null) : (hmjA.fishUpdatedAt || null);
+          const mergeById = (arrA, arrB) => {
+            const m = new Map();
+            for (const item of [...(Array.isArray(arrA) ? arrA : []), ...(Array.isArray(arrB) ? arrB : [])]) {
+              if (!item || !item.id) continue;
+              const prev = m.get(item.id);
+              if (!prev) m.set(item.id, item);
+              else {
+                const prevTs = prev.updatedAt || prev.createdAt || 0;
+                const nextTs = item.updatedAt || item.createdAt || 0;
+                const win = nextTs >= prevTs ? { ...prev, ...item } : { ...item, ...prev };
+                if (typeof prev.likes === 'number' || typeof item.likes === 'number') {
+                  win.likes = Math.max(prev.likes || 0, item.likes || 0);
+                }
+                if (typeof prev.plays === 'number' || typeof item.plays === 'number') {
+                  win.plays = Math.max(prev.plays || 0, item.plays || 0);
+                }
+                m.set(item.id, win);
+              }
+            }
+            return Array.from(m.values());
+          };
+          const mergedUploadedLevels = mergeById(hmjA.uploadedLevels, hmjB.uploadedLevels);
+          const mergedUploadedLists = mergeById(hmjA.uploadedLists, hmjB.uploadedLists);
           const winHmj = winner.currentUser.hmjProgress || {};
           winner.currentUser.hmjProgress = {
             ...winHmj,
@@ -3235,6 +3258,8 @@
             glowFrameColor: winHmj.glowFrameColor || hmjB.glowFrameColor || hmjA.glowFrameColor || 'match',
             fish: resolvedFish,
             fishUpdatedAt: resolvedFishAt,
+            uploadedLevels: mergedUploadedLevels,
+            uploadedLists: mergedUploadedLists,
             likedLevels: Array.from(new Set([...(hmjA.likedLevels || []), ...(hmjB.likedLevels || [])])),
             likedLists: Array.from(new Set([...(hmjA.likedLists || []), ...(hmjB.likedLists || [])])),
             stars: Math.max(hmjA.stars || 0, hmjB.stars || 0),

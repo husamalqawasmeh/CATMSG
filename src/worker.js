@@ -52,12 +52,84 @@ export class CatMsgStorageDO {
           const body = await request.json();
           const nowIso = new Date().toISOString();
 
-          if (saveKey === "__promo_codes_registry__" || saveKey === "__hmj_levels__" || saveKey === "__hmj_lists__") {
-            await this.ctx.storage.put(`userdata:${saveKey}`, body || {});
+          if (saveKey === "__promo_codes_registry__") {
+            await this.ctx.storage.put("userdata:__promo_codes_registry__", body || {});
             return jsonResponse({
               ok: true,
               key: saveKey,
               savedAt: nowIso
+            });
+          } else if (saveKey === "__hmj_levels__") {
+            const existing = (await this.ctx.storage.get("userdata:__hmj_levels__")) || {};
+            const map = new Map();
+            if (Array.isArray(existing.levels)) {
+              for (const lv of existing.levels) {
+                if (lv && lv.id) map.set(lv.id, lv);
+              }
+            }
+            const deletedIds = new Set(Array.isArray(body && body.deletedIds) ? body.deletedIds : []);
+            for (const delId of deletedIds) map.delete(delId);
+            if (Array.isArray(body && body.levels)) {
+              for (const lv of body.levels) {
+                if (!lv || !lv.id || deletedIds.has(lv.id)) continue;
+                const prev = map.get(lv.id);
+                if (!prev) {
+                  map.set(lv.id, lv);
+                } else {
+                  const prevTs = prev.updatedAt || prev.createdAt || 0;
+                  const nextTs = lv.updatedAt || lv.createdAt || 0;
+                  const winner = nextTs >= prevTs ? { ...prev, ...lv } : { ...lv, ...prev };
+                  winner.likes = Math.max(prev.likes || 0, lv.likes || 0);
+                  winner.plays = Math.max(prev.plays || 0, lv.plays || 0);
+                  map.set(lv.id, winner);
+                }
+              }
+            }
+            const mergedPayload = {
+              updatedAt: Date.now(),
+              savedAtServer: nowIso,
+              levels: Array.from(map.values())
+            };
+            await this.ctx.storage.put("userdata:__hmj_levels__", mergedPayload);
+            return jsonResponse({
+              ok: true,
+              key: saveKey,
+              savedAt: nowIso,
+              count: mergedPayload.levels.length
+            });
+          } else if (saveKey === "__hmj_lists__") {
+            const existing = (await this.ctx.storage.get("userdata:__hmj_lists__")) || {};
+            const map = new Map();
+            if (Array.isArray(existing.lists)) {
+              for (const ls of existing.lists) {
+                if (ls && ls.id) map.set(ls.id, ls);
+              }
+            }
+            if (Array.isArray(body && body.lists)) {
+              for (const ls of body.lists) {
+                if (!ls || !ls.id) continue;
+                const prev = map.get(ls.id);
+                if (!prev) map.set(ls.id, ls);
+                else {
+                  map.set(ls.id, {
+                    ...prev,
+                    ...ls,
+                    likes: Math.max(prev.likes || 0, ls.likes || 0)
+                  });
+                }
+              }
+            }
+            const mergedPayload = {
+              updatedAt: Date.now(),
+              savedAtServer: nowIso,
+              lists: Array.from(map.values())
+            };
+            await this.ctx.storage.put("userdata:__hmj_lists__", mergedPayload);
+            return jsonResponse({
+              ok: true,
+              key: saveKey,
+              savedAt: nowIso,
+              count: mergedPayload.lists.length
             });
           } else if (saveKey === "__accounts_registry__") {
             const existingRegistry = (await this.ctx.storage.get("userdata:__accounts_registry__")) || {};
