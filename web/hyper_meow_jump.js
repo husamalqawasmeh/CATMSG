@@ -1158,16 +1158,6 @@
     ctx.fill();
     ctx.stroke();
 
-    // Glowing emerald play-triangle gamer emblem on chest/side
-    ctx.fillStyle = '#064E3B';
-    ctx.beginPath();
-    ctx.arc(-2, 1, 4.2, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#34D399';
-    ctx.beginPath();
-    ctx.moveTo(-3.5, -1.2); ctx.lineTo(0.8, 1); ctx.lineTo(-3.5, 3.2); ctx.closePath();
-    ctx.fill();
-
     // 5. Outstretched Front Arms (Superman flying position!)
     ctx.fillStyle = furCol;
     ctx.strokeStyle = trimCol;
@@ -1302,8 +1292,6 @@
         <rect x="-19" y="6" width="10" height="5" rx="2.5" fill="${fc}" stroke="${gc}" stroke-width="1.5"/>
         <!-- Torso -->
         <rect x="-13" y="-6" width="22" height="14" rx="6" fill="${fc}" stroke="${gc}" stroke-width="1.8"/>
-        <circle cx="-2" cy="1" r="4.2" fill="#064E3B"/>
-        <polygon points="-3.5,-1.2 0.8,1 -3.5,3.2" fill="#34D399"/>
         <!-- Outstretched Arms -->
         <rect x="7" y="-3" width="14" height="5.5" rx="2.7" fill="${fc}" stroke="${gc}" stroke-width="1.5"/>
         <rect x="6" y="3" width="14" height="5" rx="2.5" fill="${fc}" stroke="${gc}" stroke-width="1.5"/>
