@@ -1355,6 +1355,47 @@
       z-index: 99999;
       animation: nyFireworkFly 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
+
+    .meows-news-article {
+      background: var(--card-bg);
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 15px 16px;
+      margin-bottom: 12px;
+      transition: border-color 0.15s ease;
+    }
+
+    .meows-news-article.featured {
+      background:
+        radial-gradient(circle at 92% 15%, rgba(255, 209, 102, 0.2) 0%, transparent 40%),
+        linear-gradient(135deg, rgba(157, 123, 255, 0.16), rgba(255, 126, 182, 0.12), rgba(67, 217, 173, 0.12));
+      border-color: rgba(255, 209, 102, 0.65);
+      box-shadow: 0 8px 24px rgba(255, 209, 102, 0.12);
+    }
+
+    .meows-bullet-list {
+      margin: 8px 0 0 0;
+      padding-inline-start: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+
+    .meows-new-pill {
+      display: inline-flex;
+      align-items: center;
+      background: linear-gradient(135deg, #FF7EB6, #FFD166);
+      color: #14121D;
+      font-weight: 900;
+      font-size: 9.5px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
   </style>
 </head>
 <body>
@@ -3065,6 +3106,7 @@
       visitedChannels: new Set(['chan_general_meows']),
       promoCodes: {},
       referralsRegistry: { claimedBy: {}, byReferrer: {} },
+      meowsCustomPosts: [],
       pendingReferralCode: capturePendingReferralFromUrl(),
       ceoTargetUser: 'abood',
       ceoBucksAmount: '100',
@@ -3514,6 +3556,9 @@
         if ((snapA.currentUser && snapA.currentUser.newYearGrandClaimed) || (snapB.currentUser && snapB.currentUser.newYearGrandClaimed)) {
           winner.currentUser.newYearGrandClaimed = true;
         }
+        const seenMeowsA = (snapA.currentUser && snapA.currentUser.lastSeenMeowsId) || '';
+        const seenMeowsB = (snapB.currentUser && snapB.currentUser.lastSeenMeowsId) || '';
+        winner.currentUser.lastSeenMeowsId = seenMeowsB || seenMeowsA || '';
 
         const avatarTimeA = (snapA.currentUser && snapA.currentUser.avatarUpdatedAt) ? (Date.parse(snapA.currentUser.avatarUpdatedAt) || 0) : 0;
         const avatarTimeB = (snapB.currentUser && snapB.currentUser.avatarUpdatedAt) ? (Date.parse(snapB.currentUser.avatarUpdatedAt) || 0) : 0;
@@ -4466,6 +4511,223 @@
       }, 40);
     }
 
+    // --- 📰 MEOWS (OFFICIAL CATMSG UPDATE NEWS) ENGINE ---
+    const MEOWS_SEEN_KEY = 'catmsg_last_seen_meows_id_v1';
+    const MEOWS_CUSTOM_STORAGE_KEY = 'catmsg_meows_custom_posts_v1';
+
+    const BUILTIN_MEOWS_NEWS = [
+      {
+        id: 'meows_2026_12_newyear_referral',
+        dateLabel: 'Dec 9, 2026',
+        dateLabelAr: '9 ديسمبر 2026',
+        tag: '✨ LATEST UPDATE',
+        tagAr: '✨ أحدث تحديث',
+        icon: '🎆',
+        title: 'New Year 2027 Challenges & Referral Program Are Live!',
+        titleAr: 'انطلاق تحديث تحديات العام الجديد 2027 وبرنامج دعوة الأصدقاء!',
+        summary: 'Celebrate the countdown to 2027 with 6 festive challenges, interactive fireworks, and invite friends to stack bonus MeowCoins, badges, and banners!',
+        summaryAr: 'احتفل بالعد التنازلي لعام 2027 مع 6 تحديات احتفالية وألعاب نارية تفاعلية، وادعُ أصدقاءك لكسب عملات مياو وشارات وأغلفة حصرية!',
+        bullets: [
+          '🎆 New Year 2027 Hub: Live countdown, 6 special challenges across Chat, Daily Kitten Puzzle & Hyper Meow Jump, plus a Launch Fireworks button!',
+          '🏆 Grand Finale Reward: Complete all 6 New Year challenges to claim +250 🪙 MeowCoins, the 🎆 2027 New Year Legend Badge & the Midnight Fireworks Banner FREE!',
+          '🤝 CatMsg Referral Program: Share your MEOW-<USERNAME> code or invite link — your friend gets +75 🪙 welcome bonus and you earn +100 🪙 per friend!',
+          '🎖️ Referral Milestones: Unlock 🤝 Cat Recruiter (1 friend), 🤝 Golden Paw Ambassador Banner (3 friends), and 👑 Legendary Ambassador (5 friends)!',
+          '🛍️ New Festive Shop Items: 🎆 New Year Fireworks Sticker Pack, 🥳 Party Cat 2027 Badge & Midnight Fireworks Profile Banner.'
+        ],
+        bulletsAr: [
+          '🎆 مركز العام الجديد 2027: عد تنازلي مباشر، 6 تحديات خاصة عبر الدردشة واللغز اليومي وHyper Meow Jump، وزر إطلاق الألعاب النارية!',
+          '🏆 الجائزة الكبرى: أكمل جميع التحديات الستة لفتح +250 🪙 وشارة 🎆 2027 New Year Legend وغلاف الألعاب النارية مجاناً!',
+          '🤝 برنامج دعوة الأصدقاء: شارك رابطك أو كودك — يحصل صديقك على +75 🪙 وتحصل أنت على +100 🪙 عن كل صديق!',
+          '🎖️ إنجازات الدعوات: افتح شارة 🤝 Cat Recruiter (صديق)، وغلاف السفير الذهبي (3 أصدقاء)، وشارة 👑 Legendary Ambassador (5 أصدقاء)!'
+        ],
+        actions: [
+          { label: '🎆 Open New Year Challenges', labelAr: '🎆 افتح تحديات العام الجديد', onclick: 'state.modal=null;openNewYearHub()' },
+          { label: '🤝 Open Referral Program', labelAr: '🤝 افتح برنامج الدعوات', onclick: 'state.modal=null;openReferralHub()' }
+        ],
+        timestamp: 1796850000000
+      },
+      {
+        id: 'meows_2026_12_extreme_cloud',
+        dateLabel: 'Dec 9, 2026',
+        dateLabelAr: '9 ديسمبر 2026',
+        tag: '🎮 GAME & SECURITY',
+        tagAr: '🎮 تحديث اللعبة والأمان',
+        icon: '🙀',
+        title: 'Hyper Meow Jump Extreme Difficulty & Cloud Saved Levels',
+        titleAr: 'صعوبة Extreme في Hyper Meow Jump وحفظ المراحل سحابياً',
+        summary: 'The hardest difficulty has evolved into Extreme (🙀), uploaded levels now sync to CatMsg accounts, and promo codes are protected against duplicate rewards.',
+        summaryAr: 'تطورت أصعب درجة إلى Extreme (🙀)، وأصبحت المراحل المرفوعة تُحفظ لحسابات CatMsg مع إصلاح تكرار مكافآت الأكواد السرية.',
+        bullets: [
+          '🙀 Extreme Difficulty: Hardest difficulty is now Extreme (🙀) and the toughest list is now Meow Extreme Training!',
+          '☁️ Cloud Uploaded Levels: Levels you build & publish in Hyper Meow Jump are saved safely to your CatMsg account across browsers.',
+          '🦸 Flying Gamer Cat Polish: Refined Flying Gamer Cat visual design for crisp flight in ship sections.',
+          '🛡️ Promo Code Fix: Locked secret code redemptions with cloud deduplication so every code awards once cleanly.'
+        ],
+        bulletsAr: [
+          '🙀 صعوبة Extreme: أصبحت أصعب درجة هي Extreme (🙀) وأصعب قائمة باسم Meow Extreme Training!',
+          '☁️ حفظ المراحل سحابياً: المراحل التي تنشرها في Hyper Meow Jump محفوظة لحسابك عبر المتصفحات.',
+          '🛡️ إصلاح الأكواد السرية: منع تكرار مكافآت الأكواد السرية مع تحقق سحابي فوري.'
+        ],
+        actions: [
+          { label: '🚀 Play Hyper Meow Jump', labelAr: '🚀 العب Hyper Meow Jump', onclick: 'state.modal=null;openHyperMeowJump()' }
+        ],
+        timestamp: 1796840000000
+      },
+      {
+        id: 'meows_2026_12_banners_mobile',
+        dateLabel: 'Dec 6, 2026',
+        dateLabelAr: '6 ديسمبر 2026',
+        tag: '🖼️ CUSTOMIZATION',
+        tagAr: '🖼️ التخصيص والموبايل',
+        icon: '🖼️',
+        title: 'Custom Profile Banners, Mobile Overhaul & Cool Shades Cat',
+        titleAr: 'أغلفة الملف الشخصي، تحسين الهاتف وقط النظارات الرائع',
+        summary: 'Personalize your profile card with 2-color gradients, color wheels, image uploads, or shop banners — plus smoother mobile chat and persistent logins!',
+        summaryAr: 'خصّص بطاقة ملفك الشخصي بتدرج لونين أو عجلة ألوان أو رفع صورة أو أغلفة المتجر، مع تحسين كبير لتجربة الهاتف!',
+        bullets: [
+          '🖼️ Profile Banners: Pick 1–2 colors, use the color wheel, upload your own banner image, or unlock animated-style Shop Banners.',
+          '📱 Mobile Upgrade: Fixed zoom scaling so chatting, reacting, and browsing on phones feels smooth and effortless.',
+          '😎 Cool Shades Cat Skin: Updated Cool Shades Cat artwork in Hyper Meow Jump.',
+          '🔐 Stay Signed In: Sessions stay active until you manually sign out, welcoming you back with your active subscription tier.'
+        ],
+        bulletsAr: [
+          '🖼️ أغلفة الملف الشخصي: اختر لونين أو عجلة ألوان أو ارفع صورة أو اشترِ أغلفة من المتجر.',
+          '📱 تحسين الهاتف: إصلاح التكبير لتصبح الكتابة والدردشة مريحة على الجوال.',
+          '🔐 بقاء تسجيل الدخول: يبقى حسابك مسجلاً حتى تسجل الخروج يدوياً.'
+        ],
+        actions: [
+          { label: '⚙️ Customize Profile Banner', labelAr: '⚙️ تخصيص غلاف الملف', onclick: "state.modal='editProfile';render()" }
+        ],
+        timestamp: 1796550000000
+      }
+    ];
+
+    function getAllMeowsNewsPosts() {
+      const custom = Array.isArray(state.meowsCustomPosts) ? state.meowsCustomPosts : [];
+      const map = new Map();
+      for (const p of BUILTIN_MEOWS_NEWS) map.set(p.id, p);
+      for (const p of custom) {
+        if (p && p.id) map.set(p.id, { ...p, isCustom: true });
+      }
+      return Array.from(map.values()).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+    }
+
+    function hasUnreadMeowsNews() {
+      const posts = getAllMeowsNewsPosts();
+      if (posts.length === 0) return false;
+      const latestId = posts[0].id;
+      const seenUser = (state.currentUser && state.currentUser.lastSeenMeowsId) || '';
+      let seenLocal = '';
+      try { seenLocal = localStorage.getItem(MEOWS_SEEN_KEY) || ''; } catch (e) {}
+      return seenUser !== latestId && seenLocal !== latestId;
+    }
+
+    async function syncMeowsNewsFromCloud() {
+      try {
+        const rawLocal = localStorage.getItem(MEOWS_CUSTOM_STORAGE_KEY);
+        if (rawLocal) {
+          const parsed = JSON.parse(rawLocal);
+          if (Array.isArray(parsed)) state.meowsCustomPosts = parsed;
+        }
+      } catch (e) {}
+      try {
+        const res = await fetch('/api/userdata?key=__meows_news__', { cache: 'no-store' });
+        const data = await res.json();
+        if (data && data.found && data.snapshot && Array.isArray(data.snapshot.posts)) {
+          state.meowsCustomPosts = data.snapshot.posts;
+          try { localStorage.setItem(MEOWS_CUSTOM_STORAGE_KEY, JSON.stringify(state.meowsCustomPosts)); } catch (e) {}
+        }
+      } catch (e) {}
+      return state.meowsCustomPosts;
+    }
+
+    function openMeowsNewsModal() {
+      state.modal = 'meowsNews';
+      state.mobileSidebarOpen = false;
+      const posts = getAllMeowsNewsPosts();
+      if (posts.length > 0) {
+        const latestId = posts[0].id;
+        if (state.currentUser) state.currentUser.lastSeenMeowsId = latestId;
+        try { localStorage.setItem(MEOWS_SEEN_KEY, latestId); } catch (e) {}
+        autoPersistIfEnabled();
+      }
+      render();
+      syncMeowsNewsFromCloud().then(() => {
+        if (state.modal === 'meowsNews') {
+          const updated = getAllMeowsNewsPosts();
+          if (updated.length > 0) {
+            if (state.currentUser) state.currentUser.lastSeenMeowsId = updated[0].id;
+            try { localStorage.setItem(MEOWS_SEEN_KEY, updated[0].id); } catch (e) {}
+          }
+          render();
+        }
+      });
+    }
+
+    async function ceoPublishMeowsPost() {
+      if (!state.currentUser || !state.currentUser.isOwner) return;
+      const titleEl = document.getElementById('ceo-meows-title');
+      const iconEl = document.getElementById('ceo-meows-icon');
+      const bodyEl = document.getElementById('ceo-meows-body');
+      const title = (titleEl ? titleEl.value : '').trim();
+      const icon = (iconEl && iconEl.value.trim()) ? iconEl.value.trim() : '📰';
+      const bodyText = (bodyEl ? bodyEl.value : '').trim();
+      if (!title || !bodyText) {
+        showToast('😾 Enter both a headline and update details for Meows!');
+        return;
+      }
+      const lines = bodyText.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      const now = Date.now();
+      const newPost = {
+        id: 'meows_custom_' + now,
+        dateLabel: new Date(now).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+        dateLabelAr: new Date(now).toLocaleDateString('ar-EG', { month: 'short', day: 'numeric', year: 'numeric' }),
+        tag: '📣 OWNER MEOWS',
+        tagAr: '📣 أخبار المالك',
+        icon,
+        title,
+        titleAr: title,
+        summary: lines[0] || bodyText,
+        summaryAr: lines[0] || bodyText,
+        bullets: lines.length > 1 ? lines.slice(1) : [],
+        bulletsAr: lines.length > 1 ? lines.slice(1) : [],
+        isCustom: true,
+        timestamp: now
+      };
+      const existing = await syncMeowsNewsFromCloud();
+      const nextPosts = [newPost, ...existing.filter(p => p && p.id !== newPost.id)];
+      state.meowsCustomPosts = nextPosts;
+      try { localStorage.setItem(MEOWS_CUSTOM_STORAGE_KEY, JSON.stringify(nextPosts)); } catch (e) {}
+      try {
+        await fetch('/api/userdata?key=__meows_news__', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ posts: nextPosts })
+        });
+      } catch (e) {}
+      if (titleEl) titleEl.value = '';
+      if (bodyEl) bodyEl.value = '';
+      render();
+      showToast(`📰 Published "${title}" to Meows News for all users!`);
+    }
+
+    async function ceoDeleteMeowsPost(postId) {
+      if (!state.currentUser || !state.currentUser.isOwner) return;
+      const existing = await syncMeowsNewsFromCloud();
+      const nextPosts = existing.filter(p => p && p.id !== postId);
+      state.meowsCustomPosts = nextPosts;
+      try { localStorage.setItem(MEOWS_CUSTOM_STORAGE_KEY, JSON.stringify(nextPosts)); } catch (e) {}
+      try {
+        await fetch('/api/userdata?key=__meows_news__', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ posts: nextPosts, deletedIds: [postId] })
+        });
+      } catch (e) {}
+      render();
+      showToast('🗑️ Removed custom Meows post.');
+    }
+
     // Strict & Persistent Session: Stay logged in indefinitely until the user clicks Sign Out manually,
     // and NEVER auto-login into any account without an existing verified password session.
     const _bootVerifiedUser = getVerifiedSessionUsername();
@@ -4482,6 +4744,7 @@
     (async function initSessionAndSync() {
       syncPromoCodesFromCloud();
       syncReferralsFromCloud();
+      syncMeowsNewsFromCloud();
       try {
         await syncAccountsFromCloud();
       } catch (e) {}
@@ -5613,7 +5876,7 @@
       if (!state.currentUser || !state.currentUser.isOwner) return;
       state.modal = 'ceoPanel';
       render();
-      await Promise.all([syncAccountsFromCloud(), syncPromoCodesFromCloud()]);
+      await Promise.all([syncAccountsFromCloud(), syncPromoCodesFromCloud(), syncMeowsNewsFromCloud()]);
       if (state.modal === 'ceoPanel') render();
     }
 
@@ -7286,6 +7549,14 @@
               </div>
             </div>
 
+            <div class="rail-btn-wrap ${state.modal === 'meowsNews' ? 'active' : ''}" onclick="openMeowsNewsModal()" title="📰 Meows — Official Update News">
+              <div class="rail-pill" style="background: #FF7EB6"></div>
+              <div class="rail-btn" style="background:linear-gradient(135deg,#2B1E4A,#FF7EB6);border:1px solid rgba(255,126,182,0.6)">
+                📰
+                ${hasUnreadMeowsNews() ? `<span class="rail-badge" style="font-size:8.5px;padding:0 4px">NEW</span>` : ''}
+              </div>
+            </div>
+
             <div class="rail-btn-wrap" onclick="openNewYearHub()" title="🎆 New Year 2027 Challenges">
               <div class="rail-pill" style="background: #FFD166"></div>
               <div class="rail-btn" style="background:linear-gradient(135deg,#24164A,#B45309);border:1px solid rgba(255,209,102,0.65)">
@@ -7472,7 +7743,13 @@
       const L = t();
       const nyReady = getNewYearClaimableCount();
       const refReady = getUnclaimedReferredFriends().length + getClaimableReferralMilestonesCount();
+      const meowsUnread = hasUnreadMeowsNews();
       return `
+        <div class="chan-item ${state.modal === 'meowsNews' ? 'active' : ''}" onclick="openMeowsNewsModal()" style="border:1px dashed rgba(255,126,182,0.58);background:rgba(255,126,182,0.09);margin-bottom:4px">
+          <span>📰</span>
+          <span style="color:var(--paw-pink);font-weight:900;flex:1">Meows</span>
+          ${meowsUnread ? `<span class="meows-new-pill">NEW</span>` : ''}
+        </div>
         <div class="chan-item" onclick="openNewYearHub()" style="border:1px dashed rgba(255,209,102,0.58);background:rgba(255,209,102,0.08);margin-bottom:4px">
           <span>🎆</span>
           <span style="color:var(--gold);font-weight:900;flex:1">${state.lang === 'ar' ? 'تحديات العام الجديد 2027' : 'New Year 2027 Event'}</span>
@@ -7521,6 +7798,11 @@
         <div class="chan-item ${state.navMode === 'quests' ? 'active' : ''}" onclick="openQuests()">
           <span>🪙</span>
           <span>${L.questsAndEmporium}</span>
+        </div>
+        <div class="chan-item ${state.modal === 'meowsNews' ? 'active' : ''}" onclick="openMeowsNewsModal()">
+          <span>📰</span>
+          <span style="color:var(--paw-pink);font-weight:900;flex:1">Meows</span>
+          ${hasUnreadMeowsNews() ? `<span class="meows-new-pill">NEW</span>` : ''}
         </div>
         <div class="chan-item" onclick="openNewYearHub()">
           <span>🎆</span>
@@ -7937,6 +8219,7 @@
           <span style="font-weight:800;font-size:16px">${L.catFriends} (${friends.length})</span>
           <div style="flex:1"></div>
           ${state.currentUser.isOwner ? `<div class="lang-pill" onclick="openCeoPanelModal()" style="color:#10B981;border-color:rgba(16,185,129,0.55)">${L.ceoPanelNavBtn}</div>` : ''}
+          <div class="lang-pill" onclick="openMeowsNewsModal()" style="color:var(--paw-pink);border-color:rgba(255,126,182,0.55)">📰 Meows${hasUnreadMeowsNews() ? ' ✨' : ''}</div>
           <div class="lang-pill" onclick="state.modal='premium';render()" style="color:var(--gold)">💎 Premium</div>
           <div class="lang-pill" onclick="openDiscordAppsLauncher()" style="color:var(--mint)">${L.appsBtnLabel}</div>
           <div class="bucks-pill" onclick="openQuests()" title="${L.meowBucksRule}">${renderMeowBucksImg(18)} ${state.currentUser.meowBucks || 0}</div>
@@ -8179,6 +8462,7 @@
           <span style="font-weight:800;font-size:16px">${L.questsHeaderTitle}</span>
           <div style="flex:1"></div>
           ${state.currentUser.isOwner ? `<div class="lang-pill" onclick="openCeoPanelModal()" style="color:#10B981;border-color:rgba(16,185,129,0.55)">${L.ceoPanelNavBtn}</div>` : ''}
+          <div class="lang-pill" onclick="openMeowsNewsModal()" style="color:var(--paw-pink);border-color:rgba(255,126,182,0.55)">📰 Meows${hasUnreadMeowsNews() ? ' ✨' : ''}</div>
           <div class="lang-pill" onclick="state.modal='premium';render()" style="color:var(--gold)">💎 Premium</div>
           <div class="lang-pill" onclick="openDiscordAppsLauncher()" style="color:var(--mint)">${L.appsBtnLabel}</div>
           <div class="bucks-pill" title="${L.meowBucksRule}">${renderMeowBucksImg(18)} ${state.currentUser.meowBucks || 0} ${L.meowBucks}</div>
@@ -9088,7 +9372,108 @@
                 `}
               </div>
 
+              <!-- 4. PUBLISH LIVE UPDATE TO MEOWS (NEWS) -->
+              <div class="ceo-panel-card" style="border-color:rgba(255,126,182,0.55);background:linear-gradient(135deg,rgba(255,126,182,0.14),rgba(157,123,255,0.12))">
+                <div style="font-weight:900;font-size:14.5px;color:var(--paw-pink);margin-bottom:6px">
+                  📰 Publish Update to Meows (News)
+                </div>
+                <div style="font-size:12px;color:var(--text-secondary);margin-bottom:10px">
+                  Post official update news straight to <strong>📰 Meows</strong> for all CatMsg users. Put extra bullet points on new lines!
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 90px;gap:8px;margin-bottom:8px">
+                  <input id="ceo-meows-title" class="composer-input" placeholder="Headline (e.g. Winter Cat Update!)" />
+                  <input id="ceo-meows-icon" class="composer-input" value="📰" placeholder="Emoji" />
+                </div>
+                <textarea id="ceo-meows-body" class="composer-input" rows="3" style="width:100%;resize:vertical;font-family:inherit;margin-bottom:8px" placeholder="Summary on line 1...&#10;Bullet 1 on line 2...&#10;Bullet 2 on line 3..."></textarea>
+                <div style="display:flex;gap:8px;flex-wrap:wrap">
+                  <button class="btn-primary" onclick="ceoPublishMeowsPost()">📰 Publish to Meows</button>
+                  <button class="btn-outline" onclick="openMeowsNewsModal()">👁️ View Meows</button>
+                </div>
+                ${(Array.isArray(state.meowsCustomPosts) && state.meowsCustomPosts.length > 0) ? `
+                  <div style="display:flex;flex-direction:column;gap:6px;margin-top:10px">
+                    ${state.meowsCustomPosts.map(mp => `
+                      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--rail-bg);padding:8px 10px;border-radius:10px;border:1px solid var(--border)">
+                        <span style="font-weight:800;font-size:12px;color:var(--text-primary)">${escapeHtml(mp.icon || '📰')} ${escapeHtml(mp.title)} <span style="color:var(--text-muted);font-weight:600">(${escapeHtml(mp.dateLabel || '')})</span></span>
+                        <button class="btn-outline" style="color:var(--coral);padding:4px 8px;font-size:11px" onclick="ceoDeleteMeowsPost('${escapeHtml(mp.id)}')">🗑️ Delete</button>
+                      </div>
+                    `).join('')}
+                  </div>
+                ` : ''}
+              </div>
+
               <div style="display:flex;justify-content:flex-end">
+                <button class="btn-primary" onclick="state.modal=null;render()">${L.closeBtn}</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+      if (state.modal === 'meowsNews') {
+        const isAr = state.lang === 'ar';
+        const posts = getAllMeowsNewsPosts();
+        return `
+          <div class="modal-backdrop" onclick="if(event.target===this){state.modal=null;render()}">
+            <div class="modal-card" style="max-width:660px">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px">
+                <div style="display:flex;align-items:center;gap:10px">
+                  <span style="font-size:28px">📰</span>
+                  <div>
+                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                      <span style="font-weight:900;font-size:21px;color:var(--paw-pink)">Meows</span>
+                      <span class="meows-new-pill">${isAr ? 'أخبار التحديثات' : 'Update News'}</span>
+                    </div>
+                    <div style="font-size:12px;color:var(--text-secondary)">${isAr ? 'أحدث التحديثات، الفعاليات، الميزات والجوائز في CatMsg!' : 'Latest CatMsg updates, events, features & rewards — fresh off the scratching post!'}</div>
+                  </div>
+                </div>
+                <div style="display:flex;align-items:center;gap:6px">
+                  ${state.currentUser.isOwner ? `<button class="btn-outline" style="padding:5px 10px;font-size:11.5px;color:#10B981;border-color:rgba(16,185,129,0.5)" onclick="openCeoPanelModal()">➕ Post Meows</button>` : ''}
+                  <button class="icon-btn" onclick="state.modal=null;render()">✕</button>
+                </div>
+              </div>
+
+              <div style="margin-top:14px">
+                ${posts.map((p, idx) => {
+                  const title = isAr ? (p.titleAr || p.title) : p.title;
+                  const summary = isAr ? (p.summaryAr || p.summary) : p.summary;
+                  const bullets = (isAr && Array.isArray(p.bulletsAr) && p.bulletsAr.length > 0) ? p.bulletsAr : (Array.isArray(p.bullets) ? p.bullets : []);
+                  const tag = isAr ? (p.tagAr || p.tag) : p.tag;
+                  const dateLbl = isAr ? (p.dateLabelAr || p.dateLabel) : p.dateLabel;
+                  const actions = Array.isArray(p.actions) ? p.actions : [];
+                  return `
+                    <div class="meows-news-article ${idx === 0 ? 'featured' : ''}">
+                      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+                        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                          <span class="badge-tag" style="${idx === 0 ? 'color:var(--gold);border-color:rgba(255,209,102,0.65);background:rgba(255,209,102,0.14)' : 'color:var(--yarn-blue);border-color:rgba(92,225,230,0.45)'}">${escapeHtml(tag || '📰 MEOWS')}</span>
+                          <span style="font-size:11.5px;color:var(--text-muted);font-weight:700">${escapeHtml(dateLbl || '')}</span>
+                        </div>
+                        ${(p.isCustom && state.currentUser.isOwner) ? `<button class="btn-outline" style="color:var(--coral);padding:3px 8px;font-size:10.5px" onclick="ceoDeleteMeowsPost('${escapeHtml(p.id)}')">🗑️ Delete</button>` : ''}
+                      </div>
+                      <div style="font-weight:900;font-size:16.5px;margin-top:8px;color:${idx === 0 ? '#FFD166' : 'var(--text-primary)'}">
+                        ${escapeHtml(p.icon || '🐱')} ${escapeHtml(title)}
+                      </div>
+                      <div style="font-size:13px;color:var(--text-secondary);margin-top:5px;line-height:1.48">
+                        ${escapeHtml(summary)}
+                      </div>
+                      ${bullets.length > 0 ? `
+                        <ul class="meows-bullet-list">
+                          ${bullets.map(b => `<li>${escapeHtml(b)}</li>`).join('')}
+                        </ul>
+                      ` : ''}
+                      ${actions.length > 0 ? `
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+                          ${actions.map((act, aIdx) => `
+                            <button class="${aIdx === 0 ? 'btn-gold' : 'btn-outline'}" style="padding:7px 13px;font-size:12px" onclick="${act.onclick}">
+                              ${escapeHtml(isAr ? (act.labelAr || act.label) : act.label)}
+                            </button>
+                          `).join('')}
+                        </div>
+                      ` : ''}
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+
+              <div style="display:flex;justify-content:flex-end;margin-top:6px">
                 <button class="btn-primary" onclick="state.modal=null;render()">${L.closeBtn}</button>
               </div>
             </div>

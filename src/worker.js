@@ -131,6 +131,31 @@ export class CatMsgStorageDO {
               savedAt: nowIso,
               snapshot: finalRefData
             });
+          } else if (saveKey === "__meows_news__") {
+            const existingNews = (await this.ctx.storage.get("userdata:__meows_news__")) || { posts: [] };
+            const incomingPosts = Array.isArray(body && body.posts) ? body.posts : [];
+            const deletedIds = new Set(Array.isArray(body && body.deletedIds) ? body.deletedIds : []);
+            const map = new Map();
+            if (Array.isArray(existingNews.posts)) {
+              for (const p of existingNews.posts) {
+                if (p && p.id && !deletedIds.has(p.id)) map.set(p.id, p);
+              }
+            }
+            for (const p of incomingPosts) {
+              if (p && p.id && !deletedIds.has(p.id)) map.set(p.id, p);
+            }
+            const sortedPosts = Array.from(map.values()).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+            const finalNews = {
+              posts: sortedPosts,
+              updatedAt: nowIso
+            };
+            await this.ctx.storage.put("userdata:__meows_news__", finalNews);
+            return jsonResponse({
+              ok: true,
+              key: saveKey,
+              savedAt: nowIso,
+              snapshot: finalNews
+            });
           } else if (saveKey === "__hmj_levels__") {
             const existing = (await this.ctx.storage.get("userdata:__hmj_levels__")) || {};
             const map = new Map();
