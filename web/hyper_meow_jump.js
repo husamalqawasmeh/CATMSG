@@ -1480,6 +1480,10 @@
         rewardMsg = '✅ Level Verified! Ready to publish online!';
       }
 
+      if (typeof window.incrementNewYearChallenge === 'function') {
+        window.incrementNewYearChallenge('nyCompleteHmjLevel', 1);
+      }
+
       persistHost();
     } else {
       rewardMsg = 'Practice Complete! Try Normal Mode for Stars & 🐟 Fish!';

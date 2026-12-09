@@ -1239,6 +1239,122 @@
       padding: 15px;
       margin-bottom: 14px;
     }
+
+    .newyear-card {
+      background:
+        radial-gradient(circle at 12% 18%, rgba(255, 209, 102, 0.24) 0%, transparent 38%),
+        radial-gradient(circle at 88% 22%, rgba(255, 126, 182, 0.22) 0%, transparent 40%),
+        radial-gradient(circle at 60% 85%, rgba(92, 225, 230, 0.16) 0%, transparent 42%),
+        linear-gradient(135deg, #171230 0%, #24164A 52%, #2B1742 100%);
+      border: 1.5px solid rgba(255, 209, 102, 0.65);
+      border-radius: 20px;
+      padding: 18px;
+      margin-bottom: 18px;
+      box-shadow: 0 12px 32px rgba(255, 209, 102, 0.14);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .newyear-countdown-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 209, 102, 0.16);
+      border: 1px solid rgba(255, 209, 102, 0.55);
+      color: #FFD166;
+      font-weight: 900;
+      font-size: 11.5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      letter-spacing: 0.3px;
+    }
+
+    .newyear-challenge-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .newyear-challenge-item {
+      background: rgba(20, 18, 29, 0.62);
+      border: 1px solid rgba(255, 209, 102, 0.25);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: border-color 0.15s ease, transform 0.15s ease;
+    }
+
+    .newyear-challenge-item.claimable {
+      border-color: rgba(67, 217, 173, 0.75);
+      box-shadow: 0 0 18px rgba(67, 217, 173, 0.18);
+    }
+
+    .referral-card {
+      background:
+        radial-gradient(circle at 88% 18%, rgba(67, 217, 173, 0.2) 0%, transparent 40%),
+        linear-gradient(135deg, rgba(16, 185, 129, 0.14), rgba(92, 225, 230, 0.12), rgba(157, 123, 255, 0.14));
+      border: 1.5px solid rgba(67, 217, 173, 0.58);
+      border-radius: 20px;
+      padding: 18px;
+      margin-bottom: 18px;
+      box-shadow: 0 10px 28px rgba(16, 185, 129, 0.12);
+    }
+
+    .referral-code-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      background: rgba(14, 12, 24, 0.65);
+      border: 1px solid rgba(67, 217, 173, 0.4);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-top: 10px;
+    }
+
+    .referral-milestone-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .referral-milestone-tile {
+      background: rgba(20, 18, 29, 0.62);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      padding: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .referral-milestone-tile.ready {
+      border-color: rgba(255, 209, 102, 0.72);
+      box-shadow: 0 0 16px rgba(255, 209, 102, 0.18);
+    }
+
+    .referral-milestone-tile.claimed {
+      border-color: rgba(67, 217, 173, 0.5);
+    }
+
+    @keyframes nyFireworkFly {
+      0% { transform: translate(0, 0) scale(1); opacity: 1; }
+      100% { transform: translate(var(--tx), var(--ty)) scale(0.2); opacity: 0; }
+    }
+
+    .ny-firework-dot {
+      position: fixed;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 99999;
+      animation: nyFireworkFly 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
   </style>
 </head>
 <body>
@@ -2376,6 +2492,7 @@
       { id: 'sticker_bongo', name: 'Bongo Paws Pack', nameAr: 'حزمة طبول المخالب', emojis: ['🐾', '🥁', '😺'], caption: 'BONGO BONGO MEOW', bgHex: '#FFD166', priceCoins: 50 },
       { id: 'sticker_laser', name: 'Red Dot Target Pack', nameAr: 'حزمة هدف النقطة الحمراء', emojis: ['🔴', '👀', '😼'], caption: 'TARGET ACQUIRED', bgHex: '#FF6B6B', priceCoins: 75 },
       { id: 'sticker_box', name: 'If I Fits I Sits Pack', nameAr: 'حزمة عشاق الصناديق', emojis: ['📦', '😺', '✨'], caption: 'IF I FITS, I SITS', bgHex: '#43D9AD', priceCoins: 90 },
+      { id: 'sticker_newyear_2027', name: '🎆 New Year Fireworks Pack', nameAr: '🎆 حزمة ألعاب العام الجديد النارية', emojis: ['🎆', '🥳', '🥂'], caption: 'HAPPY NEW YEAR 2027!', bgHex: '#FFD166', priceCoins: 95 },
       { id: 'sticker_royal', name: 'Emperor Meow Pack', nameAr: 'حزمة الإمبراطور مياو', emojis: ['👑', '🦁', 'custom:gold_bars'], caption: 'BOW BEFORE THE WHISKERS', bgHex: '#C77DFF', priceCoins: 120 }
     ];
 
@@ -2395,6 +2512,7 @@
       { badgeTitle: '💰 MeowCoin Hoarder', description: 'Sitting atop a massive dragon-sized pile of golden MeowCoins.', descriptionAr: 'يجلس فوق جبل ضخم من عملات مياو الذهبية.', priceCoins: 80 },
       { badgeTitle: '🧶 Yarn Master', description: 'Awarded to cats who never get tangled in threads.', descriptionAr: 'تُمنح للقطط المحترفة في اللعب بكرات الصوف.', priceCoins: 80 },
       { badgeTitle: '🌙 Midnight Zoomer', description: 'Certified speedster at 3:00 AM across the hallway.', descriptionAr: 'عدّاء معتمد في الممرات عند الساعة الثالثة فجراً.', priceCoins: 110 },
+      { badgeTitle: '🥳 Party Cat 2027', description: 'Celebrate the New Year 2027 in style across every Cat House!', descriptionAr: 'احتفل بالعام الجديد 2027 بأناقة في جميع بيوت القطط!', priceCoins: 100 },
       { badgeTitle: '👑 Royal Whisker', description: 'The most prestigious golden crown badge in CatMsg.', descriptionAr: 'أرقى شارة ملكية ذهبية في عالم CatMsg.', priceCoins: 200 },
       { badgeTitle: '🔥 Tryhard', description: 'Sweaty 24/7 grind mode! The ultimate flex title for dedicated CatMsg legends.', descriptionAr: 'لقب المحترفين المثابرين! أعلى لقب استعراضي لأساطير CatMsg المجتهدين.', priceCoins: 500 }
     ];
@@ -2474,6 +2592,24 @@
         descriptionAr: 'دوائر نيون خضراء متوهجة ونبضات يد التحكم الاحترافية!',
         priceCoins: 250,
         cssBackground: "repeating-linear-gradient(90deg, rgba(52,211,153,0.22) 0 2px, transparent 2px 20px), radial-gradient(circle at 80% 50%, rgba(16,185,129,0.75) 0%, transparent 45%), linear-gradient(135deg, #022C22 0%, #065F46 52%, #10B981 100%)"
+      },
+      {
+        id: 'banner_newyear_2027',
+        name: '🎆 Midnight Fireworks 2027',
+        nameAr: '🎆 ألعاب نارية للعام الجديد 2027',
+        description: 'Sparkling midnight gold & neon fireworks sky! Buy here or unlock FREE by completing all 6 New Year Challenges!',
+        descriptionAr: 'سماء منتصف الليل بألعاب نارية ذهبية! اشتره هنا أو افتحه مجاناً بإكمال جميع تحديات العام الجديد!',
+        priceCoins: 180,
+        cssBackground: "radial-gradient(circle at 18% 34%, rgba(255,209,102,0.95) 0%, rgba(255,159,104,0.45) 10%, transparent 24%), radial-gradient(circle at 78% 28%, rgba(255,126,182,0.95) 0%, rgba(157,123,255,0.45) 11%, transparent 25%), radial-gradient(circle at 52% 72%, rgba(92,225,230,0.9) 0%, rgba(67,217,173,0.4) 9%, transparent 22%), linear-gradient(135deg, #09071A 0%, #1E1348 48%, #4C1D95 82%, #B45309 100%)"
+      },
+      {
+        id: 'banner_referral_ambassador',
+        name: '🤝 Golden Paw Ambassador',
+        nameAr: '🤝 سفير المخلب الذهبي',
+        description: 'Prestigious emerald & gold aura for CatMsg community builders! Unlock FREE at 3 Referrals or buy in shop.',
+        descriptionAr: 'هالة زمردية وذهبية فاخرة لسفراء مجتمع CatMsg! افتحه مجاناً بدعوة 3 أصدقاء أو اشتره هنا.',
+        priceCoins: 220,
+        cssBackground: "radial-gradient(circle at 25% 50%, rgba(67,217,173,0.65) 0%, transparent 45%), radial-gradient(circle at 78% 35%, rgba(255,209,102,0.65) 0%, transparent 45%), linear-gradient(135deg, #064E3B 0%, #0F766E 45%, #B45309 85%, #FFD166 100%)"
       }
     ];
 
@@ -2678,6 +2814,199 @@
       return mergeQuestsPreservingProgress(existingQuests, null);
     }
 
+    // --- REFERRAL PROGRAM & NEW YEAR 2027 CHALLENGES DEFINITIONS ---
+    const REFERRALS_STORAGE_KEY = 'catmsg_referrals_registry_v1';
+    const PENDING_REF_SESSION_KEY = 'catmsg_pending_ref_code_v1';
+    const REFERRAL_REWARD_INVITER = 100;
+    const REFERRAL_REWARD_INVITEE = 75;
+    const REFERRAL_MILESTONES = [
+      {
+        id: 'ref_m1',
+        requiredCount: 1,
+        rewardCoins: 50,
+        rewardBadge: '🤝 Cat Recruiter',
+        rewardBannerId: null,
+        title: 'First Friend Recruited',
+        titleAr: 'أول صديق تمت دعوته',
+        desc: '+50 🪙 & 🤝 Cat Recruiter Badge',
+        descAr: '+50 🪙 وشارة 🤝 Cat Recruiter'
+      },
+      {
+        id: 'ref_m3',
+        requiredCount: 3,
+        rewardCoins: 150,
+        rewardBadge: null,
+        rewardBannerId: 'banner_referral_ambassador',
+        title: '3 Friends Invited',
+        titleAr: 'دعوة 3 أصدقاء',
+        desc: '+150 🪙 & 🤝 Golden Paw Ambassador Banner',
+        descAr: '+150 🪙 وغلاف 🤝 سفير المخلب الذهبي'
+      },
+      {
+        id: 'ref_m5',
+        requiredCount: 5,
+        rewardCoins: 300,
+        rewardBadge: '👑 Legendary Ambassador',
+        rewardBannerId: null,
+        title: '5 Friends Legend',
+        titleAr: 'أسطورة 5 أصدقاء',
+        desc: '+300 🪙 & 👑 Legendary Ambassador Badge',
+        descAr: '+300 🪙 وشارة 👑 Legendary Ambassador'
+      }
+    ];
+
+    function createZeroNewYearChallenges() {
+      return [
+        {
+          id: 'ny_wish',
+          iconEmoji: '🎆',
+          title: 'Midnight Wish Sender',
+          titleAr: 'مرسل أمنية العام الجديد',
+          description: 'Send a message with "Happy New Year", "2027", or 🎆/🎉/🥳 in any channel or DM.',
+          descriptionAr: 'أرسل رسالة تحتوي على "عام جديد" أو "Happy New Year" أو "2027" أو 🎆/🎉/🥳 في أي دردشة.',
+          actionType: 'nyWish',
+          targetCount: 1,
+          currentProgress: 0,
+          rewardCoins: 60,
+          isClaimed: false
+        },
+        {
+          id: 'ny_chatter',
+          iconEmoji: '🥂',
+          title: 'New Year Party Chatter',
+          titleAr: 'نجم حفلة العام الجديد',
+          description: 'Send 5 festive messages across Cat Houses or DMs.',
+          descriptionAr: 'أرسل 5 رسائل احتفالية في بيوت القطط أو المحادثات الخاصة.',
+          actionType: 'nySendMessages',
+          targetCount: 5,
+          currentProgress: 0,
+          rewardCoins: 75,
+          isClaimed: false
+        },
+        {
+          id: 'ny_reactions',
+          iconEmoji: '✨',
+          title: 'Sparkle Spreader',
+          titleAr: 'ناشر البريق والتفاعل',
+          description: 'React to 5 messages with Cat Reactions.',
+          descriptionAr: 'تفاعل مع 5 رسائل باستخدام تفاعلات القطط.',
+          actionType: 'nyAddReactions',
+          targetCount: 5,
+          currentProgress: 0,
+          rewardCoins: 60,
+          isClaimed: false
+        },
+        {
+          id: 'ny_puzzle',
+          iconEmoji: '🧩',
+          title: 'New Year Kitten Solver',
+          titleAr: 'حلال لغز قطة العام الجديد',
+          description: 'Complete today\'s Daily Kitten Puzzle.',
+          descriptionAr: 'أكمل لغز القطة الصغيرة اليومي.',
+          actionType: 'nySolvePuzzle',
+          targetCount: 1,
+          currentProgress: 0,
+          rewardCoins: 80,
+          isClaimed: false
+        },
+        {
+          id: 'ny_hmj',
+          iconEmoji: '🚀',
+          title: 'Hyper Meow New Year Dash',
+          titleAr: 'تحدي العام الجديد في Hyper Meow Jump',
+          description: 'Complete any level in Normal Mode inside Hyper Meow Jump!',
+          descriptionAr: 'أنهِ أي مرحلة في الوضع العادي داخل لعبة Hyper Meow Jump!',
+          actionType: 'nyCompleteHmjLevel',
+          targetCount: 1,
+          currentProgress: 0,
+          rewardCoins: 100,
+          isClaimed: false
+        },
+        {
+          id: 'ny_stickers',
+          iconEmoji: '🎊',
+          title: 'Festive Sticker Party',
+          titleAr: 'حفلة ملصقات العام الجديد',
+          description: 'Send 3 Cat Stickers in chat to celebrate!',
+          descriptionAr: 'أرسل 3 ملصقات قطط في الدردشة للاحتفال!',
+          actionType: 'nySendSticker',
+          targetCount: 3,
+          currentProgress: 0,
+          rewardCoins: 75,
+          isClaimed: false
+        }
+      ];
+    }
+
+    function mergeNewYearChallenges(listA, listB) {
+      const defaults = createZeroNewYearChallenges();
+      const map = new Map();
+      for (const c of defaults) map.set(c.id, { ...c });
+      const applyList = (arr) => {
+        if (!Array.isArray(arr)) return;
+        for (const item of arr) {
+          if (!item || !item.id || !map.has(item.id)) continue;
+          const cur = map.get(item.id);
+          map.set(item.id, {
+            ...cur,
+            currentProgress: Math.min(cur.targetCount, Math.max(cur.currentProgress || 0, item.currentProgress || 0)),
+            isClaimed: !!(cur.isClaimed || item.isClaimed)
+          });
+        }
+      };
+      applyList(listA);
+      applyList(listB);
+      return Array.from(map.values());
+    }
+
+    function getUserReferralCode(username) {
+      const clean = String(username || (state.currentUser && state.currentUser.username) || 'cat')
+        .toLowerCase()
+        .replace(/[^a-z0-9_]/g, '');
+      return `MEOW-${clean.toUpperCase()}`;
+    }
+
+    function getUserReferralLink(username) {
+      const code = getUserReferralCode(username);
+      const origin = (window.location && window.location.origin && window.location.origin !== 'null')
+        ? window.location.origin
+        : 'https://cats.can-du-ai.com';
+      return `${origin}/?ref=${encodeURIComponent(code)}`;
+    }
+
+    function parseReferrerUsernameFromCode(rawInput) {
+      let s = String(rawInput || '').trim();
+      if (!s) return '';
+      try {
+        if (s.includes('ref=')) {
+          const m = s.match(/[?&]ref=([^&#]+)/i);
+          if (m && m[1]) s = decodeURIComponent(m[1]).trim();
+        }
+      } catch (e) {}
+      s = s.replace(/^@+/, '').trim();
+      if (/^meow[-_]/i.test(s)) {
+        s = s.replace(/^meow[-_]/i, '');
+      }
+      s = s.toLowerCase().replace(/\s+/g, '_').replace(/[^a-z0-9_]/g, '');
+      if (s === 'captain_purr' || s === 'captainpurr' || s === 'owner') return 'abood';
+      return s;
+    }
+
+    function capturePendingReferralFromUrl() {
+      let found = '';
+      try {
+        const params = new URLSearchParams(window.location.search || '');
+        const rawRef = (params.get('ref') || '').trim();
+        if (rawRef) {
+          found = rawRef.toUpperCase().startsWith('MEOW-') ? rawRef.toUpperCase() : getUserReferralCode(parseReferrerUsernameFromCode(rawRef));
+          sessionStorage.setItem(PENDING_REF_SESSION_KEY, found);
+        } else {
+          found = sessionStorage.getItem(PENDING_REF_SESSION_KEY) || '';
+        }
+      } catch (e) {}
+      return found;
+    }
+
     const LEGACY_CAT_BOT_IDS = ['user_mochi', 'user_pounce', 'user_duchess', 'user_mittens', 'user_shadow'];
     const PROMO_CODES_STORAGE_KEY = 'catmsg_promo_codes_v1';
 
@@ -2735,6 +3064,8 @@
       modal: null,
       visitedChannels: new Set(['chan_general_meows']),
       promoCodes: {},
+      referralsRegistry: { claimedBy: {}, byReferrer: {} },
+      pendingReferralCode: capturePendingReferralFromUrl(),
       ceoTargetUser: 'abood',
       ceoBucksAmount: '100',
       ceoCoinsTargetUser: 'abood',
@@ -2790,6 +3121,11 @@
         allQuestsBonusClaimed: false,
         discordRewardClaimed: false,
         youtubeRewardClaimed: false,
+        referredBy: '',
+        claimedReferralUsernames: [],
+        claimedReferralMilestones: [],
+        newYearChallenges: createZeroNewYearChallenges(),
+        newYearGrandClaimed: false,
         bio: 'Founder & Supreme Owner of The Grand Cat Castle. Will trade headbutts for premium salmon.',
         meowCoins: 250,
         meowBucks: 100,
@@ -3158,6 +3494,27 @@
           winner.currentUser.youtubeRewardClaimed = true;
         }
 
+        // Referral Program & New Year 2027 Challenges: preserve strictly across merges
+        const refByA = (snapA.currentUser && snapA.currentUser.referredBy) || '';
+        const refByB = (snapB.currentUser && snapB.currentUser.referredBy) || '';
+        winner.currentUser.referredBy = refByA || refByB || '';
+
+        const refClaimedA = Array.isArray(snapA.currentUser && snapA.currentUser.claimedReferralUsernames) ? snapA.currentUser.claimedReferralUsernames : [];
+        const refClaimedB = Array.isArray(snapB.currentUser && snapB.currentUser.claimedReferralUsernames) ? snapB.currentUser.claimedReferralUsernames : [];
+        winner.currentUser.claimedReferralUsernames = Array.from(new Set([...refClaimedA, ...refClaimedB]));
+
+        const refMileA = Array.isArray(snapA.currentUser && snapA.currentUser.claimedReferralMilestones) ? snapA.currentUser.claimedReferralMilestones : [];
+        const refMileB = Array.isArray(snapB.currentUser && snapB.currentUser.claimedReferralMilestones) ? snapB.currentUser.claimedReferralMilestones : [];
+        winner.currentUser.claimedReferralMilestones = Array.from(new Set([...refMileA, ...refMileB]));
+
+        winner.currentUser.newYearChallenges = mergeNewYearChallenges(
+          snapA.currentUser && snapA.currentUser.newYearChallenges,
+          snapB.currentUser && snapB.currentUser.newYearChallenges
+        );
+        if ((snapA.currentUser && snapA.currentUser.newYearGrandClaimed) || (snapB.currentUser && snapB.currentUser.newYearGrandClaimed)) {
+          winner.currentUser.newYearGrandClaimed = true;
+        }
+
         const avatarTimeA = (snapA.currentUser && snapA.currentUser.avatarUpdatedAt) ? (Date.parse(snapA.currentUser.avatarUpdatedAt) || 0) : 0;
         const avatarTimeB = (snapB.currentUser && snapB.currentUser.avatarUpdatedAt) ? (Date.parse(snapB.currentUser.avatarUpdatedAt) || 0) : 0;
         if (avatarTimeB > avatarTimeA && snapB.currentUser) {
@@ -3424,12 +3781,23 @@
         const snapBanners = Array.isArray(snap.currentUser && snap.currentUser.unlockedBanners) ? snap.currentUser.unlockedBanners : [];
         const curBanners = Array.isArray(state.currentUser.unlockedBanners) ? state.currentUser.unlockedBanners : [];
 
+        const snapRefUsers = Array.isArray(snap.currentUser && snap.currentUser.claimedReferralUsernames) ? snap.currentUser.claimedReferralUsernames : [];
+        const curRefUsers = Array.isArray(state.currentUser.claimedReferralUsernames) ? state.currentUser.claimedReferralUsernames : [];
+
+        const snapRefMiles = Array.isArray(snap.currentUser && snap.currentUser.claimedReferralMilestones) ? snap.currentUser.claimedReferralMilestones : [];
+        const curRefMiles = Array.isArray(state.currentUser.claimedReferralMilestones) ? state.currentUser.claimedReferralMilestones : [];
+
         state.currentUser = {
           phoneNumber: '',
           phoneRewardClaimed: false,
           allQuestsBonusClaimed: false,
           discordRewardClaimed: false,
           youtubeRewardClaimed: false,
+          referredBy: '',
+          claimedReferralUsernames: [],
+          claimedReferralMilestones: [],
+          newYearChallenges: createZeroNewYearChallenges(),
+          newYearGrandClaimed: false,
           redeemedCodes: [],
           meowBucks: 0,
           isPremium: isOwnerUser ? true : false,
@@ -3448,6 +3816,11 @@
           unlockedStickerIds: Array.from(new Set([...curStickers, ...snapStickers])),
           unlockedBanners: Array.from(new Set([...curBanners, ...snapBanners])),
           redeemedCodes: Array.from(new Set([...curCodes, ...snapCodes])),
+          referredBy: (snap.currentUser && snap.currentUser.referredBy) || state.currentUser.referredBy || '',
+          claimedReferralUsernames: Array.from(new Set([...curRefUsers, ...snapRefUsers])),
+          claimedReferralMilestones: Array.from(new Set([...curRefMiles, ...snapRefMiles])),
+          newYearChallenges: mergeNewYearChallenges(state.currentUser.newYearChallenges, snap.currentUser && snap.currentUser.newYearChallenges),
+          newYearGrandClaimed: !!(state.currentUser.newYearGrandClaimed || (snap.currentUser && snap.currentUser.newYearGrandClaimed)),
           phoneRewardClaimed: !!(state.currentUser.phoneRewardClaimed || (snap.currentUser && snap.currentUser.phoneRewardClaimed)),
           allQuestsBonusClaimed: !!(state.currentUser.allQuestsBonusClaimed || (snap.currentUser && snap.currentUser.allQuestsBonusClaimed)),
           discordRewardClaimed: !!(state.currentUser.discordRewardClaimed || (snap.currentUser && snap.currentUser.discordRewardClaimed)),
@@ -3650,6 +4023,449 @@
       }
     });
 
+    // --- REFERRAL PROGRAM CLOUD SYNC & REWARDS ENGINE ---
+    function loadLocalReferralsRegistry() {
+      try {
+        const raw = localStorage.getItem(REFERRALS_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            return {
+              claimedBy: (parsed.claimedBy && typeof parsed.claimedBy === 'object') ? parsed.claimedBy : {},
+              byReferrer: (parsed.byReferrer && typeof parsed.byReferrer === 'object') ? parsed.byReferrer : {}
+            };
+          }
+        }
+      } catch (e) {}
+      return { claimedBy: {}, byReferrer: {} };
+    }
+
+    function mergeReferralsRegistries(regA, regB) {
+      const a = (regA && typeof regA === 'object') ? regA : {};
+      const b = (regB && typeof regB === 'object') ? regB : {};
+      const claimedBy = { ...(a.claimedBy && typeof a.claimedBy === 'object' ? a.claimedBy : {}) };
+      for (const [k, v] of Object.entries(b.claimedBy && typeof b.claimedBy === 'object' ? b.claimedBy : {})) {
+        const key = String(k || '').toLowerCase().trim();
+        if (key && v && !claimedBy[key]) claimedBy[key] = v;
+      }
+      const byReferrer = {};
+      const pushRef = (rKey, entry) => {
+        const r = String(rKey || '').toLowerCase().trim();
+        const u = String((entry && entry.username) || '').toLowerCase().trim();
+        if (!r || !u || r === u) return;
+        if (!byReferrer[r]) byReferrer[r] = [];
+        if (!byReferrer[r].some(x => x.username === u)) {
+          byReferrer[r].push({
+            username: u,
+            displayName: String(entry.displayName || u),
+            joinedAt: entry.joinedAt || entry.claimedAt || new Date().toISOString()
+          });
+        }
+      };
+      for (const [rKey, list] of Object.entries(a.byReferrer && typeof a.byReferrer === 'object' ? a.byReferrer : {})) {
+        if (Array.isArray(list)) list.forEach(item => pushRef(rKey, item));
+      }
+      for (const [rKey, list] of Object.entries(b.byReferrer && typeof b.byReferrer === 'object' ? b.byReferrer : {})) {
+        if (Array.isArray(list)) list.forEach(item => pushRef(rKey, item));
+      }
+      for (const [invKey, entry] of Object.entries(claimedBy)) {
+        pushRef(entry.referrer, {
+          username: invKey,
+          displayName: entry.displayName || invKey,
+          joinedAt: entry.claimedAt
+        });
+      }
+      return { claimedBy, byReferrer };
+    }
+
+    async function syncReferralsFromCloud() {
+      const localReg = loadLocalReferralsRegistry();
+      let merged = mergeReferralsRegistries(localReg, state.referralsRegistry);
+      try {
+        const res = await fetch('/api/userdata?key=__referrals_registry__', { cache: 'no-store' });
+        const data = await res.json();
+        if (data && data.found && data.snapshot && typeof data.snapshot === 'object') {
+          merged = mergeReferralsRegistries(data.snapshot, merged);
+        }
+      } catch (e) {}
+      state.referralsRegistry = merged;
+      try {
+        localStorage.setItem(REFERRALS_STORAGE_KEY, JSON.stringify(merged));
+      } catch (e) {}
+      return merged;
+    }
+
+    async function saveReferralsToCloud(regObj) {
+      const merged = mergeReferralsRegistries(loadLocalReferralsRegistry(), regObj || state.referralsRegistry);
+      state.referralsRegistry = merged;
+      try {
+        localStorage.setItem(REFERRALS_STORAGE_KEY, JSON.stringify(merged));
+      } catch (e) {}
+      try {
+        const res = await fetch('/api/userdata?key=__referrals_registry__', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(merged)
+        });
+        const data = await res.json();
+        if (data && data.snapshot && typeof data.snapshot === 'object') {
+          state.referralsRegistry = mergeReferralsRegistries(data.snapshot, merged);
+          try { localStorage.setItem(REFERRALS_STORAGE_KEY, JSON.stringify(state.referralsRegistry)); } catch (e) {}
+        }
+      } catch (e) {}
+      return state.referralsRegistry;
+    }
+
+    async function registerReferralClaim(inviteeUsername, inviteeDisplayName, rawCode, accountsMap = null) {
+      const invKey = String(inviteeUsername || '').toLowerCase().trim();
+      const refKey = parseReferrerUsernameFromCode(rawCode);
+      if (!invKey || !refKey) {
+        return { ok: false, error: state.lang === 'ar' ? '😾 يرجى إدخال كود دعوة صحيح!' : '😾 Please enter a valid referral code!' };
+      }
+      if (refKey === invKey) {
+        return { ok: false, error: state.lang === 'ar' ? '😾 لا يمكنك استخدام كود الدعوة الخاص بك!' : '😾 You cannot use your own referral code!' };
+      }
+
+      const accounts = accountsMap || (await syncAccountsFromCloud());
+      const referrerExists = !!(
+        refKey === 'abood' ||
+        accounts[refKey] ||
+        (await fetchCloudUserSnapshot(refKey))
+      );
+      if (!referrerExists) {
+        return {
+          ok: false,
+          error: state.lang === 'ar'
+            ? `😾 لم يتم العثور على صاحب كود الدعوة (@${refKey})! تأكد من الكود.`
+            : `😾 Referrer account @${refKey} was not found! Please double-check the referral code.`
+        };
+      }
+
+      const reg = await syncReferralsFromCloud();
+      if (reg.claimedBy[invKey]) {
+        return {
+          ok: false,
+          error: state.lang === 'ar'
+            ? `😾 لقد قمت باستخدام كود دعوة مسبقاً (@${reg.claimedBy[invKey].referrer})!`
+            : `😾 You have already claimed a referral code (from @${reg.claimedBy[invKey].referrer})!`
+        };
+      }
+      // Prevent circular mutual-referral abuse (A refers B then B refers A)
+      if (reg.claimedBy[refKey] && reg.claimedBy[refKey].referrer === invKey) {
+        return {
+          ok: false,
+          error: state.lang === 'ar'
+            ? '😾 لا يمكن استخدام كود صديق قمت بدعوته بالفعل!'
+            : '😾 You cannot claim a referral code from someone you already invited!'
+        };
+      }
+
+      const nowIso = new Date().toISOString();
+      reg.claimedBy[invKey] = {
+        referrer: refKey,
+        code: getUserReferralCode(refKey),
+        displayName: String(inviteeDisplayName || invKey),
+        claimedAt: nowIso
+      };
+      if (!reg.byReferrer[refKey]) reg.byReferrer[refKey] = [];
+      if (!reg.byReferrer[refKey].some(x => x.username === invKey)) {
+        reg.byReferrer[refKey].push({
+          username: invKey,
+          displayName: String(inviteeDisplayName || invKey),
+          joinedAt: nowIso
+        });
+      }
+      await saveReferralsToCloud(reg);
+      return { ok: true, referrer: refKey, bonusCoins: REFERRAL_REWARD_INVITEE };
+    }
+
+    function getMyReferredFriendsList() {
+      const myU = String((state.currentUser && state.currentUser.username) || '').toLowerCase().trim();
+      if (!myU || !state.referralsRegistry || !state.referralsRegistry.byReferrer) return [];
+      const list = state.referralsRegistry.byReferrer[myU];
+      return Array.isArray(list) ? list : [];
+    }
+
+    function getUnclaimedReferredFriends() {
+      const claimedSet = new Set(Array.isArray(state.currentUser && state.currentUser.claimedReferralUsernames) ? state.currentUser.claimedReferralUsernames : []);
+      return getMyReferredFriendsList().filter(f => f && f.username && !claimedSet.has(f.username));
+    }
+
+    function getClaimableReferralMilestonesCount() {
+      const total = getMyReferredFriendsList().length;
+      const claimed = new Set(Array.isArray(state.currentUser && state.currentUser.claimedReferralMilestones) ? state.currentUser.claimedReferralMilestones : []);
+      return REFERRAL_MILESTONES.filter(m => total >= m.requiredCount && !claimed.has(m.id)).length;
+    }
+
+    let _isClaimingReferralCode = false;
+    async function claimExistingUserReferralCode() {
+      if (_isClaimingReferralCode || !state.isSignedIn) return;
+      const inputEl = document.getElementById('existing-referral-code-input');
+      const rawCode = (inputEl ? inputEl.value : '').trim();
+      if (!rawCode) {
+        showToast(state.lang === 'ar' ? '😾 أدخل كود الدعوة أولاً!' : '😾 Enter a friend\'s referral code first!');
+        return;
+      }
+      if (state.currentUser.referredBy) {
+        showToast(state.lang === 'ar' ? `😾 لقد استخدمت كود دعوة مسبقاً (@${state.currentUser.referredBy})!` : `😾 You already used a referral code (@${state.currentUser.referredBy})!`);
+        return;
+      }
+      _isClaimingReferralCode = true;
+      try {
+        const res = await registerReferralClaim(state.currentUser.username, state.currentUser.displayName, rawCode);
+        if (!res.ok) {
+          showToast(res.error);
+          return;
+        }
+        state.currentUser.referredBy = res.referrer;
+        state.currentUser.meowCoins = (state.currentUser.meowCoins || 0) + res.bonusCoins;
+        state.currentUser.meowCoinsUpdatedAt = new Date().toISOString();
+        if (inputEl) inputEl.value = '';
+        autoPersistIfEnabled();
+        render();
+        showToast(
+          state.lang === 'ar'
+            ? `🤝🎉 تم تفعيل كود دعوة @${res.referrer}! حصلت على +${res.bonusCoins} 🪙 عملات مياو!`
+            : `🤝🎉 Referral from @${res.referrer} applied! You earned +${res.bonusCoins} 🪙 MeowCoins!`
+        );
+      } finally {
+        _isClaimingReferralCode = false;
+      }
+    }
+
+    async function claimPendingReferralRewards() {
+      await syncReferralsFromCloud();
+      const unclaimed = getUnclaimedReferredFriends();
+      if (unclaimed.length === 0) {
+        showToast(state.lang === 'ar' ? '🤝 لا توجد مكافآت دعوات غير مستلمة حالياً — شارك رابطك!' : '🤝 No unclaimed friend invites yet — share your invite link!');
+        render();
+        return;
+      }
+      if (!Array.isArray(state.currentUser.claimedReferralUsernames)) state.currentUser.claimedReferralUsernames = [];
+      let totalCoins = 0;
+      for (const f of unclaimed) {
+        if (!state.currentUser.claimedReferralUsernames.includes(f.username)) {
+          state.currentUser.claimedReferralUsernames.push(f.username);
+          totalCoins += REFERRAL_REWARD_INVITER;
+        }
+      }
+      if (totalCoins > 0) {
+        state.currentUser.meowCoins = (state.currentUser.meowCoins || 0) + totalCoins;
+        state.currentUser.meowCoinsUpdatedAt = new Date().toISOString();
+        autoPersistIfEnabled();
+        render();
+        showToast(
+          state.lang === 'ar'
+            ? `🤝🪙 استلمت +${totalCoins} عملة مياو مقابل دعوة ${unclaimed.length} صديق!`
+            : `🤝🪙 Claimed +${totalCoins} MeowCoins for inviting ${unclaimed.length} friend${unclaimed.length > 1 ? 's' : ''}!`
+        );
+      }
+    }
+
+    function claimReferralMilestone(milestoneId) {
+      const m = REFERRAL_MILESTONES.find(x => x.id === milestoneId);
+      if (!m) return;
+      const total = getMyReferredFriendsList().length;
+      if (!Array.isArray(state.currentUser.claimedReferralMilestones)) state.currentUser.claimedReferralMilestones = [];
+      if (total < m.requiredCount || state.currentUser.claimedReferralMilestones.includes(m.id)) return;
+
+      state.currentUser.claimedReferralMilestones.push(m.id);
+      state.currentUser.meowCoins = (state.currentUser.meowCoins || 0) + m.rewardCoins;
+      state.currentUser.meowCoinsUpdatedAt = new Date().toISOString();
+      if (m.rewardBadge) {
+        if (!Array.isArray(state.currentUser.unlockedBadges)) state.currentUser.unlockedBadges = [];
+        if (!state.currentUser.unlockedBadges.includes(m.rewardBadge)) state.currentUser.unlockedBadges.push(m.rewardBadge);
+      }
+      if (m.rewardBannerId) {
+        if (!Array.isArray(state.currentUser.unlockedBanners)) state.currentUser.unlockedBanners = [];
+        if (!state.currentUser.unlockedBanners.includes(m.rewardBannerId)) state.currentUser.unlockedBanners.push(m.rewardBannerId);
+      }
+      autoPersistIfEnabled();
+      render();
+      showToast(
+        state.lang === 'ar'
+          ? `🏆🤝 تم استلام جائزة الإنجاز: ${m.descAr}!`
+          : `🏆🤝 Referral Milestone Unlocked: ${m.desc}!`
+      );
+    }
+
+    function copyMyReferralLink() {
+      const link = getUserReferralLink(state.currentUser.username);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(link).catch(() => {});
+      }
+      showToast(state.lang === 'ar' ? `📋 تم نسخ رابط الدعوة الخاص بك!` : `📋 Copied your invite link: ${link}`);
+    }
+
+    function copyMyReferralCode() {
+      const code = getUserReferralCode(state.currentUser.username);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(code).catch(() => {});
+      }
+      showToast(state.lang === 'ar' ? `📋 تم نسخ كود الدعوة: ${code}` : `📋 Copied referral code: ${code}`);
+    }
+
+    // --- NEW YEAR 2027 CHALLENGES ENGINE ---
+    function getNewYearChallengesList() {
+      if (!state.currentUser) return createZeroNewYearChallenges();
+      state.currentUser.newYearChallenges = mergeNewYearChallenges(state.currentUser.newYearChallenges, null);
+      return state.currentUser.newYearChallenges;
+    }
+
+    function getNewYearClaimableCount() {
+      const list = getNewYearChallengesList();
+      let count = list.filter(c => c.currentProgress >= c.targetCount && !c.isClaimed).length;
+      const allDone = list.every(c => c.currentProgress >= c.targetCount);
+      if (allDone && state.currentUser && !state.currentUser.newYearGrandClaimed) count += 1;
+      return count;
+    }
+
+    function getNewYearCountdownText() {
+      const target = new Date('2027-01-01T00:00:00Z').getTime();
+      const diff = target - Date.now();
+      if (diff <= 0) {
+        return state.lang === 'ar' ? '🎉 كل عام وأنتم بخير 2027!' : '🎉 HAPPY NEW YEAR 2027!';
+      }
+      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+      const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+      const mins = Math.floor((diff / (1000 * 60)) % 60);
+      return state.lang === 'ar'
+        ? `⏳ العد التنازلي لعام 2027: ${days}ي ${hours}س ${mins}د`
+        : `⏳ 2027 Countdown: ${days}d ${hours}h ${mins}m`;
+    }
+
+    function launchNewYearFireworks() {
+      const colors = ['#FFD166', '#FF7EB6', '#5CE1E6', '#43D9AD', '#C77DFF', '#FF6B6B', '#FFFFFF'];
+      const bursts = 3;
+      for (let b = 0; b < bursts; b++) {
+        const cx = (0.2 + Math.random() * 0.6) * window.innerWidth;
+        const cy = (0.18 + Math.random() * 0.42) * window.innerHeight;
+        setTimeout(() => {
+          for (let i = 0; i < 20; i++) {
+            const dot = document.createElement('div');
+            dot.className = 'ny-firework-dot';
+            const angle = (Math.PI * 2 * i) / 20 + (Math.random() - 0.5) * 0.25;
+            const dist = 55 + Math.random() * 95;
+            dot.style.left = `${cx}px`;
+            dot.style.top = `${cy}px`;
+            dot.style.background = colors[(i + b) % colors.length];
+            dot.style.boxShadow = `0 0 10px ${colors[(i + b) % colors.length]}`;
+            dot.style.setProperty('--tx', `${Math.cos(angle) * dist}px`);
+            dot.style.setProperty('--ty', `${Math.sin(angle) * dist}px`);
+            document.body.appendChild(dot);
+            setTimeout(() => dot.remove(), 1000);
+          }
+        }, b * 180);
+      }
+    }
+
+    function incrementNewYearChallenge(actionType, delta = 1) {
+      if (!state.isSignedIn || !state.currentUser) return;
+      const list = getNewYearChallengesList();
+      let newlyDone = null;
+      for (const c of list) {
+        if (!c.isClaimed && c.actionType === actionType && c.currentProgress < c.targetCount) {
+          c.currentProgress = Math.min(c.targetCount, c.currentProgress + delta);
+          if (c.currentProgress >= c.targetCount) {
+            newlyDone = state.lang === 'ar' ? c.titleAr : c.title;
+          }
+        }
+      }
+      autoPersistIfEnabled();
+      if (newlyDone) {
+        launchNewYearFireworks();
+        showToast(
+          state.lang === 'ar'
+            ? `🎆 اكتمل تحدي العام الجديد: "${newlyDone}"! افتح 🎆 تحديات العام الجديد لاستلام مكافأتك!`
+            : `🎆 New Year Challenge Complete: "${newlyDone}"! Open 🎆 New Year Hub to claim your reward!`
+        );
+      }
+    }
+    window.incrementNewYearChallenge = incrementNewYearChallenge;
+
+    function claimNewYearChallenge(challengeId) {
+      const list = getNewYearChallengesList();
+      const c = list.find(x => x.id === challengeId);
+      if (!c || c.currentProgress < c.targetCount || c.isClaimed) return;
+      c.isClaimed = true;
+      state.currentUser.meowCoins = (state.currentUser.meowCoins || 0) + c.rewardCoins;
+      state.currentUser.meowCoinsUpdatedAt = new Date().toISOString();
+      autoPersistIfEnabled();
+      launchNewYearFireworks();
+      render();
+      const title = state.lang === 'ar' ? c.titleAr : c.title;
+      showToast(`🎆🪙 +${c.rewardCoins} ${t().meowCoins} (${title})!`);
+    }
+
+    function claimAllReadyNewYearChallenges() {
+      const list = getNewYearChallengesList();
+      const ready = list.filter(c => c.currentProgress >= c.targetCount && !c.isClaimed);
+      if (ready.length === 0) return;
+      let total = 0;
+      for (const c of ready) {
+        c.isClaimed = true;
+        total += c.rewardCoins;
+      }
+      state.currentUser.meowCoins = (state.currentUser.meowCoins || 0) + total;
+      state.currentUser.meowCoinsUpdatedAt = new Date().toISOString();
+      autoPersistIfEnabled();
+      launchNewYearFireworks();
+      render();
+      showToast(
+        state.lang === 'ar'
+          ? `🎆⚡ تم استلام ${ready.length} من تحديات العام الجديد (+${total} 🪙)!`
+          : `🎆⚡ Claimed ${ready.length} New Year Challenges (+${total} 🪙 MeowCoins)!`
+      );
+    }
+
+    function claimNewYearGrandReward() {
+      const list = getNewYearChallengesList();
+      const allDone = list.every(c => c.currentProgress >= c.targetCount);
+      if (!allDone || state.currentUser.newYearGrandClaimed) return;
+      state.currentUser.newYearGrandClaimed = true;
+      state.currentUser.meowCoins = (state.currentUser.meowCoins || 0) + 250;
+      state.currentUser.meowCoinsUpdatedAt = new Date().toISOString();
+      if (!Array.isArray(state.currentUser.unlockedBadges)) state.currentUser.unlockedBadges = [];
+      if (!state.currentUser.unlockedBadges.includes('🎆 2027 New Year Legend')) {
+        state.currentUser.unlockedBadges.push('🎆 2027 New Year Legend');
+      }
+      if (!Array.isArray(state.currentUser.unlockedBanners)) state.currentUser.unlockedBanners = [];
+      if (!state.currentUser.unlockedBanners.includes('banner_newyear_2027')) {
+        state.currentUser.unlockedBanners.push('banner_newyear_2027');
+      }
+      autoPersistIfEnabled();
+      launchNewYearFireworks();
+      render();
+      showToast(
+        state.lang === 'ar'
+          ? '🎆🏆 مبروك! حصلت على +250 🪙 وشارة 🎆 2027 New Year Legend وغلاف الألعاب النارية!'
+          : '🎆🏆 Happy New Year 2027! Claimed +250 🪙, 🎆 2027 New Year Legend Badge & Midnight Fireworks Banner!'
+      );
+    }
+
+    function openNewYearHub() {
+      state.navMode = 'quests';
+      state.mobileSidebarOpen = false;
+      render();
+      setTimeout(() => {
+        const el = document.getElementById('newyear-challenges-section');
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 40);
+    }
+
+    function openReferralHub() {
+      state.navMode = 'quests';
+      state.mobileSidebarOpen = false;
+      syncReferralsFromCloud().then(() => {
+        if (state.navMode === 'quests') render();
+      });
+      render();
+      setTimeout(() => {
+        const el = document.getElementById('referral-program-section');
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 40);
+    }
+
     // Strict & Persistent Session: Stay logged in indefinitely until the user clicks Sign Out manually,
     // and NEVER auto-login into any account without an existing verified password session.
     const _bootVerifiedUser = getVerifiedSessionUsername();
@@ -3659,10 +4475,13 @@
         const bootRaw = localStorage.getItem(getUserStorageKey(_bootVerifiedUser));
         if (bootRaw) applySnapshot(JSON.parse(bootRaw));
       } catch (e) {}
+    } else if (state.pendingReferralCode) {
+      state.authTab = 'signup';
     }
 
     (async function initSessionAndSync() {
       syncPromoCodesFromCloud();
+      syncReferralsFromCloud();
       try {
         await syncAccountsFromCloud();
       } catch (e) {}
@@ -3671,6 +4490,7 @@
         if (verifiedUser) {
           state.isSignedIn = true;
           await loadSavedUserData(verifiedUser);
+          await syncReferralsFromCloud();
           render();
           startLiveChatPolling();
           pollLiveChatMessages(true);
@@ -3684,6 +4504,7 @@
           // Clear any legacy/unverified active user key so strangers can never auto-enter any account
           clearVerifiedAuthSession();
           state.isSignedIn = false;
+          if (state.pendingReferralCode) state.authTab = 'signup';
           if (_lastRenderedViewKey !== 'auth_portal') {
             render();
           }
@@ -3835,6 +4656,11 @@
           allQuestsBonusClaimed: false,
           discordRewardClaimed: false,
           youtubeRewardClaimed: false,
+          referredBy: '',
+          claimedReferralUsernames: [],
+          claimedReferralMilestones: [],
+          newYearChallenges: createZeroNewYearChallenges(),
+          newYearGrandClaimed: false,
           redeemedCodes: [],
           isPremium: false,
           premiumLifetime: false,
@@ -3856,18 +4682,34 @@
         state.users = normalizeUsersToMeowAi({});
         state.quests = createZeroProgressQuests();
         state.visitedChannels = new Set();
+
+        const gRefEl = document.getElementById('google-auth-ref');
+        const rawGRef = ((gRefEl && gRefEl.value) || state.pendingReferralCode || '').trim();
+        if (rawGRef) {
+          const refRes = await registerReferralClaim(username, displayName, rawGRef, accounts);
+          if (refRes.ok) {
+            state.currentUser.referredBy = refRes.referrer;
+            state.currentUser.meowCoins += refRes.bonusCoins;
+            state.pendingReferralCode = '';
+            try { sessionStorage.removeItem(PENDING_REF_SESSION_KEY); } catch (e) {}
+          }
+        }
       }
 
+      await syncReferralsFromCloud();
       state.isSignedIn = true;
       state.showGoogleAuthPanel = false;
       setVerifiedAuthSession(username);
       autoPersistIfEnabled();
       startLiveChatPolling();
       pollLiveChatMessages(true);
+      const gRefNote = (!bestSnap && state.currentUser.referredBy)
+        ? (state.lang === 'ar' ? ` (+${REFERRAL_REWARD_INVITEE} 🪙 مكافأة دعوة @${state.currentUser.referredBy}!)` : ` (+${REFERRAL_REWARD_INVITEE} 🪙 Referral Bonus from @${state.currentUser.referredBy}!)`)
+        : '';
       showToast(
         state.lang === 'ar'
-          ? `🌐🐾 مرحباً بعودتك @${username}! اشتراكك الحالي: ${getUserSubscriptionDisplayName(state.currentUser, state.lang)}`
-          : `🌐🐾 Welcome back @${username}! Current subscription: ${getUserSubscriptionDisplayName(state.currentUser, state.lang)}`
+          ? `🌐🐾 مرحباً @${username}! اشتراكك الحالي: ${getUserSubscriptionDisplayName(state.currentUser, state.lang)}${gRefNote}`
+          : `🌐🐾 Welcome @${username}! Current subscription: ${getUserSubscriptionDisplayName(state.currentUser, state.lang)}${gRefNote}`
       );
     }
 
@@ -3930,6 +4772,7 @@
       }
       state.users = normalizeUsersToMeowAi(state.users, state.currentUser.removedFriendIds);
       state.quests = ensureAllUsersQuestsMerged(state.quests);
+      await syncReferralsFromCloud();
       state.isSignedIn = true;
       setVerifiedAuthSession('abood');
       autoPersistIfEnabled();
@@ -4041,6 +4884,7 @@
         state.currentUser.accountPassword = password;
       }
 
+      await syncReferralsFromCloud();
       state.isSignedIn = true;
       setVerifiedAuthSession(username);
       autoPersistIfEnabled();
@@ -4109,6 +4953,11 @@
         allQuestsBonusClaimed: false,
         discordRewardClaimed: false,
         youtubeRewardClaimed: false,
+        referredBy: '',
+        claimedReferralUsernames: [],
+        claimedReferralMilestones: [],
+        newYearChallenges: createZeroNewYearChallenges(),
+        newYearGrandClaimed: false,
         redeemedCodes: [],
         isPremium: false,
         premiumLifetime: false,
@@ -4131,6 +4980,22 @@
       state.quests = createZeroProgressQuests();
       state.visitedChannels = new Set();
 
+      const refInputEl = document.getElementById('signup-referral');
+      const rawRefCode = ((refInputEl && refInputEl.value) || state.pendingReferralCode || '').trim();
+      let signupRefBonusNote = '';
+      if (rawRefCode) {
+        const refRes = await registerReferralClaim(username, displayName, rawRefCode, accounts);
+        if (refRes.ok) {
+          state.currentUser.referredBy = refRes.referrer;
+          state.currentUser.meowCoins += refRes.bonusCoins;
+          state.pendingReferralCode = '';
+          try { sessionStorage.removeItem(PENDING_REF_SESSION_KEY); } catch (e) {}
+          signupRefBonusNote = state.lang === 'ar'
+            ? ` (+${refRes.bonusCoins} 🪙 مكافأة دعوة @${refRes.referrer}!)`
+            : ` (+${refRes.bonusCoins} 🪙 Referral Bonus from @${refRes.referrer}!)`;
+        }
+      }
+
       accounts[username] = {
         username,
         displayName,
@@ -4140,6 +5005,7 @@
       };
       saveStoredAccounts(accounts);
 
+      await syncReferralsFromCloud();
       state.isSignedIn = true;
       setVerifiedAuthSession(username);
       autoPersistIfEnabled();
@@ -4147,8 +5013,8 @@
       pollLiveChatMessages(true);
       showToast(
         state.lang === 'ar'
-          ? `🎉 مرحباً @${username}! تم إنشاء حسابك بكلمة مرور وحفظه عبر جميع المتصفحات!`
-          : `🎉 Welcome @${username}! Account created with password and synced across all browsers!`
+          ? `🎉 مرحباً @${username}! تم إنشاء حسابك بكلمة مرور وحفظه عبر جميع المتصفحات!${signupRefBonusNote}`
+          : `🎉 Welcome @${username}! Account created with password and synced across all browsers!${signupRefBonusNote}`
       );
     }
 
@@ -5277,6 +6143,9 @@
     function openQuests() {
       state.navMode = 'quests';
       state.mobileSidebarOpen = false;
+      syncReferralsFromCloud().then(() => {
+        if (state.navMode === 'quests') render();
+      });
       render();
     }
 
@@ -5817,6 +6686,7 @@
       const isNowSolved = state.dailyPuzzle.board.every((v, i) => v === i);
       if (isNowSolved) {
         state.dailyPuzzle.solved = true;
+        incrementNewYearChallenge('nySolvePuzzle', 1);
         const todayKey = getTodayDateKey();
         if (state.currentUser.lastDailyPuzzleRewardDate !== todayKey) {
           state.currentUser.lastDailyPuzzleRewardDate = todayKey;
@@ -5970,6 +6840,14 @@
       if (wasReply) incrementQuest('replyMessage', 1);
       if (isDm) incrementQuest('sendDm', 1);
 
+      // New Year 2027 Challenges progress hooks
+      incrementNewYearChallenge('nySendMessages', 1);
+      if (stickerId) incrementNewYearChallenge('nySendSticker', 1);
+      const nyWishRegex = /(happy\s*new\s*year|new\s*year|2027|عام\s*جديد|سنة\s*جديدة|新年|новый\s*год|🎆|🎇|🎉|🥳|🥂)/i;
+      if (nyWishRegex.test(trimmed) || stickerId === 'sticker_newyear_2027' || (singleEmoji && nyWishRegex.test(singleEmoji))) {
+        incrementNewYearChallenge('nyWish', 1);
+      }
+
       autoPersistIfEnabled();
 
       // Persist message to shared cloud channel (server channels + user-to-user DMs)
@@ -6085,6 +6963,7 @@
       } else {
         msg.reactions[emoji].push(state.currentUser.id);
         incrementQuest('addReactions', 1);
+        incrementNewYearChallenge('nyAddReactions', 1);
       }
       autoPersistIfEnabled();
       if (key !== 'dm_user_meow_ai') {
@@ -6239,6 +7118,14 @@
             <div style="font-weight:900;font-size:21px;margin-top:8px">${L.signInTitle}</div>
             <div style="color:var(--text-secondary);font-size:13px;margin-top:4px;line-height:1.45">${L.signInSub}</div>
 
+            ${state.pendingReferralCode ? `
+              <div style="margin-top:10px;padding:9px 12px;border-radius:12px;background:rgba(67,217,173,0.14);border:1px solid rgba(67,217,173,0.5);font-size:12px;color:#A7F3D0;font-weight:800">
+                🤝 ${state.lang === 'ar'
+                  ? `تمت دعوتك بواسطة @${escapeHtml(parseReferrerUsernameFromCode(state.pendingReferralCode))}! أنشئ حسابك للحصول على +${REFERRAL_REWARD_INVITEE} 🪙 مكافأة ترحيب!`
+                  : `Invited by @${escapeHtml(parseReferrerUsernameFromCode(state.pendingReferralCode))}! Sign up to claim +${REFERRAL_REWARD_INVITEE} 🪙 Bonus MeowCoins!`}
+              </div>
+            ` : ''}
+
             <div class="auth-tabs">
               <button class="auth-tab ${state.authTab === 'signin' ? 'active' : ''}" onclick="state.authTab='signin';render()">${L.signInTab}</button>
               <button class="auth-tab ${state.authTab === 'signup' ? 'active' : ''}" onclick="state.authTab='signup';render()">${L.signUpTab}</button>
@@ -6265,7 +7152,10 @@
               <input id="signup-emoji" class="composer-input" style="width:100%;margin-bottom:10px" value="😺" placeholder="😺, 🐱, 🦁, 🐈‍⬛" />
 
               <div style="font-size:12px;font-weight:700;color:var(--text-secondary);margin-bottom:4px">${L.passwordLabel}</div>
-              <input id="signup-password" type="password" class="composer-input" style="width:100%;margin-bottom:14px" placeholder="Create password..." onkeydown="if(event.key==='Enter'){handleSignUpSubmit()}" />
+              <input id="signup-password" type="password" class="composer-input" style="width:100%;margin-bottom:10px" placeholder="Create password..." onkeydown="if(event.key==='Enter'){handleSignUpSubmit()}" />
+
+              <div style="font-size:12px;font-weight:700;color:var(--mint);margin-bottom:4px">${state.lang === 'ar' ? `🤝 كود الدعوة (اختياري — +${REFERRAL_REWARD_INVITEE} 🪙 مكافأة!)` : `🤝 Referral Code (Optional — Get +${REFERRAL_REWARD_INVITEE} 🪙 Bonus!)`}</div>
+              <input id="signup-referral" class="composer-input" style="width:100%;margin-bottom:14px" value="${escapeHtml(state.pendingReferralCode || '')}" placeholder="e.g. MEOW-ABOOD" onkeydown="if(event.key==='Enter'){handleSignUpSubmit()}" />
 
               <button class="btn-primary" style="width:100%;justify-content:center;padding:12px" onclick="handleSignUpSubmit()">
                 ${L.signUpBtn}
@@ -6286,7 +7176,9 @@
                   <div style="font-size:11.5px;font-weight:800;color:var(--text-secondary);margin-bottom:4px">${L.googleNameLabel}</div>
                   <input id="google-auth-name" class="composer-input" style="width:100%;padding:9px 12px;margin-bottom:8px" placeholder="Cat Display Name..." onkeydown="if(event.key==='Enter'){handleGoogleSignInSubmit()}" />
                   <div style="font-size:11.5px;font-weight:800;color:var(--text-secondary);margin-bottom:4px">${L.googlePasswordLabel}</div>
-                  <input id="google-auth-password" type="password" class="composer-input" style="width:100%;padding:9px 12px;margin-bottom:10px" placeholder="${escapeHtml(L.googlePasswordPlaceholder)}" onkeydown="if(event.key==='Enter'){handleGoogleSignInSubmit()}" />
+                  <input id="google-auth-password" type="password" class="composer-input" style="width:100%;padding:9px 12px;margin-bottom:8px" placeholder="${escapeHtml(L.googlePasswordPlaceholder)}" onkeydown="if(event.key==='Enter'){handleGoogleSignInSubmit()}" />
+                  <div style="font-size:11.5px;font-weight:800;color:var(--mint);margin-bottom:4px">${state.lang === 'ar' ? `🤝 كود الدعوة (اختياري — +${REFERRAL_REWARD_INVITEE} 🪙)` : `🤝 Referral Code (Optional — +${REFERRAL_REWARD_INVITEE} 🪙)`}</div>
+                  <input id="google-auth-ref" class="composer-input" style="width:100%;padding:9px 12px;margin-bottom:10px" value="${escapeHtml(state.pendingReferralCode || '')}" placeholder="e.g. MEOW-ABOOD" onkeydown="if(event.key==='Enter'){handleGoogleSignInSubmit()}" />
                   <button class="btn-primary" style="width:100%;justify-content:center;padding:10px" onclick="handleGoogleSignInSubmit()">
                     ${L.googleContinueBtn}
                   </button>
@@ -6366,6 +7258,9 @@
       _lastRenderedViewKey = currentViewKey;
 
       const claimableCount = state.quests.filter(q => q.currentProgress >= q.targetCount && !q.isClaimed).length;
+      const nyClaimableCount = getNewYearClaimableCount();
+      const refClaimableCount = getUnclaimedReferredFriends().length + getClaimableReferralMilestonesCount();
+      const totalQuestsBadgeCount = claimableCount + nyClaimableCount + refClaimableCount;
       const completedCount = state.quests.filter(q => q.currentProgress >= q.targetCount).length;
       const totalUnreadDms = getTotalUnreadDmCount();
       const srv = getCurrentServer();
@@ -6387,7 +7282,23 @@
               <div class="rail-pill" style="background: var(--gold)"></div>
               <div class="rail-btn">
                 🪙
-                ${claimableCount > 0 ? `<span class="rail-badge">${claimableCount}</span>` : ''}
+                ${totalQuestsBadgeCount > 0 ? `<span class="rail-badge">${totalQuestsBadgeCount}</span>` : ''}
+              </div>
+            </div>
+
+            <div class="rail-btn-wrap" onclick="openNewYearHub()" title="🎆 New Year 2027 Challenges">
+              <div class="rail-pill" style="background: #FFD166"></div>
+              <div class="rail-btn" style="background:linear-gradient(135deg,#24164A,#B45309);border:1px solid rgba(255,209,102,0.65)">
+                🎆
+                ${nyClaimableCount > 0 ? `<span class="rail-badge">${nyClaimableCount}</span>` : ''}
+              </div>
+            </div>
+
+            <div class="rail-btn-wrap" onclick="openReferralHub()" title="🤝 Referral Program (+100 🪙/Friend)">
+              <div class="rail-pill" style="background: #43D9AD"></div>
+              <div class="rail-btn" style="background:linear-gradient(135deg,#064E3B,#0F766E);border:1px solid rgba(67,217,173,0.6)">
+                🤝
+                ${refClaimableCount > 0 ? `<span class="rail-badge">${refClaimableCount}</span>` : ''}
               </div>
             </div>
 
@@ -6559,7 +7470,19 @@
 
     function renderServerChannels(srv) {
       const L = t();
+      const nyReady = getNewYearClaimableCount();
+      const refReady = getUnclaimedReferredFriends().length + getClaimableReferralMilestonesCount();
       return `
+        <div class="chan-item" onclick="openNewYearHub()" style="border:1px dashed rgba(255,209,102,0.58);background:rgba(255,209,102,0.08);margin-bottom:4px">
+          <span>🎆</span>
+          <span style="color:var(--gold);font-weight:900;flex:1">${state.lang === 'ar' ? 'تحديات العام الجديد 2027' : 'New Year 2027 Event'}</span>
+          ${nyReady > 0 ? `<span class="badge-tag" style="color:var(--mint);border-color:var(--mint);font-size:10px">${nyReady}</span>` : ''}
+        </div>
+        <div class="chan-item" onclick="openReferralHub()" style="border:1px dashed rgba(67,217,173,0.52);margin-bottom:4px">
+          <span>🤝</span>
+          <span style="color:var(--mint);font-weight:800;flex:1">${state.lang === 'ar' ? 'برنامج دعوة الأصدقاء' : 'Referral Program'}</span>
+          ${refReady > 0 ? `<span class="badge-tag" style="color:var(--gold);border-color:var(--gold);font-size:10px">${refReady}</span>` : ''}
+        </div>
         <div class="chan-item ${state.navMode === 'whiteboard' || state.modal === 'appsLauncher' ? 'active' : ''}" onclick="openDiscordAppsLauncher()" style="border:1px dashed rgba(67,217,173,0.4);margin-bottom:4px">
           <span>🧩</span>
           <span style="color:var(--mint);font-weight:800">${L.appsBtnLabel}</span>
@@ -6598,6 +7521,14 @@
         <div class="chan-item ${state.navMode === 'quests' ? 'active' : ''}" onclick="openQuests()">
           <span>🪙</span>
           <span>${L.questsAndEmporium}</span>
+        </div>
+        <div class="chan-item" onclick="openNewYearHub()">
+          <span>🎆</span>
+          <span style="color:var(--gold);font-weight:800">${state.lang === 'ar' ? 'تحديات العام الجديد 2027' : 'New Year 2027 Challenges'}</span>
+        </div>
+        <div class="chan-item" onclick="openReferralHub()">
+          <span>🤝</span>
+          <span style="color:var(--mint);font-weight:800">${state.lang === 'ar' ? 'برنامج دعوة الأصدقاء' : 'Referral Program'}</span>
         </div>
         <div class="chan-item ${state.navMode === 'whiteboard' || state.modal === 'appsLauncher' ? 'active' : ''}" onclick="openDiscordAppsLauncher()">
           <span>🧩</span>
@@ -7226,6 +8157,21 @@
       const skelClaimable = skelDone && skelQuest && !skelQuest.isClaimed;
       const skelRatio = skelQuest ? Math.min(100, Math.round((skelQuest.currentProgress / skelQuest.targetCount) * 100)) : 0;
 
+      // New Year 2027 Challenges summary
+      const nyList = getNewYearChallengesList();
+      const nyCompleted = nyList.filter(c => c.currentProgress >= c.targetCount).length;
+      const nyAllDone = nyCompleted === nyList.length;
+      const nyPct = nyList.length > 0 ? Math.round((nyCompleted / nyList.length) * 100) : 0;
+      const nyReadyCount = nyList.filter(c => c.currentProgress >= c.targetCount && !c.isClaimed).length;
+
+      // Referral Program summary
+      const myRefCode = getUserReferralCode(state.currentUser.username);
+      const myRefLink = getUserReferralLink(state.currentUser.username);
+      const referredFriends = getMyReferredFriendsList();
+      const unclaimedFriends = getUnclaimedReferredFriends();
+      const claimedMilesSet = new Set(Array.isArray(state.currentUser.claimedReferralMilestones) ? state.currentUser.claimedReferralMilestones : []);
+      const isAr = state.lang === 'ar';
+
       return `
         <div class="top-bar">
           <button class="icon-btn" onclick="state.mobileSidebarOpen=!state.mobileSidebarOpen;render()">☰</button>
@@ -7240,6 +8186,177 @@
         </div>
 
         <div class="messages-scroll">
+          <!-- 🎆 NEW YEAR 2027 CHALLENGES UPDATE -->
+          <div id="newyear-challenges-section" class="newyear-card">
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px">
+              <div style="flex:1;min-width:240px">
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                  <span style="font-weight:900;font-size:19px;color:#FFD166">🎆 ${isAr ? 'تحديث تحديات العام الجديد 2027!' : 'New Year 2027 Challenges Update!'}</span>
+                  <span class="newyear-countdown-pill">${escapeHtml(getNewYearCountdownText())}</span>
+                </div>
+                <div style="color:var(--text-secondary);font-size:12.5px;margin-top:6px;line-height:1.45">
+                  ${isAr
+                    ? 'احتفل بالعام الجديد 2027 مع 6 تحديات خاصة! أكملها جميعاً للحصول على +250 🪙 مكافأة كبرى + شارة 🎆 2027 New Year Legend + غلاف الألعاب النارية مجاناً!'
+                    : 'Ring in 2027 with 6 festive challenges across CatMsg & Hyper Meow Jump! Complete all 6 to unlock +250 🪙 Grand Bonus, the 🎆 2027 New Year Legend Badge & the Midnight Fireworks Banner FREE!'}
+                </div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                <button class="btn-outline" style="border-color:rgba(255,209,102,0.55);color:#FFD166" onclick="launchNewYearFireworks()">
+                  🎆 ${isAr ? 'أطلق الألعاب النارية!' : 'Launch Fireworks!'}
+                </button>
+                ${nyReadyCount > 0 ? `
+                  <button class="btn-gold" onclick="claimAllReadyNewYearChallenges()">
+                    ⚡ ${isAr ? `استلام الكل (${nyReadyCount})` : `Claim Ready (${nyReadyCount})`}
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+
+            <div style="display:flex;align-items:center;gap:12px;margin-top:12px;flex-wrap:wrap;background:rgba(0,0,0,0.28);border:1px solid rgba(255,209,102,0.3);border-radius:14px;padding:10px 12px">
+              <div class="progress-track" style="flex:1;min-width:140px">
+                <div class="progress-fill" style="width:${nyPct}%;background:linear-gradient(90deg,#FFD166,#FF7EB6,#5CE1E6)"></div>
+              </div>
+              <span style="font-weight:900;font-size:12.5px;color:#FFD166">${nyCompleted} / ${nyList.length} ${isAr ? 'مكتمل' : 'Done'}</span>
+              ${state.currentUser.newYearGrandClaimed
+                ? `<span style="color:var(--mint);font-weight:900;font-size:12.5px">✅ ${isAr ? 'تم استلام الجائزة الكبرى!' : 'Grand 2027 Reward Claimed!'}</span>`
+                : (nyAllDone
+                    ? `<button class="btn-gold" onclick="claimNewYearGrandReward()">🏆 ${isAr ? 'استلام الجائزة الكبرى (+250 🪙 + شارة + غلاف)!' : 'Claim Grand Reward (+250 🪙 + Badge + Banner)!'}</button>`
+                    : `<span class="coin-pill" style="font-size:11.5px">🔒 🏆 +250 🪙 + 🎆 Badge + Banner</span>`)}
+            </div>
+
+            <div class="newyear-challenge-grid">
+              ${nyList.map(c => {
+                const done = c.currentProgress >= c.targetCount;
+                const claimable = done && !c.isClaimed;
+                const ratio = Math.min(100, Math.round((c.currentProgress / c.targetCount) * 100));
+                return `
+                  <div class="newyear-challenge-item ${claimable ? 'claimable' : ''}">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+                      <div style="display:flex;align-items:center;gap:8px;min-width:0">
+                        <span style="font-size:20px">${c.iconEmoji}</span>
+                        <span style="font-weight:900;font-size:13.5px;color:#FFFFFF">${escapeHtml(isAr ? c.titleAr : c.title)}</span>
+                      </div>
+                      <span class="coin-pill" style="font-size:11px;padding:2px 8px">🪙 +${c.rewardCoins}</span>
+                    </div>
+                    <div style="font-size:11.5px;color:var(--text-secondary);line-height:1.4;flex:1">${escapeHtml(isAr ? c.descriptionAr : c.description)}</div>
+                    <div style="display:flex;align-items:center;gap:8px">
+                      <div class="progress-track" style="flex:1">
+                        <div class="progress-fill" style="width:${ratio}%;background:${done ? 'var(--mint)' : '#FFD166'}"></div>
+                      </div>
+                      <span style="font-size:11px;font-weight:800;color:var(--text-secondary)">${c.currentProgress}/${c.targetCount}</span>
+                    </div>
+                    <div style="display:flex;justify-content:flex-end">
+                      ${c.isClaimed
+                        ? `<span style="color:var(--mint);font-weight:900;font-size:12px">${L.claimedBtn}</span>`
+                        : (claimable
+                            ? `<button class="btn-gold" style="padding:6px 12px;font-size:12px" onclick="claimNewYearChallenge('${c.id}')">${L.claimBtn(c.rewardCoins)}</button>`
+                            : (c.id === 'ny_puzzle'
+                                ? `<button class="btn-outline" style="padding:5px 10px;font-size:11.5px" onclick="openDailyCatPuzzle()">🧩 ${isAr ? 'العب اللغز' : 'Play Puzzle'}</button>`
+                                : (c.id === 'ny_hmj'
+                                    ? `<button class="btn-outline" style="padding:5px 10px;font-size:11.5px" onclick="openHyperMeowJump()">🚀 ${isAr ? 'افتح Hyper Meow Jump' : 'Play Hyper Meow Jump'}</button>`
+                                    : `<span style="font-size:11px;color:var(--text-muted);font-weight:700">${isAr ? 'قيد التقدم...' : 'In progress...'}</span>`)))}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- 🤝 CATMSG REFERRAL PROGRAM -->
+          <div id="referral-program-section" class="referral-card">
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px">
+              <div style="flex:1;min-width:240px">
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                  <span style="font-weight:900;font-size:19px;color:#43D9AD">🤝 ${isAr ? 'برنامج دعوة الأصدقاء (Referral Program)' : 'CatMsg Referral Program'}</span>
+                  <span class="badge-tag" style="color:#43D9AD;border-color:rgba(67,217,173,0.55)">+${REFERRAL_REWARD_INVITER} 🪙 / ${isAr ? 'صديق' : 'Friend'}</span>
+                  <span class="badge-tag" style="color:var(--gold);border-color:rgba(255,209,102,0.55)">${isAr ? `صديقك يحصل على +${REFERRAL_REWARD_INVITEE} 🪙` : `Friend Gets +${REFERRAL_REWARD_INVITEE} 🪙`}</span>
+                </div>
+                <div style="color:var(--text-secondary);font-size:12.5px;margin-top:5px;line-height:1.45">
+                  ${isAr
+                    ? `شارك رابط أو كود الدعوة الخاص بك! عندما يسجل صديق باستخدام كودك يحصل فوراً على +${REFERRAL_REWARD_INVITEE} 🪙، وتحصل أنت على +${REFERRAL_REWARD_INVITER} 🪙 عن كل صديق بالإضافة إلى جوائز الإنجازات!`
+                    : `Share your unique invite link or referral code! When a friend signs up with it, they get +${REFERRAL_REWARD_INVITEE} 🪙 bonus MeowCoins and you earn +${REFERRAL_REWARD_INVITER} 🪙 per friend plus exclusive Milestone Badges & Banners!`}
+                </div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                <span class="coin-pill" style="border-color:rgba(67,217,173,0.55);color:#43D9AD">👥 ${referredFriends.length} ${isAr ? 'صديق مدعو' : `Invited`}</span>
+                ${unclaimedFriends.length > 0 ? `
+                  <button class="btn-gold" onclick="claimPendingReferralRewards()">
+                    🎁 ${isAr ? `استلام +${unclaimedFriends.length * REFERRAL_REWARD_INVITER} 🪙 (${unclaimedFriends.length})` : `Claim +${unclaimedFriends.length * REFERRAL_REWARD_INVITER} 🪙 (${unclaimedFriends.length} New!)`}
+                  </button>
+                ` : `
+                  <button class="btn-outline" style="font-size:11.5px;padding:6px 10px" onclick="syncReferralsFromCloud().then(()=>render())">
+                    🔄 ${isAr ? 'تحديث الدعوات' : 'Check New Invites'}
+                  </button>
+                `}
+              </div>
+            </div>
+
+            <div class="referral-code-box">
+              <div style="display:flex;flex-direction:column;gap:2px;flex:1;min-width:200px">
+                <span style="font-size:10.5px;font-weight:800;color:var(--text-muted);text-transform:uppercase">${isAr ? 'كود الدعوة الخاص بك ورابط المشاركة' : 'Your Referral Code & Invite Link'}</span>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                  <span style="font-family:monospace;font-weight:900;font-size:15px;color:#43D9AD;letter-spacing:0.6px">${escapeHtml(myRefCode)}</span>
+                  <span style="font-size:11.5px;color:var(--text-secondary);word-break:break-all">${escapeHtml(myRefLink)}</span>
+                </div>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap">
+                <button class="btn-primary" style="padding:7px 12px;font-size:12px" onclick="copyMyReferralLink()">📋 ${isAr ? 'نسخ الرابط' : 'Copy Invite Link'}</button>
+                <button class="btn-outline" style="padding:7px 12px;font-size:12px" onclick="copyMyReferralCode()">📋 ${isAr ? 'نسخ الكود' : 'Copy Code'}</button>
+              </div>
+            </div>
+
+            <!-- Referral Milestone Tiers -->
+            <div class="referral-milestone-grid">
+              ${REFERRAL_MILESTONES.map(m => {
+                const reached = referredFriends.length >= m.requiredCount;
+                const claimed = claimedMilesSet.has(m.id);
+                const ready = reached && !claimed;
+                return `
+                  <div class="referral-milestone-tile ${claimed ? 'claimed' : (ready ? 'ready' : '')}">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
+                      <span style="font-weight:900;font-size:12.5px;color:${claimed ? 'var(--mint)' : (ready ? 'var(--gold)' : '#FFFFFF')}">${escapeHtml(isAr ? m.titleAr : m.title)}</span>
+                      <span class="badge-tag" style="font-size:10px">${Math.min(referredFriends.length, m.requiredCount)}/${m.requiredCount}</span>
+                    </div>
+                    <div style="font-size:11.5px;color:var(--text-secondary);line-height:1.35;flex:1">${escapeHtml(isAr ? m.descAr : m.desc)}</div>
+                    ${claimed
+                      ? `<span style="color:var(--mint);font-weight:900;font-size:11.5px">✅ ${isAr ? 'تم الاستلام' : 'Claimed'}</span>`
+                      : (ready
+                          ? `<button class="btn-gold" style="padding:5px 10px;font-size:11.5px" onclick="claimReferralMilestone('${m.id}')">🎁 ${isAr ? 'استلام الجائزة!' : 'Claim Milestone!'}</button>`
+                          : `<span style="font-size:11px;color:var(--text-muted);font-weight:700">🔒 ${isAr ? `ادعُ ${m.requiredCount} أصدقاء` : `Invite ${m.requiredCount} friend${m.requiredCount > 1 ? 's' : ''}`}</span>`)}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+
+            ${referredFriends.length > 0 ? `
+              <div style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.1)">
+                <div style="font-size:11px;font-weight:800;color:var(--text-muted);margin-bottom:6px">${isAr ? '🐾 الأصدقاء الذين انضموا عبر رابطك:' : '🐾 Friends Who Joined With Your Code:'}</div>
+                <div style="display:flex;flex-wrap:wrap;gap:6px">
+                  ${referredFriends.map(f => {
+                    const isClaimedFriend = Array.isArray(state.currentUser.claimedReferralUsernames) && state.currentUser.claimedReferralUsernames.includes(f.username);
+                    return `<span class="badge-tag" style="color:${isClaimedFriend ? 'var(--mint)' : 'var(--gold)'};border-color:${isClaimedFriend ? 'rgba(67,217,173,0.45)' : 'rgba(255,209,102,0.55)'}">@${escapeHtml(f.username)} ${isClaimedFriend ? '✓' : `(+${REFERRAL_REWARD_INVITER} 🪙 ready)`}</span>`;
+                  }).join('')}
+                </div>
+              </div>
+            ` : ''}
+
+            ${state.currentUser.referredBy ? `
+              <div style="margin-top:10px;font-size:12px;color:var(--mint);font-weight:800">
+                ✅ ${isAr ? `تمت دعوتك بواسطة @${escapeHtml(state.currentUser.referredBy)} (+${REFERRAL_REWARD_INVITEE} 🪙)` : `Referred by @${escapeHtml(state.currentUser.referredBy)} (+${REFERRAL_REWARD_INVITEE} 🪙 welcome bonus claimed)`}
+              </div>
+            ` : `
+              <div style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.1)">
+                <div style="font-size:11.5px;font-weight:800;color:var(--text-secondary);margin-bottom:6px">
+                  ${isAr ? `🎁 هل لديك كود دعوة من صديق؟ أدخله هنا للحصول على +${REFERRAL_REWARD_INVITEE} 🪙 (مرة واحدة لكل حساب):` : `🎁 Have a friend's referral code? Enter it once to claim +${REFERRAL_REWARD_INVITEE} 🪙 MeowCoins:`}
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap">
+                  <input id="existing-referral-code-input" class="composer-input" style="flex:1;min-width:180px" placeholder="MEOW-FRIENDNAME" onkeydown="if(event.key==='Enter'){claimExistingUserReferralCode()}" />
+                  <button class="btn-gold" onclick="claimExistingUserReferralCode()">🤝 ${isAr ? `تفعيل (+${REFERRAL_REWARD_INVITEE} 🪙)` : `Apply (+${REFERRAL_REWARD_INVITEE} 🪙)`}</button>
+                </div>
+              </div>
+            `}
+          </div>
+
           <!-- CATMSG PREMIUM SUBSCRIPTION DEAL CARD (ALL FEATURES FREE + 16% SHOP DISCOUNT) -->
           <div class="premium-card">
             <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
@@ -7520,6 +8637,29 @@
           <div style="font-weight:900;font-size:13px;color:var(--text-secondary);letter-spacing:0.8px;margin:28px 0 12px">
             ${L.royalBadgesSection}
           </div>
+
+          ${(() => {
+            const shopTitles = new Set(BADGES.map(x => x.badgeTitle));
+            const specialOwned = (Array.isArray(state.currentUser.unlockedBadges) ? state.currentUser.unlockedBadges : [])
+              .filter(t => t && !shopTitles.has(t) && t !== '👑 Supreme Loaf' && t !== '🐾 Day One Paws' && t !== '🐾 New Kitty' && t !== '💎 Lifetime Premium');
+            return specialOwned.map(title => {
+              const isEq = state.currentUser.equippedBadge === title;
+              return `
+                <div class="quest-card" style="justify-content:space-between;border-color:rgba(255,209,102,0.45)">
+                  <div>
+                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                      <span class="badge-tag" style="font-size:13px;padding:4px 10px;color:var(--gold);border-color:rgba(255,209,102,0.55)">${escapeHtml(title)}</span>
+                      <span class="badge-tag" style="color:var(--mint);border-color:rgba(67,217,173,0.45);font-size:10.5px">✨ Event / Milestone Unlock</span>
+                    </div>
+                    <div style="color:var(--text-secondary);font-size:12.5px;margin-top:6px">Exclusive unlocked profile badge — equip it to display next to your name in chat!</div>
+                  </div>
+                  <button class="btn-gold" onclick="buyOrEquipBadge('${escapeHtml(title)}', 0, 0)">
+                    ${isEq ? L.equippedWord : L.equipBadgeBtn}
+                  </button>
+                </div>
+              `;
+            }).join('');
+          })()}
 
           ${BADGES.map(b => {
             const owned = state.currentUser.unlockedBadges.includes(b.badgeTitle);

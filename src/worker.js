@@ -73,6 +73,64 @@ export class CatMsgStorageDO {
               key: saveKey,
               savedAt: nowIso
             });
+          } else if (saveKey === "__referrals_registry__") {
+            const existingRef = (await this.ctx.storage.get("userdata:__referrals_registry__")) || { claimedBy: {}, byReferrer: {} };
+            const incomingRef = (body && typeof body === "object") ? body : {};
+            const mergedClaimedBy = { ...(existingRef.claimedBy && typeof existingRef.claimedBy === "object" ? existingRef.claimedBy : {}) };
+            const incomingClaimed = (incomingRef.claimedBy && typeof incomingRef.claimedBy === "object") ? incomingRef.claimedBy : {};
+            for (const [rawInvitee, entry] of Object.entries(incomingClaimed)) {
+              const invKey = String(rawInvitee || "").toLowerCase().trim();
+              if (!invKey || !entry || typeof entry !== "object") continue;
+              const refKey = String(entry.referrer || "").toLowerCase().trim();
+              if (!refKey || refKey === invKey) continue;
+              // First valid claim wins — never allow changing or duplicating a user's referrer
+              if (!mergedClaimedBy[invKey]) {
+                mergedClaimedBy[invKey] = {
+                  referrer: refKey,
+                  code: String(entry.code || `MEOW-${refKey.toUpperCase()}`),
+                  displayName: String(entry.displayName || invKey),
+                  claimedAt: entry.claimedAt || nowIso
+                };
+              }
+            }
+            // Rebuild byReferrer canonically from mergedClaimedBy + any legacy entries
+            const mergedByReferrer = {};
+            const addRefItem = (refKey, item) => {
+              const r = String(refKey || "").toLowerCase().trim();
+              const u = String((item && item.username) || "").toLowerCase().trim();
+              if (!r || !u || r === u) return;
+              if (!mergedByReferrer[r]) mergedByReferrer[r] = [];
+              if (!mergedByReferrer[r].some(x => x.username === u)) {
+                mergedByReferrer[r].push({
+                  username: u,
+                  displayName: String(item.displayName || u),
+                  joinedAt: item.joinedAt || item.claimedAt || nowIso
+                });
+              }
+            };
+            const prevByRef = (existingRef.byReferrer && typeof existingRef.byReferrer === "object") ? existingRef.byReferrer : {};
+            for (const [rKey, list] of Object.entries(prevByRef)) {
+              if (Array.isArray(list)) list.forEach(item => addRefItem(rKey, item));
+            }
+            for (const [invKey, entry] of Object.entries(mergedClaimedBy)) {
+              addRefItem(entry.referrer, {
+                username: invKey,
+                displayName: entry.displayName || invKey,
+                joinedAt: entry.claimedAt || nowIso
+              });
+            }
+            const finalRefData = {
+              claimedBy: mergedClaimedBy,
+              byReferrer: mergedByReferrer,
+              updatedAt: nowIso
+            };
+            await this.ctx.storage.put("userdata:__referrals_registry__", finalRefData);
+            return jsonResponse({
+              ok: true,
+              key: saveKey,
+              savedAt: nowIso,
+              snapshot: finalRefData
+            });
           } else if (saveKey === "__hmj_levels__") {
             const existing = (await this.ctx.storage.get("userdata:__hmj_levels__")) || {};
             const map = new Map();
