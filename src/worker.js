@@ -53,7 +53,21 @@ export class CatMsgStorageDO {
           const nowIso = new Date().toISOString();
 
           if (saveKey === "__promo_codes_registry__") {
-            await this.ctx.storage.put("userdata:__promo_codes_registry__", body || {});
+            const existingPromos = (await this.ctx.storage.get("userdata:__promo_codes_registry__")) || {};
+            const incomingPromos = (body && typeof body === "object") ? body : {};
+            const mergedPromos = {};
+            for (const [cKey, incomingEntry] of Object.entries(incomingPromos)) {
+              if (!incomingEntry || typeof incomingEntry !== "object" || !incomingEntry.code) continue;
+              const prevEntry = existingPromos[cKey] || {};
+              const prevRedeemed = Array.isArray(prevEntry.redeemedBy) ? prevEntry.redeemedBy : [];
+              const nextRedeemed = Array.isArray(incomingEntry.redeemedBy) ? incomingEntry.redeemedBy : [];
+              mergedPromos[cKey] = {
+                ...prevEntry,
+                ...incomingEntry,
+                redeemedBy: Array.from(new Set([...prevRedeemed, ...nextRedeemed]))
+              };
+            }
+            await this.ctx.storage.put("userdata:__promo_codes_registry__", mergedPromos);
             return jsonResponse({
               ok: true,
               key: saveKey,

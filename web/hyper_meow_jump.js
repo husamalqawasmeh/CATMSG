@@ -6,7 +6,7 @@
  *  - 4 Handcrafted Main Levels
  *  - The Challenge (Secret Vault Gate + intense Challenge stage)
  *  - 3 Multi-Stage Gauntlets with Unlockable Chests & Trails/Skins
- *  - Gaming Cat Storyline: Fix Pixel's MeowBox (Xbox) across 4 hardware repair missions for +100 🐟 Fish, Exclusive Badge & MeowBox Cube Skin
+ *  - Gaming Cat Storyline: Fix Pixel's Gaming Console across 4 hardware repair missions for +100 🐟 Fish, Exclusive Badge & Flying Gamer Cat Skin
  *  - Fish (🐟) Economy: Earn Fish from levels, Gauntlets, The Challenge & Storyline to buy Cat Icons & Trails
  *  - Free Color Picker & Free Glowing Frame customization for your Cat Cube & Ship
  *  - Visual Grid Level Editor + Playtest + Cloud Publishing
@@ -24,7 +24,7 @@
   const THEMES = {
     cyber:    { name: 'Cyber Blue',    bgTop: '#0B1026', bgBot: '#152C5B', grid: 'rgba(92,225,230,0.12)', ground: '#0C1A3A', accent: '#5CE1E6', block: '#1B3B73', spike: '#FF6B9D' },
     neonpink: { name: 'Neon Pink',     bgTop: '#1A0B2E', bgBot: '#431259', grid: 'rgba(255,126,182,0.13)', ground: '#210935', accent: '#FF7EB6', block: '#5B1A7A', spike: '#FFD166' },
-    emerald:  { name: 'MeowBox Green', bgTop: '#071F17', bgBot: '#0E4430', grid: 'rgba(16,185,129,0.14)', ground: '#051A12', accent: '#10B981', block: '#0F5C3F', spike: '#FF6B6B' },
+    emerald:  { name: 'Emerald Neon',  bgTop: '#071F17', bgBot: '#0E4430', grid: 'rgba(16,185,129,0.14)', ground: '#051A12', accent: '#10B981', block: '#0F5C3F', spike: '#FF6B6B' },
     sunset:   { name: 'Sunset Gold',   bgTop: '#24100B', bgBot: '#5A2512', grid: 'rgba(255,209,102,0.13)', ground: '#2A1008', accent: '#FFD166', block: '#7D3518', spike: '#5CE1E6' },
     crimson:  { name: 'Crimson Vault', bgTop: '#1F060D', bgBot: '#530B1E', grid: 'rgba(255,90,95,0.14)', ground: '#24050E', accent: '#FF5A5F', block: '#73132B', spike: '#FFD166' },
     cosmic:   { name: 'Cosmic Galaxy', bgTop: '#09071A', bgBot: '#24144D', grid: 'rgba(199,125,255,0.14)', ground: '#100A28', accent: '#C77DFF', block: '#381E72', spike: '#43D9AD' }
@@ -34,7 +34,7 @@
     { id: 'classic_cat', name: 'Classic Cat',     emoji: '🐱', body: '#FF9F68', border: '#FFD166', trail: '#FFD166', priceFish: 0,   unlockText: 'Free Default' },
     { id: 'neon_tabby',  name: 'Neon Tabby',      emoji: '😺', body: '#FF7EB6', border: '#FFFFFF', trail: '#FF7EB6', priceFish: 20,  unlockText: '20 🐟 Fish' },
     { id: 'cool_cat',    name: 'Cool Shades Cat', emoji: '😎', imageUrl: '/skin_cool_cat.png', body: '#FFD166', border: '#FFFFFF', trail: '#FFD166', priceFish: 35,  unlockText: '35 🐟 Fish' },
-    { id: 'meowbox_cat', name: 'MeowBox VIP',     emoji: '🎮', body: '#10B981', border: '#A7F3D0', trail: '#34D399', priceFish: 40,  unlockText: '40 🐟 Fish' },
+    { id: 'meowbox_cat', name: 'Gamer Cat VIP',   emoji: '🎮', body: '#10B981', border: '#A7F3D0', trail: '#34D399', priceFish: 40,  unlockText: '40 🐟 Fish' },
     { id: 'cyber_cat',   name: 'Cyber Kitty',     emoji: '😸', body: '#5CE1E6', border: '#FFFFFF', trail: '#5CE1E6', priceFish: 45,  unlockText: '4 ⭐ Stars or 45 🐟' },
     { id: 'ninja_kitty', name: 'Ninja Kitty',     emoji: '🥷', body: '#3B3355', border: '#5CE1E6', trail: '#5CE1E6', priceFish: 50,  unlockText: '50 🐟 Fish' },
     { id: 'royal_loaf',  name: 'Royal Loaf',      emoji: '👑', body: '#F59E0B', border: '#FEF08A', trail: '#FFD166', priceFish: 75,  unlockText: '75 🐟 Fish' },
@@ -59,8 +59,8 @@
       name: 'Flying Gamer Cat',
       icon: '🦸🎮',
       priceFish: 0,
-      unlockText: 'Fix Pixel\'s MeowBox Quest',
-      desc: 'MeowBox-green Gamer Cat soaring in a Superman pose wearing gaming headphones and holding a console controller!'
+      unlockText: 'Fix Pixel\'s Gaming Console Quest',
+      desc: 'Emerald Gamer Cat soaring in a Superman pose wearing gaming headphones and holding a console controller!'
     }
   ];
 
@@ -79,7 +79,7 @@
     { id: 'orange',  label: 'Tangerine',    hex: '#FF9F68' },
     { id: 'cyan',    label: 'Cyber Cyan',   hex: '#5CE1E6' },
     { id: 'pink',    label: 'Hot Pink',     hex: '#FF7EB6' },
-    { id: 'green',   label: 'MeowBox',      hex: '#10B981' },
+    { id: 'green',   label: 'Emerald',      hex: '#10B981' },
     { id: 'gold',    label: 'Gold',         hex: '#FFD166' },
     { id: 'purple',  label: 'Neon Purple',  hex: '#C77DFF' },
     { id: 'red',     label: 'Crimson',      hex: '#FF5A5F' },
@@ -95,18 +95,18 @@
     { id: 'gold',    label: 'Gold',       hex: '#FFD166' },
     { id: 'cyan',    label: 'Cyan',       hex: '#5CE1E6' },
     { id: 'pink',    label: 'Pink',       hex: '#FF7EB6' },
-    { id: 'green',   label: 'MeowBox',    hex: '#10B981' },
+    { id: 'green',   label: 'Emerald',    hex: '#10B981' },
     { id: 'purple',  label: 'Purple',     hex: '#C77DFF' },
     { id: 'white',   label: 'White',      hex: '#FFFFFF' }
   ];
 
   const DIFFICULTIES = [
-    { id: 'easy',   label: 'Easy',   emoji: '😺', color: '#5CE1E6', defaultStars: 2 },
-    { id: 'normal', label: 'Normal', emoji: '😸', color: '#43D9AD', defaultStars: 4 },
-    { id: 'hard',   label: 'Hard',   emoji: '😼', color: '#FFD166', defaultStars: 6 },
-    { id: 'harder', label: 'Harder', emoji: '😾', color: '#FF9F68', defaultStars: 7 },
-    { id: 'insane', label: 'Insane', emoji: '🙀', color: '#FF7EB6', defaultStars: 9 },
-    { id: 'demon',  label: 'Demon',  emoji: '😈', color: '#FF5A5F', defaultStars: 10 }
+    { id: 'easy',    label: 'Easy',    emoji: '😺', color: '#5CE1E6', defaultStars: 2 },
+    { id: 'normal',  label: 'Normal',  emoji: '😸', color: '#43D9AD', defaultStars: 4 },
+    { id: 'hard',    label: 'Hard',    emoji: '😹', color: '#FFD166', defaultStars: 6 },
+    { id: 'harder',  label: 'Harder',  emoji: '😼', color: '#FF9F68', defaultStars: 7 },
+    { id: 'insane',  label: 'Insane',  emoji: '😾', color: '#FF7EB6', defaultStars: 9 },
+    { id: 'extreme', label: 'Extreme', emoji: '🙀', color: '#FF5A5F', defaultStars: 10 }
   ];
 
   // Compact level builder helper: objects use grid coordinates (x = column >= 0, y = row above ground >= 0)
@@ -267,7 +267,7 @@
     id: 'special_the_challenge',
     name: 'THE CHALLENGE',
     creator: 'Vault Keeper Cat',
-    difficulty: 'demon',
+    difficulty: 'extreme',
     stars: 10,
     theme: 'crimson',
     bpm: 168,
@@ -406,7 +406,7 @@
           ])
         },
         {
-          id: 'g_cos_3', name: 'Supernova Meow', creator: 'Gauntlet Master', difficulty: 'demon', stars: 10, theme: 'neonpink', bpm: 164, baseSpeed: 355,
+          id: 'g_cos_3', name: 'Supernova Meow', creator: 'Gauntlet Master', difficulty: 'extreme', stars: 10, theme: 'neonpink', bpm: 164, baseSpeed: 355,
           objects: buildObjects([
             { t: 'portal_fast', x: 8, y: 0 },
             { t: 'spike', x: 14, y: 0 }, { t: 'spike', x: 15, y: 0 },
@@ -423,14 +423,14 @@
     }
   ];
 
-  // --- GAMING CAT STORYLINE: FIX PIXEL'S MEOWBOX (XBOX) ---
+  // --- GAMING CAT STORYLINE: FIX PIXEL'S GAMING CONSOLE ---
   const STORY_CHAPTERS = [
     {
       id: 'story_ch1',
       partName: 'Power Brick',
       partIcon: '🔌',
       title: 'Ch. 1: Short Circuit',
-      dialogue: '"Mrow!! My MeowBox just flashed the Red Ring of Hairballs right before my ranked match! First, grab my spare Power Brick from the Electric Grid!"',
+      dialogue: '"Mrow!! My Gaming Console just flashed a glitch error light right before my ranked match! First, grab my spare Power Brick from the Electric Grid!"',
       afterDialogue: '"Yes!! Power is back! Now the console is overheating—we need the Turbo Cooling Fan next!"',
       level: {
         id: 'story_lv_1', name: 'Repair 1: Power Brick', creator: 'Pixel the Gaming Cat', difficulty: 'easy', stars: 2, theme: 'emerald', bpm: 132, baseSpeed: 300,
@@ -449,7 +449,7 @@
       partName: 'Turbo Cooling Fan',
       partIcon: '❄️',
       title: 'Ch. 2: Overheat Vents',
-      dialogue: '"Phew, the MeowBox turns on, but it\'s hotter than a sunny windowsill! Fly through the air vents to recover my Turbo Cooling Fan!"',
+      dialogue: '"Phew, the Gaming Console turns on, but it\'s hotter than a sunny windowsill! Fly through the air vents to recover my Turbo Cooling Fan!"',
       afterDialogue: '"Brrr-purrfect! Temperatures are ice cool! Now we just need my Golden PurrDrive SSD with all my save files!"',
       level: {
         id: 'story_lv_2', name: 'Repair 2: Cooling Vents', creator: 'Pixel the Gaming Cat', difficulty: 'normal', stars: 3, theme: 'cyber', bpm: 138, baseSpeed: 310,
@@ -471,7 +471,7 @@
       partIcon: '💾',
       title: 'Ch. 3: Glitch Highway',
       dialogue: '"My 999-hour Cat Souls save file is on that Golden PurrDrive SSD! Hit the Speed Portal and leap across Glitch Highway!"',
-      afterDialogue: '"MY SAVE FILES ARE SAFE!! One last step: boot up the MeowBox OS Firmware so the green Xbox-style ring lights up!"',
+      afterDialogue: '"MY SAVE FILES ARE SAFE!! One last step: boot up the Console OS Firmware so the glowing emerald power light turns back on!"',
       level: {
         id: 'story_lv_3', name: 'Repair 3: Glitch Highway', creator: 'Pixel the Gaming Cat', difficulty: 'hard', stars: 5, theme: 'neonpink', bpm: 148, baseSpeed: 330,
         objects: buildObjects([
@@ -488,13 +488,13 @@
     },
     {
       id: 'story_ch4',
-      partName: 'MeowBox OS Chip',
+      partName: 'Console OS Chip',
       partIcon: '🎮',
       title: 'Ch. 4: Final Reboot!',
-      dialogue: '"This is it! Flash the MeowBox OS Chip in one final Cube + Ship dash and claim your legendary Gaming Cat reward!"',
-      afterDialogue: '"WOOHOO!! 🟢 MEOWBOX IS FIXED!! Green light shining bright! Claim your +100 🐟 Fish, 🎮 MeowBox Mechanic Badge, and the exclusive 🦸🎮 Flying Gamer Cat skin!"',
+      dialogue: '"This is it! Flash the Console OS Chip in one final Cube + Ship dash and claim your legendary Gaming Cat reward!"',
+      afterDialogue: '"WOOHOO!! 🟢 CONSOLE IS FIXED!! Green light shining bright! Claim your +100 🐟 Fish, 🎮 Console Mechanic Badge, and the exclusive 🦸🎮 Flying Gamer Cat skin!"',
       level: {
-        id: 'story_lv_4', name: 'Repair 4: MeowBox Reboot', creator: 'Pixel the Gaming Cat', difficulty: 'harder', stars: 7, theme: 'emerald', bpm: 156, baseSpeed: 340,
+        id: 'story_lv_4', name: 'Repair 4: Console Reboot', creator: 'Pixel the Gaming Cat', difficulty: 'harder', stars: 7, theme: 'emerald', bpm: 156, baseSpeed: 340,
         objects: buildObjects([
           { t: 'spike', x: 10, y: 0 }, { t: 'orb', x: 14, y: 2 }, { t: 'spike', x: 14, y: 0 }, { t: 'spike', x: 15, y: 0 },
           { row: 'block', x1: 18, x2: 22, y: 2 },
@@ -574,11 +574,11 @@
     },
     {
       id: 'list_pro_training',
-      name: 'Neon Demon Training',
+      name: 'Meow Extreme Training',
       creator: 'CatMsg Official',
-      difficulty: 'demon',
+      difficulty: 'extreme',
       likes: 8,
-      description: 'High-speed gauntlets and intense Ship transitions for pro jumpers!',
+      description: 'High-speed gauntlets and intense Ship transitions for extreme cat jumpers!',
       levelIds: ['main_purrgeist', 'main_cataclysm_dash', 'comm_laser_dot']
     }
   ];
@@ -816,7 +816,8 @@
   }
 
   function getDiffInfo(diffId) {
-    return DIFFICULTIES.find(d => d.id === diffId) || DIFFICULTIES[1];
+    const normalized = diffId === 'demon' ? 'extreme' : diffId;
+    return DIFFICULTIES.find(d => d.id === normalized) || DIFFICULTIES[1];
   }
 
   function getAllPlayableLevelsMap() {
@@ -891,6 +892,15 @@
           });
         }
       }
+    }
+    // Always keep official hardest list up to date as Meow Extreme Training (Extreme)
+    if (map.has('list_pro_training')) {
+      const cur = map.get('list_pro_training');
+      map.set('list_pro_training', {
+        ...cur,
+        name: 'Meow Extreme Training',
+        difficulty: 'extreme'
+      });
     }
     return Array.from(map.values());
   }
@@ -1075,7 +1085,7 @@
   }
 
   function drawFlyingGamerCat(ctx, style, play, now) {
-    // Superman-flying MeowBox Gamer Cat with gaming headphones & console controller in outstretched hands!
+    // Superman-flying Gamer Cat with gaming headphones & console controller in outstretched hands!
     const furCol = style.customColor || '#10B981';
     const trimCol = style.glowFrameEnabled ? style.glowColor : '#A7F3D0';
     const wave = Math.sin(now * 16) * 2.5;
@@ -1087,7 +1097,7 @@
       ctx.shadowBlur = 18;
     }
 
-    // 1. Billowing Neon MeowBox Cape (Superman style!)
+    // 1. Billowing Neon Gamer Cape (Superman style!)
     ctx.fillStyle = '#059669';
     ctx.strokeStyle = trimCol;
     ctx.lineWidth = 1.8;
@@ -1139,7 +1149,7 @@
       ctx.fill();
     }
 
-    // 4. Horizontal Cat Torso (MeowBox VIP green look!)
+    // 4. Horizontal Cat Torso (Emerald Gamer VIP look!)
     ctx.fillStyle = furCol;
     ctx.strokeStyle = trimCol;
     ctx.lineWidth = style.glowFrameEnabled ? 2.6 : 2;
@@ -1148,17 +1158,15 @@
     ctx.fill();
     ctx.stroke();
 
-    // MeowBox glowing emblem on chest/side
+    // Glowing emerald play-triangle gamer emblem on chest/side
     ctx.fillStyle = '#064E3B';
     ctx.beginPath();
     ctx.arc(-2, 1, 4.2, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = '#34D399';
-    ctx.lineWidth = 1.4;
+    ctx.fillStyle = '#34D399';
     ctx.beginPath();
-    ctx.moveTo(-4, -1); ctx.lineTo(0, 3);
-    ctx.moveTo(0, -1); ctx.lineTo(-4, 3);
-    ctx.stroke();
+    ctx.moveTo(-3.5, -1.2); ctx.lineTo(0.8, 1); ctx.lineTo(-3.5, 3.2); ctx.closePath();
+    ctx.fill();
 
     // 5. Outstretched Front Arms (Superman flying position!)
     ctx.fillStyle = furCol;
@@ -1173,7 +1181,7 @@
     ctx.fill();
     ctx.stroke();
 
-    // 6. Console Controller (MeowBox/Xbox Gamepad) held right in outstretched hands!
+    // 6. Console Controller held right in outstretched hands!
     ctx.save();
     ctx.shadowBlur = 0;
     ctx.translate(22, 2);
@@ -1185,12 +1193,12 @@
     ctx.roundRect(-5, -6, 11, 12, 3.5);
     ctx.fill();
     ctx.stroke();
-    // Glowing green MeowBox power button on controller
+    // Glowing emerald power button on controller
     ctx.fillStyle = '#10B981';
     ctx.beginPath();
     ctx.arc(0.5, -2.5, 2, 0, Math.PI * 2);
     ctx.fill();
-    // Mini ABXY console buttons
+    // Mini console buttons
     ctx.fillStyle = '#22C55E'; ctx.fillRect(2, 1.5, 1.8, 1.8);
     ctx.fillStyle = '#EF4444'; ctx.fillRect(3.8, 0, 1.8, 1.8);
     ctx.fillStyle = '#3B82F6'; ctx.fillRect(-2.5, 1, 2, 2);
@@ -1208,7 +1216,7 @@
     ctx.beginPath();
     ctx.moveTo(9, -11); ctx.lineTo(13, -18); ctx.lineTo(15, -10); ctx.closePath();
     ctx.fill(); ctx.stroke();
-    // Inner ear pink/mint
+    // Inner ear mint
     ctx.fillStyle = '#A7F3D0';
     ctx.beginPath();
     ctx.moveTo(5.2, -12); ctx.lineTo(6.2, -15.5); ctx.lineTo(8.5, -12.5); ctx.closePath();
@@ -1246,7 +1254,7 @@
     ctx.arc(9.5, -7.5, 9.2, Math.PI * 1.15, Math.PI * 1.85);
     ctx.stroke();
 
-    // Glowing MeowBox-Green Earcup
+    // Glowing Emerald Earcup
     ctx.fillStyle = '#181825';
     ctx.strokeStyle = '#34D399';
     ctx.lineWidth = 1.8;
@@ -1295,7 +1303,7 @@
         <!-- Torso -->
         <rect x="-13" y="-6" width="22" height="14" rx="6" fill="${fc}" stroke="${gc}" stroke-width="1.8"/>
         <circle cx="-2" cy="1" r="4.2" fill="#064E3B"/>
-        <path d="M -4 -1 L 0 3 M 0 -1 L -4 3" stroke="#34D399" stroke-width="1.4"/>
+        <polygon points="-3.5,-1.2 0.8,1 -3.5,3.2" fill="#34D399"/>
         <!-- Outstretched Arms -->
         <rect x="7" y="-3" width="14" height="5.5" rx="2.7" fill="${fc}" stroke="${gc}" stroke-width="1.5"/>
         <rect x="6" y="3" width="14" height="5" rx="2.5" fill="${fc}" stroke="${gc}" stroke-width="1.5"/>
@@ -2299,7 +2307,7 @@
     submitVaultCode() {
       const inp = document.getElementById('hmj-vault-code');
       const code = (inp ? inp.value : '').trim().toLowerCase();
-      if (code === 'hypermeow' || code === 'meowdash' || code === 'meowbox' || code === '200') {
+      if (code === 'hypermeow' || code === 'meowdash' || code === 'catconsole' || code === '200') {
         const prog = getProgress();
         prog.challengeUnlocked = true;
         persistHost();
@@ -2352,7 +2360,7 @@
       if (!ch) return;
       const prog = getProgress();
       if (idx > 0 && !prog.storyCompletedChapters.includes(STORY_CHAPTERS[idx - 1].id)) {
-        toast(`🔒 Finish Chapter ${idx} first to help Pixel repair the MeowBox!`);
+        toast(`🔒 Finish Chapter ${idx} first to help Pixel repair their Gaming Console!`);
         return;
       }
       startLevel(ch.level, { type: 'story', storyIdx: idx, chapterId: ch.id });
@@ -2362,11 +2370,11 @@
       const prog = getProgress();
       const allFixed = STORY_CHAPTERS.every(ch => prog.storyCompletedChapters.includes(ch.id));
       if (!allFixed) {
-        toast('🔧 Fix all 4 MeowBox hardware parts first to claim Pixel\'s grand reward!');
+        toast('🔧 Fix all 4 Gaming Console hardware parts first to claim Pixel\'s grand reward!');
         return;
       }
       if (prog.storyRewardClaimed) {
-        toast('✅ You already claimed Pixel\'s MeowBox Repair Reward!');
+        toast('✅ You already claimed Pixel\'s Gaming Console Repair Reward!');
         return;
       }
       prog.storyRewardClaimed = true;
@@ -2378,13 +2386,13 @@
       if (window.state && window.state.currentUser) {
         const cu = window.state.currentUser;
         if (!Array.isArray(cu.unlockedBadges)) cu.unlockedBadges = [];
-        if (!cu.unlockedBadges.includes('🎮 MeowBox Mechanic')) {
-          cu.unlockedBadges.push('🎮 MeowBox Mechanic');
+        if (!cu.unlockedBadges.includes('🎮 Console Mechanic')) {
+          cu.unlockedBadges.push('🎮 Console Mechanic');
         }
       }
       persistHost();
       SFX.victory();
-      toast('🎮🟢 MEOWBOX FIXED! Claimed +100 🐟 Fish, 🎮 MeowBox Mechanic Badge, & 🦸🎮 Flying Gamer Cat Skin!');
+      toast('🎮🟢 CONSOLE FIXED! Claimed +100 🐟 Fish, 🎮 Console Mechanic Badge, & 🦸🎮 Flying Gamer Cat Skin!');
       renderHmj();
     },
 
@@ -2792,7 +2800,7 @@
     const prog = getProgress();
     const tabs = [
       { id: 'main',      label: '▶ Main Levels' },
-      { id: 'story',     label: '🎮 MeowBox Story' },
+      { id: 'story',     label: '🎮 Console Story' },
       { id: 'gauntlets', label: '🛡️ Gauntlets' },
       { id: 'challenge', label: '⚡ The Challenge' },
       { id: 'online',    label: '🌐 Online & Rate' },
@@ -2881,19 +2889,19 @@
                 ${allFixed ? '😸' : '😿'}
               </div>
               <div>
-                <div style="font-weight:900;font-size:18px">🎮 Gaming Cat Storyline: Fix Pixel's MeowBox!</div>
+                <div style="font-weight:900;font-size:18px">🎮 Gaming Cat Storyline: Fix Pixel's Gaming Console!</div>
                 <div style="font-size:12.5px;color:var(--text-secondary);margin-top:3px">
-                  Pixel the Gaming Cat's <strong>MeowBox (Xbox)</strong> broke with the Red Ring of Hairballs! Complete all 4 hardware repair runs to restore it and win the grand reward!
+                  Pixel the Gaming Cat's <strong>Gaming Console</strong> broke right before their big match! Complete all 4 hardware repair runs to restore it and win the grand reward!
                 </div>
               </div>
             </div>
             <div style="text-align:center;background:rgba(0,0,0,0.45);padding:10px 16px;border-radius:14px;border:2px solid ${allFixed ? '#10B981' : '#FF5A5F'}">
-              <div style="font-size:11px;font-weight:900;letter-spacing:1px;color:${allFixed ? '#34D399' : '#FF6B6B'}">MEOWBOX STATUS</div>
+              <div style="font-size:11px;font-weight:900;letter-spacing:1px;color:${allFixed ? '#34D399' : '#FF6B6B'}">CONSOLE STATUS</div>
               <div style="font-size:20px;font-weight:900;margin-top:2px">${allFixed ? '🟢 ONLINE!' : `🔴 ${fixedCount}/4 FIXED`}</div>
             </div>
           </div>
 
-          <!-- MeowBox Visual Hardware Grid -->
+          <!-- Gaming Console Visual Hardware Grid -->
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px">
             ${STORY_CHAPTERS.map(ch => {
               const fixed = prog.storyCompletedChapters.includes(ch.id);
@@ -2915,12 +2923,12 @@
               </div>
               <div>
                 <div style="font-weight:900;font-size:13.5px;color:#34D399">🎁 Grand Storyline Reward</div>
-                <div style="font-size:12px;color:var(--text-secondary)">+100 🐟 Fish + Exclusive <strong>🎮 MeowBox Mechanic</strong> CatMsg Badge + Exclusive <strong>🦸🎮 Flying Gamer Cat</strong> Skin (Flying Cat Mode)!</div>
+                <div style="font-size:12px;color:var(--text-secondary)">+100 🐟 Fish + Exclusive <strong>🎮 Console Mechanic</strong> CatMsg Badge + Exclusive <strong>🦸🎮 Flying Gamer Cat</strong> Skin (Flying Cat Mode)!</div>
               </div>
             </div>
             ${prog.storyRewardClaimed
               ? `<span class="badge-tag" style="color:#34D399;border-color:#10B981">✅ REWARD CLAIMED</span>`
-              : `<button class="btn-gold" onclick="HMJ.claimStoryReward()" ${allFixed ? '' : 'style="opacity:0.6"'}>${allFixed ? '🎁 Claim MeowBox Reward!' : `🔒 Fix ${4 - fixedCount} More Part(s)`}</button>`}
+              : `<button class="btn-gold" onclick="HMJ.claimStoryReward()" ${allFixed ? '' : 'style="opacity:0.6"'}>${allFixed ? '🎁 Claim Console Reward!' : `🔒 Fix ${4 - fixedCount} More Part(s)`}</button>`}
           </div>
         </div>
 
@@ -3010,7 +3018,7 @@
       <div style="padding:20px;overflow-y:auto;flex:1;display:flex;align-items:center;justify-content:center">
         <div class="quest-card" style="max-width:600px;width:100%;flex-direction:column;align-items:stretch;gap:14px;border-color:#FF5A5F;background:linear-gradient(155deg,#1F060D,#3D0A1B);padding:22px">
           <div style="text-align:center">
-            <div style="font-size:48px">⚡😈</div>
+            <div style="font-size:48px">⚡🙀</div>
             <div style="font-weight:900;font-size:24px;color:#FFD166;letter-spacing:1px;margin-top:4px">THE CHALLENGE</div>
             <div style="font-size:13px;color:var(--text-secondary);margin-top:4px">
               Guarded by the <strong>Vault Keeper Cat</strong>! A high-speed secret test of pure jumping & Ship skill.
@@ -3170,7 +3178,7 @@
           <div class="quest-card" style="flex-direction:column;align-items:stretch;gap:10px;border-color:var(--mint);margin-bottom:14px">
             <div style="font-weight:900;font-size:15px;color:var(--mint)">✨ Create & Publish a Level List</div>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
-              <input id="hmj-list-name" class="composer-input" style="flex:2;min-width:180px" placeholder="List Name (e.g. Best Cat Demon Pack)" />
+              <input id="hmj-list-name" class="composer-input" style="flex:2;min-width:180px" placeholder="List Name (e.g. Best Cat Extreme Pack)" />
               <select id="hmj-list-diff" class="composer-input" style="flex:1;min-width:120px">
                 ${DIFFICULTIES.map(d => `<option value="${d.id}">${d.emoji} ${d.label}</option>`).join('')}
               </select>
@@ -3403,7 +3411,7 @@
                     <div style="font-size:11px;color:var(--text-muted);margin-top:4px;line-height:1.35">${esc(fs.desc)}</div>
                   </div>
                   <button class="${equipped ? 'btn-gold' : (owned ? 'btn-primary' : 'btn-outline')}" style="width:100%;justify-content:center;padding:7px;font-size:12px" onclick="HMJ.selectFlyingSkin('${fs.id}')">
-                    ${equipped ? '✨ Equipped' : (owned ? 'Equip Flying Skin' : '🔒 Complete MeowBox Quest')}
+                    ${equipped ? '✨ Equipped' : (owned ? 'Equip Flying Skin' : '🔒 Complete Console Story Quest')}
                   </button>
                 </div>
               `;
