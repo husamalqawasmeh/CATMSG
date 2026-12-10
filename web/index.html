@@ -2533,7 +2533,7 @@
       { id: 'sticker_bongo', name: 'Bongo Paws Pack', nameAr: 'حزمة طبول المخالب', emojis: ['🐾', '🥁', '😺'], caption: 'BONGO BONGO MEOW', bgHex: '#FFD166', priceCoins: 50 },
       { id: 'sticker_laser', name: 'Red Dot Target Pack', nameAr: 'حزمة هدف النقطة الحمراء', emojis: ['🔴', '👀', '😼'], caption: 'TARGET ACQUIRED', bgHex: '#FF6B6B', priceCoins: 75 },
       { id: 'sticker_box', name: 'If I Fits I Sits Pack', nameAr: 'حزمة عشاق الصناديق', emojis: ['📦', '😺', '✨'], caption: 'IF I FITS, I SITS', bgHex: '#43D9AD', priceCoins: 90 },
-      { id: 'sticker_newyear_2027', name: '🎆 New Year Fireworks Pack', nameAr: '🎆 حزمة ألعاب العام الجديد النارية', emojis: ['🎆', '🥳', '🥂'], caption: 'HAPPY NEW YEAR 2027!', bgHex: '#FFD166', priceCoins: 95 },
+      { id: 'sticker_newyear_2027', name: '🎆 New Year Fireworks Pack', nameAr: '🎆 حزمة ألعاب العام الجديد النارية', emojis: ['🎆', '🥳', '🎇'], caption: 'HAPPY NEW YEAR 2027!', bgHex: '#FFD166', priceCoins: 95 },
       { id: 'sticker_royal', name: 'Emperor Meow Pack', nameAr: 'حزمة الإمبراطور مياو', emojis: ['👑', '🦁', 'custom:gold_bars'], caption: 'BOW BEFORE THE WHISKERS', bgHex: '#C77DFF', priceCoins: 120 }
     ];
 
@@ -2913,7 +2913,7 @@
         },
         {
           id: 'ny_chatter',
-          iconEmoji: '🥂',
+          iconEmoji: '🎉',
           title: 'New Year Party Chatter',
           titleAr: 'نجم حفلة العام الجديد',
           description: 'Send 5 festive messages across Cat Houses or DMs.',
@@ -7106,7 +7106,7 @@
       // New Year 2027 Challenges progress hooks
       incrementNewYearChallenge('nySendMessages', 1);
       if (stickerId) incrementNewYearChallenge('nySendSticker', 1);
-      const nyWishRegex = /(happy\s*new\s*year|new\s*year|2027|عام\s*جديد|سنة\s*جديدة|新年|новый\s*год|🎆|🎇|🎉|🥳|🥂)/i;
+      const nyWishRegex = /(happy\s*new\s*year|new\s*year|2027|عام\s*جديد|سنة\s*جديدة|新年|новый\s*год|🎆|🎇|🎉|🥳)/i;
       if (nyWishRegex.test(trimmed) || stickerId === 'sticker_newyear_2027' || (singleEmoji && nyWishRegex.test(singleEmoji))) {
         incrementNewYearChallenge('nyWish', 1);
       }
