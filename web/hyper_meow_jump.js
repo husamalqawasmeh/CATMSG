@@ -3255,7 +3255,7 @@
     ];
 
     return `
-      <div style="padding:14px 18px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:10px">
+      <div id="hmj-editor-scroll-wrap" style="padding:14px 18px;overflow-y:auto;min-height:0;flex:1;display:flex;flex-direction:column;gap:10px">
         <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
           <input id="hmj-ed-name" class="composer-input" style="flex:2;min-width:150px;padding:7px 10px" value="${esc(ed.name)}" placeholder="Level Name..." oninput="HMJ.syncEditorMeta()" />
           <input id="hmj-ed-desc" class="composer-input" style="flex:2;min-width:160px;padding:7px 10px" value="${esc(ed.description)}" placeholder="Description..." oninput="HMJ.syncEditorMeta()" />
@@ -3265,6 +3265,7 @@
           <select id="hmj-ed-diff" class="composer-input" style="width:auto;padding:7px 10px" onchange="HMJ.syncEditorMeta()">
             ${DIFFICULTIES.map(d => `<option value="${d.id}" ${ed.difficulty === d.id ? 'selected' : ''}>${d.emoji} ${d.label}</option>`).join('')}
           </select>
+          <button class="btn-outline" style="padding:7px 10px;font-size:12px" onclick="const w=document.getElementById('hmj-editor-scroll-wrap');if(w)w.scrollTo({top:w.scrollHeight,behavior:'smooth'})">⬇ Scroll Down</button>
         </div>
 
         <div style="display:flex;flex-wrap:wrap;gap:5px">
