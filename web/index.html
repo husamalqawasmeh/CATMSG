@@ -2488,8 +2488,9 @@
       const unlocked = Array.isArray(userOrSender.unlockedBadges) ? userOrSender.unlockedBadges : [];
       const isOwner = !!(userOrSender.isOwner || userOrSender.senderIsOwner || userOrSender.username === 'abood' || userOrSender.id === 'user_captain');
 
-      // 1. Supreme Loaf badge: never replaced if owned or owner
-      if (unlocked.includes('👑 Supreme Loaf') || isOwner || userOrSender.senderBadge === '👑 Supreme Loaf') {
+      // 1. Supreme Loaf badge: only available to premium subscribers and website owner
+      const isPremium = !!(userOrSender.isPremium || (userOrSender.subscriptionTier && userOrSender.subscriptionTier !== 'free') || (userOrSender.subscriptionExpiresAt && userOrSender.subscriptionExpiresAt > Date.now()));
+      if ((isOwner || isPremium) && (unlocked.includes('👑 Supreme Loaf') || isOwner || userOrSender.senderBadge === '👑 Supreme Loaf')) {
         list.push('👑 Supreme Loaf');
       }
 
@@ -3064,7 +3065,7 @@
         roleTitle: 'AI Agent',
         roleColor: '#5CE1E6',
         equippedBadge: '🤖 Meow AI',
-        bio: 'The single official AI agent of CatMsg! Ask me anything or send a meow anytime.'
+        bio: 'The official AI agent of CatMsg! Ask me anything or send a meow anytime.'
       };
     }
 
