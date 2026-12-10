@@ -7217,8 +7217,8 @@
       const msg = list.find(m => m.id === msgId);
       if (!msg) return;
 
-      if (!msg.reactions) msg.reactions = {};
-      if (!msg.reactions[emoji]) msg.reactions[emoji] = [];
+      if (!msg.reactions || typeof msg.reactions !== 'object') msg.reactions = {};
+      if (!Array.isArray(msg.reactions[emoji])) msg.reactions[emoji] = [];
       const idx = msg.reactions[emoji].indexOf(state.currentUser.id);
       if (idx >= 0) {
         msg.reactions[emoji].splice(idx, 1);
