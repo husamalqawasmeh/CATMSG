@@ -132,9 +132,16 @@ export class CatMsgStorageDO {
               snapshot: finalRefData
             });
           } else if (saveKey === "__meows_news__") {
-            const existingNews = (await this.ctx.storage.get("userdata:__meows_news__")) || { posts: [] };
+            const existingNews = (await this.ctx.storage.get("userdata:__meows_news__")) || { posts: [], deletedIds: [] };
             const incomingPosts = Array.isArray(body && body.posts) ? body.posts : [];
-            const deletedIds = new Set(Array.isArray(body && body.deletedIds) ? body.deletedIds : []);
+            const prevDeleted = Array.isArray(existingNews.deletedIds) ? existingNews.deletedIds : [];
+            const incomingDeleted = Array.isArray(body && body.deletedIds) ? body.deletedIds : [];
+            const restoreIds = new Set(Array.isArray(body && body.restoreIds) ? body.restoreIds : []);
+            const deletedIds = new Set([...prevDeleted, ...incomingDeleted]);
+            for (const rid of restoreIds) deletedIds.delete(rid);
+            if (body && body.clearDeletedIds) {
+              deletedIds.clear();
+            }
             const map = new Map();
             if (Array.isArray(existingNews.posts)) {
               for (const p of existingNews.posts) {
@@ -147,6 +154,7 @@ export class CatMsgStorageDO {
             const sortedPosts = Array.from(map.values()).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
             const finalNews = {
               posts: sortedPosts,
+              deletedIds: Array.from(deletedIds),
               updatedAt: nowIso
             };
             await this.ctx.storage.put("userdata:__meows_news__", finalNews);
