@@ -2474,10 +2474,72 @@
       return bTitle === 'Meow Bucks' || bTitle === '💵 Meow Bucks' || bTitle === 'badge_meow_bucks';
     }
 
+    const EARLY_SUPPORTER_BADGE = '🌟 Early Supporter';
+    const PREMIUM_SUBSCRIPTION_SUNSET_ISO = '2026-12-19T11:10:00Z';
+    const PREMIUM_SUBSCRIPTION_SUNSET_MS = Date.parse(PREMIUM_SUBSCRIPTION_SUNSET_ISO);
+
+    function isPremiumSubscriptionRemoved() {
+      return Date.now() >= PREMIUM_SUBSCRIPTION_SUNSET_MS;
+    }
+
+    function getPremiumSunsetCountdownText(lang = state.lang) {
+      const diff = PREMIUM_SUBSCRIPTION_SUNSET_MS - Date.now();
+      if (diff <= 0) {
+        return lang === 'ar' ? 'انتهى عرض الاشتراكات (تمت إزالة الاشتراكات)' : 'Subscriptions Retired';
+      }
+      const days = Math.floor(diff / 86400000);
+      const hours = Math.floor((diff / 3600000) % 24);
+      const mins = Math.floor((diff / 60000) % 60);
+      return lang === 'ar'
+        ? `⏳ متبقي ${days}ي ${hours}س ${mins}د قبل إزالة الاشتراكات!`
+        : `⏳ ${days}d ${hours}h ${mins}m left before subscriptions are removed!`;
+    }
+
+    function renderPremiumSunsetBanner(lang = state.lang) {
+      const isAr = lang === 'ar';
+      if (isPremiumSubscriptionRemoved()) {
+        return `
+          <div style="margin:10px 0 12px;padding:12px 14px;border-radius:14px;background:rgba(157,123,255,0.14);border:1.5px solid rgba(199,125,255,0.5);font-size:12.5px;line-height:1.45">
+            <div style="font-weight:900;color:#FFD166;font-size:14px">💎 ${isAr ? 'تم إيقاف الاشتراكات في CatMsg' : 'CatMsg Subscriptions Have Been Retired'}</div>
+            <div style="color:var(--text-secondary);margin-top:4px">
+              ${isAr
+                ? 'جميع ميزات CatMsg الأساسية مجانية 100% للجميع! جميع الداعمين الأوائل يحتفظون بشارة 🌟 Early Supporter بشكل دائم إلى الأبد.'
+                : 'All CatMsg features remain 100% FREE for everyone! Everyone who supported early keeps their permanent 🌟 Early Supporter badge forever.'}
+            </div>
+          </div>
+        `;
+      }
+      return `
+        <div style="margin:10px 0 12px;padding:12px 14px;border-radius:14px;background:linear-gradient(135deg,rgba(255,107,107,0.18),rgba(255,209,102,0.18),rgba(199,125,255,0.16));border:1.5px solid rgba(255,107,107,0.65);box-shadow:0 6px 20px rgba(255,107,107,0.14)">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+            <span style="font-weight:900;font-size:13.5px;color:#FFD166">
+              ⚠️ ${isAr ? 'الفرصة الأخيرة لمدة أسبوع واحد — سيتم إزالة الاشتراكات قريباً!' : 'FINAL 1-WEEK OFFER — Subscriptions Are Being Removed!'}
+            </span>
+            <span class="badge-tag" style="background:rgba(255,107,107,0.22);border-color:rgba(255,107,107,0.7);color:#FFD166;font-weight:900;font-size:11px">
+              ${escapeHtml(getPremiumSunsetCountdownText(lang))}
+            </span>
+          </div>
+          <div style="font-size:12.5px;color:var(--text-primary);margin-top:6px;line-height:1.48">
+            ${isAr
+              ? 'لديك أسبوع واحد فقط (حتى 19 ديسمبر 2026) لتقديم عرض للحصول على اشتراك CatMsg المميز قبل إزالة الاشتراكات من الموقع! كل من يحصل على اشتراك قبل الإزالة سيحصل على شارة <strong style="color:#FFD166">🌟 Early Supporter</strong> الحصرية الدائمة للأبد!'
+              : 'You have <strong>1 week left (until Dec 19, 2026)</strong> to email an offer for a CatMsg Premium subscription before subscriptions are removed from the website! Anyone who gets a subscription before removal receives the exclusive permanent <strong style="color:#FFD166">🌟 Early Supporter</strong> badge forever!'}
+          </div>
+          <div style="margin-top:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <span style="font-size:11px;color:var(--text-secondary);font-weight:800">${isAr ? 'الشارة الحصرية:' : 'Exclusive Permanent Badge:'}</span>
+            ${renderBadgeTag(EARLY_SUPPORTER_BADGE)}
+            <span style="font-size:11px;color:var(--mint);font-weight:800">${isAr ? '✓ تبقى للأبد ولا تُستبدل أبداً' : '✓ Permanent & never replaced by other badges'}</span>
+          </div>
+        </div>
+      `;
+    }
+
     function renderBadgeTag(bTitle) {
       if (!bTitle) return '';
       if (isMeowBucksBadge(bTitle)) {
         return `<span class="badge-tag meowbucks-badge-tag" style="padding:2px 7px;background:rgba(16,185,129,0.18);border:1.5px solid rgba(16,185,129,0.55);display:inline-flex;align-items:center;border-radius:9px;vertical-align:middle;box-shadow:0 2px 8px rgba(16,185,129,0.25)" title="Meow Bucks">${renderMeowBucksBadgeImg(19)}</span>`;
+      }
+      if (bTitle === EARLY_SUPPORTER_BADGE) {
+        return `<span class="badge-tag" style="background:linear-gradient(135deg,rgba(255,209,102,0.28),rgba(199,125,255,0.28));border:1.5px solid rgba(255,209,102,0.78);color:#FFE082;font-weight:900;box-shadow:0 2px 10px rgba(255,209,102,0.28)">🌟 Early Supporter</span>`;
       }
       return `<span class="badge-tag">${escapeHtml(bTitle)}</span>`;
     }
@@ -2499,9 +2561,14 @@
         list.push('Meow Bucks');
       }
 
-      // 3. Other equipped badge
+      // 3. Early Supporter badge: permanent limited-edition badge, never replaced if owned
+      if (unlocked.includes(EARLY_SUPPORTER_BADGE) || userOrSender.senderBadge === EARLY_SUPPORTER_BADGE) {
+        list.push(EARLY_SUPPORTER_BADGE);
+      }
+
+      // 4. Other equipped badge
       const eq = userOrSender.equippedBadge || userOrSender.senderBadge;
-      if (eq && eq !== '👑 Supreme Loaf' && !isMeowBucksBadge(eq) && !list.includes(eq)) {
+      if (eq && eq !== '👑 Supreme Loaf' && eq !== EARLY_SUPPORTER_BADGE && !isMeowBucksBadge(eq) && !list.includes(eq)) {
         list.push(eq);
       }
 
@@ -2534,7 +2601,7 @@
       { id: 'sticker_bongo', name: 'Bongo Paws Pack', nameAr: 'حزمة طبول المخالب', emojis: ['🐾', '🥁', '😺'], caption: 'BONGO BONGO MEOW', bgHex: '#FFD166', priceCoins: 50 },
       { id: 'sticker_laser', name: 'Red Dot Target Pack', nameAr: 'حزمة هدف النقطة الحمراء', emojis: ['🔴', '👀', '😼'], caption: 'TARGET ACQUIRED', bgHex: '#FF6B6B', priceCoins: 75 },
       { id: 'sticker_box', name: 'If I Fits I Sits Pack', nameAr: 'حزمة عشاق الصناديق', emojis: ['📦', '😺', '✨'], caption: 'IF I FITS, I SITS', bgHex: '#43D9AD', priceCoins: 90 },
-      { id: 'sticker_newyear_2027', name: '🎆 New Year Fireworks Pack', nameAr: '🎆 حزمة ألعاب العام الجديد النارية', emojis: ['🎆', '🥳', '🎇'], caption: 'HAPPY NEW YEAR 2027!', bgHex: '#FFD166', priceCoins: 95 },
+      { id: 'sticker_newyear_2027', name: '🎆 New Year Fireworks Pack', nameAr: '🎆 حزمة ألعاب العام الجديد النارية', emojis: ['🎆', '🥳', '🎊'], caption: 'HAPPY NEW YEAR 2027!', bgHex: '#FFD166', priceCoins: 95 },
       { id: 'sticker_royal', name: 'Emperor Meow Pack', nameAr: 'حزمة الإمبراطور مياو', emojis: ['👑', '🦁', 'custom:gold_bars'], caption: 'BOW BEFORE THE WHISKERS', bgHex: '#C77DFF', priceCoins: 120 }
     ];
 
@@ -3893,6 +3960,9 @@
         if (isOwnerUser && Array.isArray(state.currentUser.unlockedBadges) && !state.currentUser.unlockedBadges.includes('💎 Lifetime Premium')) {
           state.currentUser.unlockedBadges.push('💎 Lifetime Premium');
         }
+        if ((state.currentUser.isPremium || state.currentUser.premiumLifetime || isOwnerUser) && Array.isArray(state.currentUser.unlockedBadges) && !state.currentUser.unlockedBadges.includes(EARLY_SUPPORTER_BADGE)) {
+          state.currentUser.unlockedBadges.push(EARLY_SUPPORTER_BADGE);
+        }
         if (!Array.isArray(state.currentUser.unlockedMarkers) || state.currentUser.unlockedMarkers.length === 0) {
           state.currentUser.unlockedMarkers = ['marker_white'];
         }
@@ -4517,6 +4587,33 @@
     const MEOWS_CUSTOM_STORAGE_KEY = 'catmsg_meows_custom_posts_v1';
 
     const BUILTIN_MEOWS_NEWS = [
+      {
+        id: 'meows_2026_12_early_supporter_sunset',
+        dateLabel: 'Dec 12, 2026',
+        dateLabelAr: '12 ديسمبر 2026',
+        tag: '⏳ FINAL 1-WEEK NOTICE',
+        tagAr: '⏳ إعلان مهم — أسبوع واحد فقط',
+        icon: '🌟',
+        title: 'Final 1 Week for Premium Offers + Exclusive Early Supporter Badge!',
+        titleAr: 'الأسبوع الأخير لعروض الاشتراك المميز + شارة 🌟 Early Supporter الحصرية!',
+        summary: 'CatMsg Premium subscriptions will be permanently removed from the website on Dec 19, 2026. You have 1 week to email an offer and earn the permanent 🌟 Early Supporter badge!',
+        summaryAr: 'ستتم إزالة اشتراكات CatMsg المميزة نهائياً من الموقع في 19 ديسمبر 2026. لديك أسبوع واحد لتقديم عرض والحصول على شارة 🌟 Early Supporter الدائمة للأبد!',
+        bullets: [
+          '⏳ 1-Week Final Window (Dec 12 – Dec 19, 2026): Email an offer for any CatMsg Premium tier before subscriptions retire from the website.',
+          '🌟 Permanent Early Supporter Badge: Everyone who gets a subscription before removal receives the exclusive 🌟 Early Supporter badge — permanent & never replaced when equipping other badges!',
+          '🎊 New Year Fireworks Pack Updated: Replaced the last emoji with 🎊 Confetti and removed all drink/wine emojis across the website.'
+        ],
+        bulletsAr: [
+          '⏳ الفرصة الأخيرة لمدة أسبوع واحد (12 – 19 ديسمبر 2026): قدّم عرضاً للاشتراك المميز قبل إزالة الاشتراكات من الموقع.',
+          '🌟 شارة Early Supporter الدائمة: كل من يحصل على اشتراك قبل الإزالة ينال شارة 🌟 Early Supporter الحصرية للأبد ولا تُستبدل أبداً!',
+          '🎊 تحديث حزمة ألعاب العام الجديد النارية: استبدال الإيموجي الأخير بإيموجي القصاصات 🎊 وإزالة جميع رموز المشروبات من الموقع بالكامل.'
+        ],
+        actions: [
+          { label: '💎 View 1-Week Premium Offer', labelAr: '💎 عرض الأسبوع الأخير للاشتراك', onclick: "state.modal='premium';render()" },
+          { label: '🎆 New Year Challenges', labelAr: '🎆 تحديات العام الجديد', onclick: 'state.modal=null;openNewYearHub()' }
+        ],
+        timestamp: 1797100000000
+      },
       {
         id: 'meows_2026_12_newyear_referral',
         dateLabel: 'Dec 9, 2026',
@@ -6159,12 +6256,16 @@
         state.currentUser.premiumPlan = `${tierName} (${days}d)`;
         state.currentUser.premiumExpiresAt = nextExpIso;
         state.currentUser.premiumUpdatedAt = nowIso;
+        if (!Array.isArray(state.currentUser.unlockedBadges)) state.currentUser.unlockedBadges = [];
+        if (!state.currentUser.unlockedBadges.includes(EARLY_SUPPORTER_BADGE)) {
+          state.currentUser.unlockedBadges.push(EARLY_SUPPORTER_BADGE);
+        }
         autoPersistIfEnabled();
         render();
         showToast(
           state.lang === 'ar'
-            ? `💎 تم منح حسابك (@${targetUsername}) ${days} يوماً من ${tierName}!`
-            : `💎 Granted your account (@${targetUsername}) ${days} day(s) of ${tierName}!`
+            ? `💎🌟 تم منح حسابك (@${targetUsername}) ${days} يوماً من ${tierName} + شارة 🌟 Early Supporter!`
+            : `💎🌟 Granted your account (@${targetUsername}) ${days} day(s) of ${tierName} + 🌟 Early Supporter Badge!`
         );
         return;
       }
@@ -6191,6 +6292,9 @@
       const baseMs = (curActive && curU.premiumTier === tier) ? curExp : nowMs;
       const nextExpIso = new Date(baseMs + days * 86400000).toISOString();
 
+      const existingTargetBadges = Array.isArray(curU.unlockedBadges) ? curU.unlockedBadges : [];
+      const nextTargetBadges = Array.from(new Set([...existingTargetBadges, EARLY_SUPPORTER_BADGE]));
+
       updatedSnap.currentUser = {
         ...curU,
         isPremium: true,
@@ -6198,7 +6302,8 @@
         premiumTier: tier,
         premiumPlan: tierName,
         premiumExpiresAt: nextExpIso,
-        premiumUpdatedAt: nowIso
+        premiumUpdatedAt: nowIso,
+        unlockedBadges: nextTargetBadges
       };
 
       const targetStorageKey = getUserStorageKey(targetUsername);
@@ -6225,9 +6330,67 @@
       render();
       showToast(
         state.lang === 'ar'
-          ? `💎🎁 تم منح @${targetUsername} اشتراك ${tierName} لمدة ${days} يوماً بنجاح!`
-          : `💎🎁 Granted @${targetUsername} ${days} day(s) of ${tierName}!`
+          ? `💎🌟 تم منح @${targetUsername} اشتراك ${tierName} لمدة ${days} يوماً + شارة 🌟 Early Supporter الدائمة!`
+          : `💎🌟 Granted @${targetUsername} ${days} day(s) of ${tierName} + permanent 🌟 Early Supporter Badge!`
       );
+    }
+
+    async function ceoGrantEarlySupporterBadge() {
+      if (!state.currentUser || !state.currentUser.isOwner) return;
+      const uEl = document.getElementById('ceo-sub-target-user');
+      const rawUser = ((uEl ? uEl.value : state.ceoSubTargetUser) || '').trim().toLowerCase().replace(/^@/, '').replace(/\s+/g, '_');
+      if (rawUser) state.ceoSubTargetUser = rawUser;
+      if (!rawUser) {
+        showToast(state.lang === 'ar' ? '😾 اختر أو اكتب اسم مستخدم حالي!' : '😾 Please enter or select an existing username!');
+        return;
+      }
+      const targetUsername = (rawUser === 'captain_purr' || rawUser === 'owner') ? 'abood' : rawUser;
+      const nowIso = new Date().toISOString();
+
+      if (targetUsername === (state.currentUser.username || 'abood').toLowerCase()) {
+        if (!Array.isArray(state.currentUser.unlockedBadges)) state.currentUser.unlockedBadges = [];
+        if (!state.currentUser.unlockedBadges.includes(EARLY_SUPPORTER_BADGE)) {
+          state.currentUser.unlockedBadges.push(EARLY_SUPPORTER_BADGE);
+        }
+        autoPersistIfEnabled();
+        render();
+        showToast(`🌟 Granted permanent ${EARLY_SUPPORTER_BADGE} badge to @${targetUsername}!`);
+        return;
+      }
+
+      const accounts = await syncAccountsFromCloud();
+      const cloudSnap = await fetchCloudUserSnapshot(targetUsername);
+      const acc = accounts[targetUsername];
+      const targetSnap = chooseBestSnapshot(acc && acc.snapshot, cloudSnap);
+      if (!acc && !targetSnap) {
+        showToast(`😾 Existing user @${targetUsername} was not found!`);
+        return;
+      }
+      const updatedSnap = targetSnap ? { ...targetSnap } : { version: 5, currentUser: { username: targetUsername, displayName: (acc && acc.displayName) || targetUsername, meowCoins: 250, meowBucks: 0 } };
+      updatedSnap.savedAt = nowIso;
+      const curU = updatedSnap.currentUser || { username: targetUsername };
+      const prevBadges = Array.isArray(curU.unlockedBadges) ? curU.unlockedBadges : [];
+      updatedSnap.currentUser = {
+        ...curU,
+        unlockedBadges: Array.from(new Set([...prevBadges, EARLY_SUPPORTER_BADGE]))
+      };
+      try { localStorage.setItem(getUserStorageKey(targetUsername), JSON.stringify(updatedSnap)); } catch (e) {}
+      accounts[targetUsername] = {
+        ...(acc || {}),
+        username: targetUsername,
+        displayName: updatedSnap.currentUser.displayName || targetUsername,
+        avatarEmoji: updatedSnap.currentUser.avatarEmoji || '🐱',
+        lastSavedAt: nowIso,
+        snapshot: updatedSnap
+      };
+      saveStoredAccounts(accounts);
+      fetch(`/api/userdata?key=${encodeURIComponent(targetUsername)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updatedSnap)
+      }).catch(() => {});
+      render();
+      showToast(`🌟 Granted permanent ${EARLY_SUPPORTER_BADGE} badge to @${targetUsername}!`);
     }
 
     async function ceoRevokeSubscription() {
@@ -7107,7 +7270,7 @@
       // New Year 2027 Challenges progress hooks
       incrementNewYearChallenge('nySendMessages', 1);
       if (stickerId) incrementNewYearChallenge('nySendSticker', 1);
-      const nyWishRegex = /(happy\s*new\s*year|new\s*year|2027|عام\s*جديد|سنة\s*جديدة|新年|новый\s*год|🎆|🎇|🎉|🥳)/i;
+      const nyWishRegex = /(happy\s*new\s*year|new\s*year|2027|عام\s*جديد|سنة\s*جديدة|新年|новый\s*год|🎆|🎇|🎉|🥳|🎊)/i;
       if (nyWishRegex.test(trimmed) || stickerId === 'sticker_newyear_2027' || (singleEmoji && nyWishRegex.test(singleEmoji))) {
         incrementNewYearChallenge('nyWish', 1);
       }
@@ -7579,10 +7742,15 @@
               <div class="rail-btn">🧩</div>
             </div>
 
-            <div class="rail-btn-wrap" onclick="state.modal='premium';render()" title="${L.premiumNavBtn}">
-              <div class="rail-pill" style="background: #C77DFF"></div>
-              <div class="rail-btn" style="background:linear-gradient(135deg,#C77DFF,#FFD166);color:#14121D">💎</div>
-            </div>
+            ${!isPremiumSubscriptionRemoved() ? `
+              <div class="rail-btn-wrap" onclick="state.modal='premium';render()" title="${L.premiumNavBtn} — Final 1-Week Offer!">
+                <div class="rail-pill" style="background: #C77DFF"></div>
+                <div class="rail-btn" style="background:linear-gradient(135deg,#C77DFF,#FFD166);color:#14121D">
+                  💎
+                  <span class="rail-badge" style="font-size:8px;padding:0 4px;background:#FF6B6B">1W</span>
+                </div>
+              </div>
+            ` : ''}
 
             ${state.currentUser.isOwner ? `
               <div class="rail-btn-wrap ${state.modal === 'ceoPanel' ? 'active' : ''}" onclick="openCeoPanelModal()" title="${L.ceoPanelNavBtn}">
@@ -7765,10 +7933,13 @@
           <span>🧩</span>
           <span style="color:var(--mint);font-weight:800">${L.appsBtnLabel}</span>
         </div>
-        <div class="chan-item" onclick="state.modal='premium';render()" style="border:1px dashed rgba(255,209,102,0.45);margin-bottom:4px">
-          <span>💎</span>
-          <span style="color:var(--gold);font-weight:800">${L.premiumNavBtn}</span>
-        </div>
+        ${!isPremiumSubscriptionRemoved() ? `
+          <div class="chan-item" onclick="state.modal='premium';render()" style="border:1px dashed rgba(255,209,102,0.45);margin-bottom:4px">
+            <span>💎</span>
+            <span style="color:var(--gold);font-weight:800;flex:1">${L.premiumNavBtn}</span>
+            <span class="meows-new-pill" style="background:linear-gradient(135deg,#FF6B6B,#FFD166)">1W LEFT</span>
+          </div>
+        ` : ''}
         ${state.currentUser.isOwner ? `
           <div class="chan-item" onclick="openCeoPanelModal()" style="border:1px dashed rgba(16,185,129,0.55);margin-bottom:6px">
             <span>💼</span>
@@ -7817,10 +7988,13 @@
           <span>🧩</span>
           <span style="color:var(--mint);font-weight:800">${L.appsBtnLabel}</span>
         </div>
-        <div class="chan-item" onclick="state.modal='premium';render()">
-          <span>💎</span>
-          <span style="color:var(--gold);font-weight:800">${L.premiumNavBtn}</span>
-        </div>
+        ${!isPremiumSubscriptionRemoved() ? `
+          <div class="chan-item" onclick="state.modal='premium';render()">
+            <span>💎</span>
+            <span style="color:var(--gold);font-weight:800;flex:1">${L.premiumNavBtn}</span>
+            <span class="meows-new-pill" style="background:linear-gradient(135deg,#FF6B6B,#FFD166)">1W</span>
+          </div>
+        ` : ''}
         ${state.currentUser.isOwner ? `
           <div class="chan-item" onclick="openCeoPanelModal()">
             <span>💼</span>
@@ -8055,9 +8229,11 @@
               ${L.ceoPanelNavBtn}
             </div>
           ` : ''}
-          <div class="lang-pill" onclick="state.modal='premium';render()" title="${L.premiumCardTitle}" style="border-color:rgba(255,209,102,0.55);color:var(--gold)">
-            💎 Premium
-          </div>
+          ${!isPremiumSubscriptionRemoved() ? `
+            <div class="lang-pill" onclick="state.modal='premium';render()" title="${L.premiumCardTitle}" style="border-color:rgba(255,209,102,0.55);color:var(--gold)">
+              💎 Premium (1W)
+            </div>
+          ` : ''}
           <div class="lang-pill" onclick="openDiscordAppsLauncher()" title="${L.appsLauncherHeader}" style="border-color:rgba(67,217,173,0.45);color:var(--mint)">
             ${L.appsBtnLabel}
           </div>
@@ -8221,7 +8397,7 @@
           <div style="flex:1"></div>
           ${state.currentUser.isOwner ? `<div class="lang-pill" onclick="openCeoPanelModal()" style="color:#10B981;border-color:rgba(16,185,129,0.55)">${L.ceoPanelNavBtn}</div>` : ''}
           <div class="lang-pill" onclick="openMeowsNewsModal()" style="color:var(--paw-pink);border-color:rgba(255,126,182,0.55)">📰 Meows${hasUnreadMeowsNews() ? ' ✨' : ''}</div>
-          <div class="lang-pill" onclick="state.modal='premium';render()" style="color:var(--gold)">💎 Premium</div>
+          ${!isPremiumSubscriptionRemoved() ? `<div class="lang-pill" onclick="state.modal='premium';render()" style="color:var(--gold)">💎 Premium (1W)</div>` : ''}
           <div class="lang-pill" onclick="openDiscordAppsLauncher()" style="color:var(--mint)">${L.appsBtnLabel}</div>
           <div class="bucks-pill" onclick="openQuests()" title="${L.meowBucksRule}">${renderMeowBucksImg(18)} ${state.currentUser.meowBucks || 0}</div>
           <div class="coin-pill" onclick="openQuests()">🪙 ${state.currentUser.meowCoins}</div>
@@ -8464,7 +8640,7 @@
           <div style="flex:1"></div>
           ${state.currentUser.isOwner ? `<div class="lang-pill" onclick="openCeoPanelModal()" style="color:#10B981;border-color:rgba(16,185,129,0.55)">${L.ceoPanelNavBtn}</div>` : ''}
           <div class="lang-pill" onclick="openMeowsNewsModal()" style="color:var(--paw-pink);border-color:rgba(255,126,182,0.55)">📰 Meows${hasUnreadMeowsNews() ? ' ✨' : ''}</div>
-          <div class="lang-pill" onclick="state.modal='premium';render()" style="color:var(--gold)">💎 Premium</div>
+          ${!isPremiumSubscriptionRemoved() ? `<div class="lang-pill" onclick="state.modal='premium';render()" style="color:var(--gold)">💎 Premium (1W)</div>` : ''}
           <div class="lang-pill" onclick="openDiscordAppsLauncher()" style="color:var(--mint)">${L.appsBtnLabel}</div>
           <div class="bucks-pill" title="${L.meowBucksRule}">${renderMeowBucksImg(18)} ${state.currentUser.meowBucks || 0} ${L.meowBucks}</div>
           <div class="coin-pill">🪙 ${state.currentUser.meowCoins} ${L.meowCoins}</div>
@@ -8642,30 +8818,33 @@
             `}
           </div>
 
-          <!-- CATMSG PREMIUM SUBSCRIPTION DEAL CARD (ALL FEATURES FREE + 16% SHOP DISCOUNT) -->
-          <div class="premium-card">
-            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
-              <div style="flex:1;min-width:240px">
-                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-                  <span style="font-weight:900;font-size:18px;color:var(--gold)">${L.premiumCardTitle}</span>
-                  <span class="lifetime-premium-tag">${isUserPremiumActive() ? escapeHtml(getPremiumBadgeLabel()) : 'VIP DEAL ONLY'}</span>
+          <!-- CATMSG PREMIUM SUBSCRIPTION DEAL CARD (FINAL 1-WEEK OFFER BEFORE REMOVAL) -->
+          ${!isPremiumSubscriptionRemoved() ? `
+            <div class="premium-card">
+              <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
+                <div style="flex:1;min-width:240px">
+                  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                    <span style="font-weight:900;font-size:18px;color:var(--gold)">${L.premiumCardTitle}</span>
+                    <span class="lifetime-premium-tag">${isUserPremiumActive() ? escapeHtml(getPremiumBadgeLabel()) : '⏳ FINAL 1-WEEK OFFER'}</span>
+                  </div>
+                  ${renderPremiumSunsetBanner(state.lang)}
+                  <div style="color:var(--text-secondary);font-size:13px;margin-top:5px;line-height:1.45">${L.premiumCardDesc}</div>
+                  ${renderBiweeklyCoinsBanner(L)}
+                  ${renderPremiumTiersGrid(L)}
+                  <div style="color:var(--text-primary);font-size:12.5px;font-weight:800;margin-top:10px">
+                    ${L.premiumDealRule}
+                    <span style="color:var(--gold);text-decoration:underline;margin-inline-start:4px">${OWNER_EMAIL}</span>
+                  </div>
                 </div>
-                <div style="color:var(--text-secondary);font-size:13px;margin-top:5px;line-height:1.45">${L.premiumCardDesc}</div>
-                ${renderBiweeklyCoinsBanner(L)}
-                ${renderPremiumTiersGrid(L)}
-                <div style="color:var(--text-primary);font-size:12.5px;font-weight:800;margin-top:10px">
-                  ${L.premiumDealRule}
-                  <span style="color:var(--gold);text-decoration:underline;margin-inline-start:4px">${OWNER_EMAIL}</span>
+                <div style="display:flex;flex-direction:column;gap:8px">
+                  <a href="mailto:${OWNER_EMAIL}?subject=CatMsg%20Premium%20Subscription%20Offer%20(Early%20Supporter%20Badge)" class="btn-gold" style="text-decoration:none;text-align:center">
+                    ${L.emailDealBtn}
+                  </a>
+                  <button class="btn-outline" onclick="copyOwnerEmail()">${L.copyEmailBtn}</button>
                 </div>
-              </div>
-              <div style="display:flex;flex-direction:column;gap:8px">
-                <a href="mailto:${OWNER_EMAIL}?subject=CatMsg%20Premium%20Subscription%20Deal" class="btn-gold" style="text-decoration:none;text-align:center">
-                  ${L.emailDealBtn}
-                </a>
-                <button class="btn-outline" onclick="copyOwnerEmail()">${L.copyEmailBtn}</button>
               </div>
             </div>
-          </div>
+          ` : ''}
 
           <!-- ALL-QUESTS +150 MEOWCOIN BONUS BANNER & FREE CLAIM-ALL BUTTON -->
           <div class="welcome-card" style="border-color:rgba(255,209,102,0.55)">
@@ -8928,15 +9107,16 @@
             const specialOwned = (Array.isArray(state.currentUser.unlockedBadges) ? state.currentUser.unlockedBadges : [])
               .filter(t => t && !shopTitles.has(t) && t !== '👑 Supreme Loaf' && t !== '🐾 Day One Paws' && t !== '🐾 New Kitty' && t !== '💎 Lifetime Premium');
             return specialOwned.map(title => {
-              const isEq = state.currentUser.equippedBadge === title;
+              const isPermanent = title === EARLY_SUPPORTER_BADGE;
+              const isEq = isPermanent ? true : (state.currentUser.equippedBadge === title);
               return `
                 <div class="quest-card" style="justify-content:space-between;border-color:rgba(255,209,102,0.45)">
                   <div>
                     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-                      <span class="badge-tag" style="font-size:13px;padding:4px 10px;color:var(--gold);border-color:rgba(255,209,102,0.55)">${escapeHtml(title)}</span>
-                      <span class="badge-tag" style="color:var(--mint);border-color:rgba(67,217,173,0.45);font-size:10.5px">✨ Event / Milestone Unlock</span>
+                      ${renderBadgeTag(title)}
+                      <span class="badge-tag" style="color:var(--mint);border-color:rgba(67,217,173,0.45);font-size:10.5px">${isPermanent ? '🌟 Permanent Limited-Edition Badge' : '✨ Event / Milestone Unlock'}</span>
                     </div>
-                    <div style="color:var(--text-secondary);font-size:12.5px;margin-top:6px">Exclusive unlocked profile badge — equip it to display next to your name in chat!</div>
+                    <div style="color:var(--text-secondary);font-size:12.5px;margin-top:6px">${isPermanent ? 'Exclusive Early Supporter badge — permanently equipped and never replaced by other badges!' : 'Exclusive unlocked profile badge — equip it to display next to your name in chat!'}</div>
                   </div>
                   <button class="btn-gold" onclick="buyOrEquipBadge('${escapeHtml(title)}', 0, 0)">
                     ${isEq ? L.equippedWord : L.equipBadgeBtn}
@@ -9314,12 +9494,15 @@
 
                 <div style="display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-top:12px">
                   <button class="btn-gold" style="padding:11px;background:linear-gradient(135deg,#C77DFF,#FFD166);color:#14121D" onclick="ceoGrantSubscriptionDays()">
-                    ${L.ceoGrantSubBtn}
+                    ${L.ceoGrantSubBtn} (+🌟)
                   </button>
                   <button class="btn-outline" style="padding:11px;color:var(--coral);border-color:rgba(255,107,107,0.45)" onclick="ceoRevokeSubscription()">
                     ${L.ceoRevokeSubBtn}
                   </button>
                 </div>
+                <button class="btn-outline" style="width:100%;margin-top:8px;justify-content:center;color:#FFE082;border-color:rgba(255,209,102,0.55)" onclick="ceoGrantEarlySupporterBadge()">
+                  🌟 Grant Permanent Early Supporter Badge to User
+                </button>
               </div>
 
               <!-- 3. CREATE & MANAGE SECRET CODES FOR MEOWCOINS & MEOW BUCKS -->
@@ -9703,31 +9886,37 @@
         `;
       }
       if (state.modal === 'premium') {
+        const retired = isPremiumSubscriptionRemoved();
         return `
           <div class="modal-backdrop" onclick="if(event.target===this){state.modal=null;render()}">
             <div class="modal-card" style="max-width:760px;border-color:var(--gold)">
               <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:8px">
                 <span style="font-weight:900;font-size:19px;color:var(--gold)">${L.premiumCardTitle}</span>
-                <span class="lifetime-premium-tag">${isUserPremiumActive() ? escapeHtml(getPremiumBadgeLabel()) : '💎 VIP'}</span>
+                <span class="lifetime-premium-tag">${retired ? 'RETIRED' : (isUserPremiumActive() ? escapeHtml(getPremiumBadgeLabel()) : '⏳ 1 WEEK LEFT')}</span>
               </div>
-              <div style="color:var(--text-secondary);font-size:13.5px;line-height:1.5;margin-bottom:10px">
-                ${L.premiumCardDesc}
-              </div>
-              ${renderBiweeklyCoinsBanner(L)}
-              ${renderPremiumTiersGrid(L)}
-              <div class="premium-card" style="margin-bottom:14px">
-                <div style="font-weight:800;font-size:13px;color:var(--text-primary);line-height:1.45">
-                  ${L.premiumDealRule}
+              ${renderPremiumSunsetBanner(state.lang)}
+              ${!retired ? `
+                <div style="color:var(--text-secondary);font-size:13.5px;line-height:1.5;margin-bottom:10px">
+                  ${L.premiumCardDesc}
                 </div>
-                <div style="margin-top:10px;padding:10px 12px;background:var(--rail-bg);border-radius:10px;border:1px solid rgba(255,209,102,0.45);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
-                  <span style="font-weight:900;font-size:14px;color:var(--gold)">📧 ${OWNER_EMAIL}</span>
-                  <button class="btn-outline" onclick="copyOwnerEmail()">${L.copyEmailBtn}</button>
+                ${renderBiweeklyCoinsBanner(L)}
+                ${renderPremiumTiersGrid(L)}
+                <div class="premium-card" style="margin-bottom:14px">
+                  <div style="font-weight:800;font-size:13px;color:var(--text-primary);line-height:1.45">
+                    ${L.premiumDealRule}
+                  </div>
+                  <div style="margin-top:10px;padding:10px 12px;background:var(--rail-bg);border-radius:10px;border:1px solid rgba(255,209,102,0.45);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+                    <span style="font-weight:900;font-size:14px;color:var(--gold)">📧 ${OWNER_EMAIL}</span>
+                    <button class="btn-outline" onclick="copyOwnerEmail()">${L.copyEmailBtn}</button>
+                  </div>
                 </div>
-              </div>
+              ` : ''}
               <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-                <a href="mailto:${OWNER_EMAIL}?subject=CatMsg%20Premium%20Subscription%20Deal" class="btn-gold" style="text-decoration:none">
-                  ${L.emailDealBtn}
-                </a>
+                ${!retired ? `
+                  <a href="mailto:${OWNER_EMAIL}?subject=CatMsg%20Premium%20Subscription%20Offer%20(Early%20Supporter%20Badge)" class="btn-gold" style="text-decoration:none">
+                    ${L.emailDealBtn}
+                  </a>
+                ` : `<div></div>`}
                 <button class="btn-primary" onclick="state.modal=null;render()">${L.closeBtn}</button>
               </div>
             </div>
