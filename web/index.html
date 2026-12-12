@@ -997,6 +997,7 @@
 
     .whiteboard-wrap {
       flex: 1;
+      min-height: 0;
       display: flex;
       flex-direction: column;
       padding: 16px;
@@ -1046,6 +1047,7 @@
 
     .whiteboard-stage {
       flex: 1;
+      min-height: 280px;
       background: #181523;
       border: 2px solid var(--border);
       border-radius: 18px;
@@ -5726,7 +5728,7 @@
 
         if (latestNewToast) {
           showToast(latestNewToast);
-        } else if (uiNeedsUpdate && state.navMode !== 'hyperMeowJump') {
+        } else if (uiNeedsUpdate && state.navMode !== 'hyperMeowJump' && !(state.navMode === 'whiteboard' && isDrawingWhiteboard)) {
           render();
         }
         return uiNeedsUpdate;
@@ -7898,7 +7900,11 @@
       }
 
       if (state.navMode === 'whiteboard') {
-        setTimeout(initWhiteboardCanvas, 20);
+        initWhiteboardCanvas();
+        requestAnimationFrame(initWhiteboardCanvas);
+      } else if (_whiteboardResizeObserver) {
+        try { _whiteboardResizeObserver.disconnect(); } catch (e) {}
+        _whiteboardResizeObserver = null;
       }
       if (state.navMode === 'hyperMeowJump' && window.HyperMeowJump) {
         const hmjRoot = document.getElementById('hmj-root');
@@ -8085,7 +8091,7 @@
           </div>
 
           <div class="whiteboard-stage ${cursorClass}" id="whiteboard-stage">
-            <canvas id="cat-whiteboard-canvas" style="width:100%;height:100%;display:block;touch-action:none"></canvas>
+            <canvas id="cat-whiteboard-canvas" style="position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none"></canvas>
             <div style="position:absolute;bottom:12px;inset-inline-start:16px;pointer-events:none;font-size:12px;color:var(--text-muted)">
               ${L.whiteboardSub}
             </div>
@@ -8096,60 +8102,120 @@
 
     let isDrawingWhiteboard = false;
     let currentStroke = null;
+    let _whiteboardResizeObserver = null;
+
+    function syncWhiteboardCanvasSize(canvas) {
+      if (!canvas) canvas = document.getElementById('cat-whiteboard-canvas');
+      if (!canvas) return false;
+      const r = canvas.getBoundingClientRect();
+      const cssW = Math.round(r.width);
+      const cssH = Math.round(r.height);
+      if (cssW < 2 || cssH < 2) return false;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const targetW = Math.round(cssW * dpr);
+      const targetH = Math.round(cssH * dpr);
+      if (canvas.width !== targetW || canvas.height !== targetH || canvas._dpr !== dpr) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+        canvas._logicalW = cssW;
+        canvas._logicalH = cssH;
+        canvas._dpr = dpr;
+        return true;
+      }
+      canvas._logicalW = cssW;
+      canvas._logicalH = cssH;
+      canvas._dpr = dpr;
+      return false;
+    }
+
+    function getWhiteboardPointerPos(canvas, e) {
+      const r = canvas.getBoundingClientRect();
+      const dpr = canvas._dpr || 1;
+      const logicalW = canvas._logicalW || (canvas.width / dpr) || r.width || 1;
+      const logicalH = canvas._logicalH || (canvas.height / dpr) || r.height || 1;
+      const scaleX = r.width > 0 ? (logicalW / r.width) : 1;
+      const scaleY = r.height > 0 ? (logicalH / r.height) : 1;
+      return {
+        x: (e.clientX - r.left) * scaleX,
+        y: (e.clientY - r.top) * scaleY
+      };
+    }
 
     function initWhiteboardCanvas() {
       const canvas = document.getElementById('cat-whiteboard-canvas');
       const stage = document.getElementById('whiteboard-stage');
       if (!canvas || !stage) return;
 
-      const rect = stage.getBoundingClientRect();
-      canvas.width = Math.max(600, Math.floor(rect.width));
-      canvas.height = Math.max(360, Math.floor(rect.height));
-
+      syncWhiteboardCanvasSize(canvas);
       redrawWhiteboardCanvas(canvas);
 
+      if (_whiteboardResizeObserver) {
+        try { _whiteboardResizeObserver.disconnect(); } catch (e) {}
+        _whiteboardResizeObserver = null;
+      }
+      if (typeof ResizeObserver !== 'undefined') {
+        _whiteboardResizeObserver = new ResizeObserver(() => {
+          const curCanvas = document.getElementById('cat-whiteboard-canvas');
+          if (!curCanvas) return;
+          if (syncWhiteboardCanvasSize(curCanvas)) {
+            redrawWhiteboardCanvas(curCanvas);
+          }
+        });
+        _whiteboardResizeObserver.observe(stage);
+      }
+
       canvas.onpointerdown = (e) => {
+        if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+        e.preventDefault();
+        if (!canvas._logicalW) syncWhiteboardCanvasSize(canvas);
         isDrawingWhiteboard = true;
-        const r = canvas.getBoundingClientRect();
-        const x = e.clientX - r.left;
-        const y = e.clientY - r.top;
+        try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+        const pos = getWhiteboardPointerPos(canvas, e);
         const markerObj = WHITEBOARD_MARKERS.find(m => m.id === state.activeMarkerId) || WHITEBOARD_MARKERS[0];
         const strokeColor = state.whiteboardTool === 'eraser' ? '#181523' : markerObj.colorHex;
         const strokeSize = state.whiteboardTool === 'eraser' ? 22 : state.whiteboardBrushSize;
-        currentStroke = { color: strokeColor, size: strokeSize, points: [{ x, y }] };
+        currentStroke = { color: strokeColor, size: strokeSize, points: [{ x: pos.x, y: pos.y }] };
         state.whiteboardStrokes.push(currentStroke);
         redrawWhiteboardCanvas(canvas);
       };
 
       canvas.onpointermove = (e) => {
         if (!isDrawingWhiteboard || !currentStroke) return;
-        const r = canvas.getBoundingClientRect();
-        const x = e.clientX - r.left;
-        const y = e.clientY - r.top;
-        currentStroke.points.push({ x, y });
+        e.preventDefault();
+        const pos = getWhiteboardPointerPos(canvas, e);
+        currentStroke.points.push({ x: pos.x, y: pos.y });
         redrawWhiteboardCanvas(canvas);
       };
 
-      const finishStroke = () => {
+      const finishStroke = (e) => {
         if (isDrawingWhiteboard) {
           isDrawingWhiteboard = false;
           currentStroke = null;
+          if (e && e.pointerId !== undefined) {
+            try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+          }
           autoPersistIfEnabled();
         }
       };
       canvas.onpointerup = finishStroke;
-      canvas.onpointerleave = finishStroke;
+      canvas.onpointercancel = finishStroke;
+      canvas.onlostpointercapture = finishStroke;
     }
 
     function redrawWhiteboardCanvas(canvas) {
       if (!canvas) canvas = document.getElementById('cat-whiteboard-canvas');
       if (!canvas) return;
       const ctx = canvas.getContext('2d');
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const dpr = canvas._dpr || 1;
+      const logicalW = canvas._logicalW || (canvas.width / dpr);
+      const logicalH = canvas._logicalH || (canvas.height / dpr);
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, logicalW, logicalH);
 
       ctx.fillStyle = 'rgba(255,255,255,0.06)';
-      for (let gx = 24; gx < canvas.width; gx += 28) {
-        for (let gy = 24; gy < canvas.height; gy += 28) {
+      for (let gx = 24; gx < logicalW; gx += 28) {
+        for (let gy = 24; gy < logicalH; gy += 28) {
           ctx.fillRect(gx, gy, 2, 2);
         }
       }
@@ -8186,8 +8252,15 @@
 
     function stampCatOnWhiteboard() {
       const markerObj = WHITEBOARD_MARKERS.find(m => m.id === state.activeMarkerId) || WHITEBOARD_MARKERS[0];
-      const cx = 180 + Math.floor(Math.random() * 260);
-      const cy = 120 + Math.floor(Math.random() * 140);
+      const canvas = document.getElementById('cat-whiteboard-canvas');
+      const maxW = (canvas && canvas._logicalW) ? canvas._logicalW : 460;
+      const maxH = (canvas && canvas._logicalH) ? canvas._logicalH : 300;
+      const minX = 65;
+      const minY = 65;
+      const rangeX = Math.max(10, maxW - 130);
+      const rangeY = Math.max(10, maxH - 130);
+      const cx = minX + Math.floor(Math.random() * rangeX);
+      const cy = minY + Math.floor(Math.random() * rangeY);
       state.whiteboardStrokes.push({
         color: markerObj.colorHex,
         size: state.whiteboardBrushSize,
