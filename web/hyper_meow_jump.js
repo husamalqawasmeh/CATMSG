@@ -18,6 +18,7 @@
 
   const TILE = 42;
   const GROUND_Y = 354; // Canvas logical height = 430, width = 860
+  const BALL_CEILING_Y = 18; // Top of grid row 7 — ceiling rail for Rolling Cat (Ball) mode
   const CANVAS_W = 860;
   const CANVAS_H = 430;
 
@@ -258,6 +259,37 @@
         { row: 'block', x1: 109, x2: 113, y: 2 }, { t: 'coin', x: 111, y: 4 },
         { t: 'spike', x: 119, y: 0 }, { t: 'spike', x: 120, y: 0 },
         { t: 'finish', x: 128, y: 0 }
+      ])
+    },
+    {
+      id: 'main_gravity_yarn_roll',
+      name: 'Gravity Yarn Roll',
+      creator: 'CatMsg Official',
+      difficulty: 'hard',
+      stars: 5,
+      theme: 'crimson',
+      bpm: 146,
+      baseSpeed: 320,
+      rewardFish: 25,
+      description: 'Master the Rolling Cat (Ball) gamemode! Tap on the floor or ceiling to flip gravity, dodge upside-down spikes, and roll across mid-air beams!',
+      objects: buildObjects([
+        { t: 'spike', x: 10, y: 0 },
+        { t: 'pad', x: 15, y: 0 },
+        { t: 'portal_ball', x: 19, y: 1 },
+        { t: 'spike', x: 26, y: 0 }, { t: 'spike', x: 27, y: 0 },
+        { t: 'spike_down', x: 35, y: 7 }, { t: 'spike_down', x: 36, y: 7 },
+        { row: 'block', x1: 43, x2: 48, y: 3 }, { t: 'spike', x: 45, y: 0 }, { t: 'spike', x: 46, y: 0 }, { t: 'coin', x: 46, y: 5 },
+        { t: 'spike_down', x: 55, y: 7 }, { t: 'spike_down', x: 56, y: 7 },
+        { t: 'spike', x: 63, y: 0 }, { t: 'spike', x: 64, y: 0 },
+        { row: 'block', x1: 69, x2: 73, y: 5 },
+        { t: 'portal_ship', x: 77, y: 2 },
+        { row: 'block', x1: 83, x2: 86, y: 0 }, { row: 'block', x1: 83, x2: 86, y: 5 }, { t: 'coin', x: 85, y: 3 },
+        { t: 'portal_ball', x: 91, y: 2 },
+        { t: 'spike', x: 97, y: 0 }, { t: 'spike', x: 98, y: 0 },
+        { t: 'spike_down', x: 105, y: 7 }, { t: 'spike_down', x: 106, y: 7 },
+        { t: 'orb', x: 112, y: 2 }, { t: 'spike', x: 112, y: 0 }, { t: 'spike', x: 113, y: 0 }, { t: 'coin', x: 115, y: 5 },
+        { t: 'portal_cube', x: 119, y: 1 },
+        { t: 'finish', x: 127, y: 0 }
       ])
     }
   ];
@@ -1358,6 +1390,7 @@
         size: 32,
         rot: 0,
         mode: cp.mode,
+        gravityDir: cp.gravityDir === -1 ? -1 : 1,
         speedMult: cp.speedMult,
         onGround: cp.onGround,
         dead: false
@@ -1369,7 +1402,8 @@
         vy: 0,
         size: 32,
         rot: 0,
-        mode: 'cube', // 'cube' | 'ship'
+        mode: 'cube', // 'cube' | 'ship' | 'ball'
+        gravityDir: 1, // 1 = normal gravity (down), -1 = inverted gravity (up, Rolling Cat)
         speedMult: 1,
         onGround: true,
         dead: false
@@ -1570,6 +1604,7 @@
 
     // Vertical physics
     if (p.mode === 'cube') {
+      p.gravityDir = 1;
       const GRAVITY = 2150;
       const JUMP_V = -695;
       if (p.onGround && (play.holding || play.justPressed)) {
@@ -1589,8 +1624,29 @@
         const snap = Math.round(p.rot / (Math.PI / 2)) * (Math.PI / 2);
         p.rot += (snap - p.rot) * Math.min(1, 20 * dt);
       }
+    } else if (p.mode === 'ball') {
+      // Rolling Cat (Geometry Dash Ball gamemode): tap/hold on any floor or ceiling surface to flip gravity!
+      const gDir = p.gravityDir === -1 ? -1 : 1;
+      const BALL_GRAVITY = 2450;
+      if (p.onGround && (play.justPressed || play.holding)) {
+        p.gravityDir = -gDir;
+        p.vy = p.gravityDir * 260;
+        p.onGround = false;
+        SFX.jump();
+        const burstY = gDir === 1 ? (p.y + p.size) : p.y;
+        spawnParticles(p.x + p.size / 2, burstY, '#FF5A5F', 7, 145);
+      }
+      const activeDir = p.gravityDir === -1 ? -1 : 1;
+      p.vy += BALL_GRAVITY * activeDir * dt;
+      if (p.vy > 980) p.vy = 980;
+      if (p.vy < -980) p.vy = -980;
+      p.y += p.vy * dt;
+
+      // Continuous GD Ball rolling spin (clockwise on floor, counter-clockwise on ceiling)
+      p.rot += activeDir * 11.5 * p.speedMult * dt;
     } else {
       // Ship mode: hold to thrust upward, release to descend
+      p.gravityDir = 1;
       const THRUST = -1350;
       const FALL = 1150;
       p.vy += (play.holding ? THRUST : FALL) * dt;
@@ -1603,11 +1659,20 @@
 
     p.onGround = false;
 
-    // Ground collision
+    // Ground & Ceiling collision
     if (p.y + p.size >= GROUND_Y) {
       p.y = GROUND_Y - p.size;
-      p.vy = 0;
-      p.onGround = true;
+      if (p.vy > 0) p.vy = 0;
+      if (p.mode !== 'ball' || p.gravityDir === 1) {
+        p.onGround = true;
+      }
+    }
+    if (p.mode === 'ball' && p.y <= BALL_CEILING_Y) {
+      p.y = BALL_CEILING_Y;
+      if (p.vy < 0) p.vy = 0;
+      if (p.gravityDir === -1) {
+        p.onGround = true;
+      }
     }
 
     // Trail
@@ -1630,9 +1695,14 @@
 
       if (o.type === 'block') {
         if (pRight > ox + 2 && pLeft < ox + TILE - 2 && pBottom > oy + 2 && pTop < oy + TILE - 2) {
-          // Land on top smoothly if coming from above
-          if (p.vy >= 0 && prevBottom <= oy + 14) {
+          // Land on top smoothly if falling down onto block
+          if (p.vy >= 0 && prevBottom <= oy + 14 && (p.mode !== 'ball' || p.gravityDir === 1)) {
             p.y = oy - p.size;
+            p.vy = 0;
+            p.onGround = true;
+          } else if (p.mode === 'ball' && p.gravityDir === -1 && p.vy <= 0 && prevY >= oy + TILE - 14) {
+            // Land/roll cleanly on underside of block when inverted in Rolling Cat mode!
+            p.y = oy + TILE;
             p.vy = 0;
             p.onGround = true;
           } else if (p.mode === 'ship' && p.vy < 0 && prevY >= oy + TILE - 12) {
@@ -1655,7 +1725,8 @@
         }
       } else if (o.type === 'pad' || o.type === 'pad_high') {
         if (pRight > ox + 4 && pLeft < ox + TILE - 4 && pBottom > oy + TILE - 16 && pTop < oy + TILE) {
-          p.vy = o.type === 'pad_high' ? -920 : -790;
+          const padDir = p.mode === 'ball' ? -(p.gravityDir || 1) : -1;
+          p.vy = padDir * (o.type === 'pad_high' ? 920 : 790);
           p.onGround = false;
           SFX.pad();
           spawnParticles(ox + TILE / 2, oy + TILE - 6, o.type === 'pad_high' ? '#FF7EB6' : '#FFD166', 10, 170);
@@ -1667,7 +1738,12 @@
         const dist = Math.hypot((p.x + p.size / 2) - cx, (p.y + p.size / 2) - cy);
         if (dist < 34 && (play.justPressed || (play.holding && !p.onGround)) && !play.usedOrbs.has(orbKey)) {
           play.usedOrbs.add(orbKey);
-          p.vy = -715;
+          if (p.mode === 'ball') {
+            p.gravityDir = -(p.gravityDir || 1);
+            p.vy = p.gravityDir * 520;
+          } else {
+            p.vy = -715;
+          }
           p.onGround = false;
           SFX.orb();
           spawnParticles(cx, cy, '#5CE1E6', 12, 180);
@@ -1676,15 +1752,27 @@
         if (pRight > ox && pLeft < ox + TILE && pBottom > oy - TILE && pTop < oy + TILE) {
           if (p.mode !== 'ship') {
             p.mode = 'ship';
+            p.gravityDir = 1;
             p.vy = Math.min(p.vy, 0) * 0.4;
             SFX.portal();
             spawnParticles(ox + TILE / 2, p.y + 16, '#FF7EB6', 14, 200);
+          }
+        }
+      } else if (o.type === 'portal_ball') {
+        if (pRight > ox && pLeft < ox + TILE && pBottom > oy - TILE && pTop < oy + TILE) {
+          if (p.mode !== 'ball') {
+            p.mode = 'ball';
+            p.gravityDir = 1;
+            p.vy = Math.min(p.vy, 220);
+            SFX.portal();
+            spawnParticles(ox + TILE / 2, p.y + 16, '#FF5A5F', 16, 220);
           }
         }
       } else if (o.type === 'portal_cube') {
         if (pRight > ox && pLeft < ox + TILE && pBottom > oy - TILE && pTop < oy + TILE) {
           if (p.mode !== 'cube') {
             p.mode = 'cube';
+            p.gravityDir = 1;
             SFX.portal();
             spawnParticles(ox + TILE / 2, p.y + 16, '#43D9AD', 14, 200);
           }
@@ -1791,6 +1879,18 @@
     ctx.lineWidth = 1;
     for (let gx = gSqOff - TILE; gx < CANVAS_W + TILE; gx += TILE) {
       ctx.strokeRect(gx + 5, GROUND_Y + 10, TILE - 10, TILE - 10);
+    }
+
+    // Rolling Cat (Ball) Ceiling Rail when in Rolling Cat mode!
+    if (p.mode === 'ball') {
+      ctx.fillStyle = theme.ground;
+      ctx.fillRect(0, 0, CANVAS_W, BALL_CEILING_Y);
+      ctx.strokeStyle = '#FF5A5F';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(0, BALL_CEILING_Y);
+      ctx.lineTo(CANVAS_W, BALL_CEILING_Y);
+      ctx.stroke();
     }
 
     // Practice Checkpoints
@@ -1946,6 +2046,70 @@
           ctx.closePath();
           ctx.fill();
         }
+      } else if (p.mode === 'ball') {
+        // Rolling Cat (Geometry Dash-style spinning geared cat ball!)
+        const r = p.size / 2;
+        const borderCol = style.glowFrameEnabled ? style.glowColor : style.borderColor;
+        const teeth = 8;
+
+        // Rotating notched outer wheel (GD Ball silhouette)
+        ctx.fillStyle = borderCol;
+        ctx.beginPath();
+        for (let t = 0; t < teeth * 2; t++) {
+          const ang = (t * Math.PI) / teeth;
+          const rad = (t % 2 === 0) ? (r + 3.2) : (r - 1.2);
+          const tx = Math.cos(ang) * rad;
+          const ty = Math.sin(ang) * rad;
+          if (t === 0) ctx.moveTo(tx, ty);
+          else ctx.lineTo(tx, ty);
+        }
+        ctx.closePath();
+        ctx.fill();
+
+        // Main circular cat ball body
+        ctx.fillStyle = style.bodyColor;
+        ctx.strokeStyle = borderCol;
+        ctx.lineWidth = style.glowFrameEnabled ? 3 : 2.2;
+        ctx.beginPath();
+        ctx.arc(0, 0, r - 1.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        if (style.glowFrameEnabled) {
+          ctx.strokeStyle = style.glowColor;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(0, 0, r + 5, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Cute cat ears on the rolling ball ring
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = style.bodyColor;
+        ctx.strokeStyle = borderCol;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(-9, -9); ctx.lineTo(-11, -16); ctx.lineTo(-3, -12); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(9, -9); ctx.lineTo(11, -16); ctx.lineTo(3, -12); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+
+        // Inner circular frame + equipped cat skin
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(0, 0, r - 4, 0, Math.PI * 2);
+        ctx.clip();
+        const ballImg = getSkinImage(style.skin);
+        if (ballImg) {
+          ctx.drawImage(ballImg, -r + 3, -r + 3, (r - 3) * 2, (r - 3) * 2);
+        } else {
+          ctx.font = '18px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(style.emoji, 0, 1);
+        }
+        ctx.restore();
       } else {
         // Geometric Neon Cat Cube!
         const half = p.size / 2;
@@ -2044,8 +2208,9 @@
       ctx.beginPath();
       ctx.arc(cx, cy, 8, 0, Math.PI * 2);
       ctx.fill();
-    } else if (o.type === 'portal_ship' || o.type === 'portal_cube') {
-      const col = o.type === 'portal_ship' ? '#FF7EB6' : '#43D9AD';
+    } else if (o.type === 'portal_ship' || o.type === 'portal_cube' || o.type === 'portal_ball') {
+      const col = o.type === 'portal_ship' ? '#FF7EB6' : (o.type === 'portal_ball' ? '#FF5A5F' : '#43D9AD');
+      const icon = o.type === 'portal_ship' ? '🚀' : (o.type === 'portal_ball' ? '🔴' : '🟩');
       ctx.save();
       ctx.strokeStyle = col;
       ctx.lineWidth = 4;
@@ -2058,7 +2223,7 @@
       ctx.globalAlpha = 1;
       ctx.font = '15px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(o.type === 'portal_ship' ? '🚀' : '🟩', sx + TILE / 2, sy + TILE / 2 - 7);
+      ctx.fillText(icon, sx + TILE / 2, sy + TILE / 2 - 7);
       ctx.restore();
     } else if (o.type === 'portal_fast' || o.type === 'portal_slow') {
       const col = o.type === 'portal_fast' ? '#FFD166' : '#5CE1E6';
@@ -2102,7 +2267,10 @@
     if (barEl) barEl.style.width = pct + '%';
     if (attEl) attEl.textContent = 'Attempt ' + hmj.play.attempts;
     if (modeEl && hmj.play.player) {
-      modeEl.textContent = hmj.play.player.mode === 'ship' ? '🚀 SHIP' : '🟩 CUBE';
+      const pm = hmj.play.player.mode;
+      modeEl.textContent = pm === 'ship'
+        ? '🚀 SHIP'
+        : (pm === 'ball' ? (hmj.play.player.gravityDir === -1 ? '🔴 ROLLING CAT ▲' : '🔴 ROLLING CAT ▼') : '🟩 CUBE');
     }
   }
 
@@ -2158,6 +2326,7 @@
       x: p.x,
       y: p.y,
       mode: p.mode,
+      gravityDir: p.gravityDir === -1 ? -1 : 1,
       speedMult: p.speedMult,
       onGround: p.onGround
     });
@@ -3535,6 +3704,7 @@
       { id: 'pad_high',    label: '💗 High Pad' },
       { id: 'orb',         label: '🔵 Jump Orb' },
       { id: 'portal_ship', label: '🚀 Ship Portal' },
+      { id: 'portal_ball', label: '🔴 Rolling Cat' },
       { id: 'portal_cube', label: '🟩 Cube Portal' },
       { id: 'portal_fast', label: '⚡ Fast' },
       { id: 'portal_slow', label: '🐢 Normal Spd' },
@@ -3818,7 +3988,7 @@
         </div>
 
         <div style="font-size:12px;color:var(--text-secondary);text-align:center">
-          Controls: <strong>Space / Up / W / Click / Hold Screen</strong> to Jump (Cube) or Fly Up (Ship) • <strong>R</strong> Retry • <strong>Esc</strong> Pause
+          Controls: <strong>Space / Up / W / Click / Hold Screen</strong> to Jump (Cube), Fly Up (Ship), or Flip Gravity on Floor/Ceiling (🔴 Rolling Cat) • <strong>R</strong> Retry • <strong>Esc</strong> Pause
         </div>
       </div>
     `;
