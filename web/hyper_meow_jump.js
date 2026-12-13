@@ -3255,44 +3255,58 @@
     ];
 
     return `
-      <div id="hmj-editor-scroll-wrap" style="padding:14px 18px;overflow-y:auto;min-height:0;flex:1;display:flex;flex-direction:column;gap:10px">
-        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-          <input id="hmj-ed-name" class="composer-input" style="flex:2;min-width:150px;padding:7px 10px" value="${esc(ed.name)}" placeholder="Level Name..." oninput="HMJ.syncEditorMeta()" />
-          <input id="hmj-ed-desc" class="composer-input" style="flex:2;min-width:160px;padding:7px 10px" value="${esc(ed.description)}" placeholder="Description..." oninput="HMJ.syncEditorMeta()" />
-          <select id="hmj-ed-theme" class="composer-input" style="width:auto;padding:7px 10px" onchange="HMJ.syncEditorMeta()">
-            ${Object.entries(THEMES).map(([k, v]) => `<option value="${k}" ${ed.theme === k ? 'selected' : ''}>🎨 ${v.name}</option>`).join('')}
-          </select>
-          <select id="hmj-ed-diff" class="composer-input" style="width:auto;padding:7px 10px" onchange="HMJ.syncEditorMeta()">
-            ${DIFFICULTIES.map(d => `<option value="${d.id}" ${ed.difficulty === d.id ? 'selected' : ''}>${d.emoji} ${d.label}</option>`).join('')}
-          </select>
-          <button class="btn-outline" style="padding:7px 10px;font-size:12px" onclick="const w=document.getElementById('hmj-editor-scroll-wrap');if(w)w.scrollTo({top:w.scrollHeight,behavior:'smooth'})">⬇ Scroll Down</button>
-        </div>
-
-        <div style="display:flex;flex-wrap:wrap;gap:5px">
-          ${tools.map(t => `
-            <button class="${ed.tool === t.id ? 'btn-gold' : 'btn-outline'}" style="padding:5px 9px;font-size:11.5px" onclick="HMJ.setEditorTool('${t.id}')">${t.label}</button>
-          `).join('')}
-        </div>
-
-        <div style="position:relative;border:2px solid var(--border);border-radius:14px;overflow:hidden;background:#09071A;max-width:920px">
-          <canvas id="hmj-editor-canvas" width="${CANVAS_W}" height="${CANVAS_H}" style="width:100%;height:auto;display:block;cursor:crosshair"></canvas>
-        </div>
-
-        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;max-width:920px">
-          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-            <button class="btn-outline" style="padding:6px 10px;font-size:12px" onclick="HMJ.scrollEditor(-10)">◀◀ -10</button>
-            <button class="btn-outline" style="padding:6px 10px;font-size:12px" onclick="HMJ.scrollEditor(-4)">◀ -4</button>
-            <span id="hmj-ed-scroll-lbl" style="font-size:12px;font-weight:800;color:var(--text-secondary)">Cols ${ed.scrollX}–${ed.scrollX + 20}</span>
-            <button class="btn-outline" style="padding:6px 10px;font-size:12px" onclick="HMJ.scrollEditor(4)">+4 ▶</button>
-            <button class="btn-outline" style="padding:6px 10px;font-size:12px" onclick="HMJ.scrollEditor(10)">+10 ▶▶</button>
-            <span id="hmj-ed-count" class="badge-tag">${ed.objects.length} objects</span>
+      <div style="flex:1;min-height:0;display:flex;overflow:hidden">
+        <div id="hmj-editor-scroll-wrap" style="padding:14px 18px;overflow-y:auto;min-height:0;flex:1;display:flex;flex-direction:column;gap:10px">
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+            <input id="hmj-ed-name" class="composer-input" style="flex:2;min-width:150px;padding:7px 10px" value="${esc(ed.name)}" placeholder="Level Name..." oninput="HMJ.syncEditorMeta()" />
+            <input id="hmj-ed-desc" class="composer-input" style="flex:2;min-width:160px;padding:7px 10px" value="${esc(ed.description)}" placeholder="Description..." oninput="HMJ.syncEditorMeta()" />
+            <select id="hmj-ed-theme" class="composer-input" style="width:auto;padding:7px 10px" onchange="HMJ.syncEditorMeta()">
+              ${Object.entries(THEMES).map(([k, v]) => `<option value="${k}" ${ed.theme === k ? 'selected' : ''}>🎨 ${v.name}</option>`).join('')}
+            </select>
+            <select id="hmj-ed-diff" class="composer-input" style="width:auto;padding:7px 10px" onchange="HMJ.syncEditorMeta()">
+              ${DIFFICULTIES.map(d => `<option value="${d.id}" ${ed.difficulty === d.id ? 'selected' : ''}>${d.emoji} ${d.label}</option>`).join('')}
+            </select>
           </div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap">
-            <button class="btn-outline" style="padding:7px 10px;font-size:12px" onclick="HMJ.undoEditor()">↩ Undo</button>
-            <button class="btn-outline" style="padding:7px 10px;font-size:12px;color:var(--coral)" onclick="HMJ.clearEditor()">🧹 Clear</button>
-            <button class="btn-gold" style="padding:7px 12px;font-size:12px" onclick="HMJ.playtestEditor()">▶ Playtest ${ed.verified ? '✅' : ''}</button>
-            <button class="btn-primary" style="padding:7px 14px;font-size:12px" onclick="HMJ.publishEditorLevel()">${ed.editingLevelId ? '💾 Update Level' : '☁️ Publish & Save'}</button>
+
+          <div style="display:flex;flex-wrap:wrap;gap:5px">
+            ${tools.map(t => `
+              <button class="${ed.tool === t.id ? 'btn-gold' : 'btn-outline'}" style="padding:5px 9px;font-size:11.5px" onclick="HMJ.setEditorTool('${t.id}')">${t.label}</button>
+            `).join('')}
           </div>
+
+          <div style="position:relative;border:2px solid var(--border);border-radius:14px;overflow:hidden;background:#09071A;max-width:920px;flex-shrink:0">
+            <canvas id="hmj-editor-canvas" width="${CANVAS_W}" height="${CANVAS_H}" style="width:100%;height:auto;display:block;cursor:crosshair"></canvas>
+          </div>
+
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;max-width:920px;padding-bottom:8px">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+              <button class="btn-outline" style="padding:6px 10px;font-size:12px" onclick="HMJ.scrollEditor(-10)">◀◀ -10</button>
+              <button class="btn-outline" style="padding:6px 10px;font-size:12px" onclick="HMJ.scrollEditor(-4)">◀ -4</button>
+              <span id="hmj-ed-scroll-lbl" style="font-size:12px;font-weight:800;color:var(--text-secondary)">Cols ${ed.scrollX}–${ed.scrollX + 20}</span>
+              <button class="btn-outline" style="padding:6px 10px;font-size:12px" onclick="HMJ.scrollEditor(4)">+4 ▶</button>
+              <button class="btn-outline" style="padding:6px 10px;font-size:12px" onclick="HMJ.scrollEditor(10)">+10 ▶▶</button>
+              <span id="hmj-ed-count" class="badge-tag">${ed.objects.length} objects</span>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <button class="btn-outline" style="padding:7px 10px;font-size:12px" onclick="HMJ.undoEditor()">↩ Undo</button>
+              <button class="btn-outline" style="padding:7px 10px;font-size:12px;color:var(--coral)" onclick="HMJ.clearEditor()">🧹 Clear</button>
+              <button class="btn-gold" style="padding:7px 12px;font-size:12px" onclick="HMJ.playtestEditor()">▶ Playtest ${ed.verified ? '✅' : ''}</button>
+              <button class="btn-primary" style="padding:7px 14px;font-size:12px" onclick="HMJ.publishEditorLevel()">${ed.editingLevelId ? '💾 Update Level' : '☁️ Publish & Save'}</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Classic Vertical Scrollbar Rail (▲ + Draggable Thumb + ▼) -->
+        <div class="hmj-vscroll-rail" id="hmj-editor-vscroll" aria-label="Editor Scrollbar">
+          <button type="button" class="hmj-vscroll-arrow" id="hmj-vscroll-up" title="Scroll Up">
+            <svg width="10" height="10" viewBox="0 0 10 10"><polygon points="5,2 9,8 1,8" fill="currentColor"/></svg>
+          </button>
+          <div class="hmj-vscroll-track" id="hmj-vscroll-track">
+            <div class="hmj-vscroll-thumb" id="hmj-vscroll-thumb"></div>
+          </div>
+          <button type="button" class="hmj-vscroll-arrow" id="hmj-vscroll-down" title="Scroll Down">
+            <svg width="10" height="10" viewBox="0 0 10 10"><polygon points="1,2 9,2 5,8" fill="currentColor"/></svg>
+          </button>
         </div>
       </div>
     `;
@@ -3550,7 +3564,138 @@
         edCanvas.addEventListener('click', handleEditorCanvasClick);
         drawEditorCanvas();
       }
+      initEditorCustomScrollbar();
+    } else if (_hmjEditorScrollRO) {
+      try { _hmjEditorScrollRO.disconnect(); } catch (_) {}
+      _hmjEditorScrollRO = null;
     }
+  }
+
+  let _hmjEditorScrollRO = null;
+
+  function initEditorCustomScrollbar() {
+    const wrap = document.getElementById('hmj-editor-scroll-wrap');
+    const track = document.getElementById('hmj-vscroll-track');
+    const thumb = document.getElementById('hmj-vscroll-thumb');
+    const upBtn = document.getElementById('hmj-vscroll-up');
+    const downBtn = document.getElementById('hmj-vscroll-down');
+    if (!wrap || !track || !thumb || !upBtn || !downBtn) return;
+
+    if (typeof hmj.editor.scrollTopY === 'number' && hmj.editor.scrollTopY > 0) {
+      wrap.scrollTop = hmj.editor.scrollTopY;
+    }
+
+    const updateThumb = () => {
+      const trackH = track.clientHeight || 1;
+      const scrollH = Math.max(wrap.scrollHeight, wrap.clientHeight, 1);
+      const clientH = wrap.clientHeight || 1;
+      const maxScroll = Math.max(0, scrollH - clientH);
+      if (maxScroll <= 1) {
+        thumb.style.height = Math.max(28, trackH - 4) + 'px';
+        thumb.style.top = '2px';
+        thumb.style.opacity = '0.45';
+        return;
+      }
+      thumb.style.opacity = '1';
+      const usableH = Math.max(28, trackH - 4);
+      const thumbH = Math.min(usableH, Math.max(28, Math.round((clientH / scrollH) * usableH)));
+      const ratio = Math.min(1, Math.max(0, wrap.scrollTop / maxScroll));
+      const topPx = 2 + Math.round(ratio * (usableH - thumbH));
+      thumb.style.height = thumbH + 'px';
+      thumb.style.top = topPx + 'px';
+    };
+
+    wrap.addEventListener('scroll', () => {
+      hmj.editor.scrollTopY = wrap.scrollTop;
+      updateThumb();
+    });
+
+    // Hold-to-scroll on ▲ and ▼ arrows
+    const bindArrow = (btn, dir) => {
+      let holdTimer = null;
+      let holdInterval = null;
+      const stopHold = () => {
+        if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+        if (holdInterval) { clearInterval(holdInterval); holdInterval = null; }
+      };
+      btn.onpointerdown = (e) => {
+        e.preventDefault();
+        wrap.scrollBy({ top: dir * 90, behavior: 'smooth' });
+        stopHold();
+        holdTimer = setTimeout(() => {
+          holdInterval = setInterval(() => {
+            wrap.scrollTop += dir * 24;
+          }, 30);
+        }, 260);
+      };
+      btn.onpointerup = stopHold;
+      btn.onpointerleave = stopHold;
+      btn.onpointercancel = stopHold;
+    };
+    bindArrow(upBtn, -1);
+    bindArrow(downBtn, 1);
+
+    // Drag thumb smoothly
+    let dragging = false;
+    let dragStartY = 0;
+    let dragStartScroll = 0;
+
+    thumb.onpointerdown = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      dragging = true;
+      dragStartY = e.clientY;
+      dragStartScroll = wrap.scrollTop;
+      thumb.classList.add('dragging');
+      try { thumb.setPointerCapture(e.pointerId); } catch (_) {}
+    };
+
+    thumb.onpointermove = (e) => {
+      if (!dragging) return;
+      e.preventDefault();
+      const maxScroll = Math.max(0, wrap.scrollHeight - wrap.clientHeight);
+      const usableH = Math.max(1, (track.clientHeight - 4) - thumb.offsetHeight);
+      if (maxScroll <= 0 || usableH <= 0) return;
+      const deltaY = e.clientY - dragStartY;
+      wrap.scrollTop = dragStartScroll + (deltaY / usableH) * maxScroll;
+    };
+
+    const endDrag = (e) => {
+      if (!dragging) return;
+      dragging = false;
+      thumb.classList.remove('dragging');
+      if (e && e.pointerId !== undefined) {
+        try { thumb.releasePointerCapture(e.pointerId); } catch (_) {}
+      }
+    };
+    thumb.onpointerup = endDrag;
+    thumb.onpointercancel = endDrag;
+    thumb.onlostpointercapture = endDrag;
+
+    // Click track to jump to position
+    track.onpointerdown = (e) => {
+      if (e.target === thumb) return;
+      e.preventDefault();
+      const rect = track.getBoundingClientRect();
+      const clickY = e.clientY - rect.top;
+      const maxScroll = Math.max(0, wrap.scrollHeight - wrap.clientHeight);
+      if (maxScroll <= 0) return;
+      const ratio = Math.min(1, Math.max(0, (clickY - thumb.offsetHeight / 2) / Math.max(1, rect.height - thumb.offsetHeight)));
+      wrap.scrollTo({ top: ratio * maxScroll, behavior: 'smooth' });
+    };
+
+    if (_hmjEditorScrollRO) {
+      try { _hmjEditorScrollRO.disconnect(); } catch (_) {}
+      _hmjEditorScrollRO = null;
+    }
+    if (typeof ResizeObserver !== 'undefined') {
+      _hmjEditorScrollRO = new ResizeObserver(updateThumb);
+      _hmjEditorScrollRO.observe(wrap);
+      _hmjEditorScrollRO.observe(track);
+    }
+
+    updateThumb();
+    requestAnimationFrame(updateThumb);
   }
 
   window.HyperMeowJump = {
@@ -3566,6 +3711,10 @@
     },
     unmount() {
       stopEngine();
+      if (_hmjEditorScrollRO) {
+        try { _hmjEditorScrollRO.disconnect(); } catch (_) {}
+        _hmjEditorScrollRO = null;
+      }
       hmj.rootEl = null;
     },
     isBusy() {
