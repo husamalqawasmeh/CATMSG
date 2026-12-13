@@ -665,6 +665,15 @@
     selectedListId: null,
     showCreateListForm: false,
     vaultInput: '',
+    // Owner-only Anti-Cheat Admin Panel state
+    admin: {
+      targetUser: 'abood',
+      starAmount: '5',
+      reason: 'Cheating / Exploiting',
+      players: [],
+      loading: false,
+      log: []
+    },
     // Editor state
     editor: {
       editingLevelId: null,
@@ -738,7 +747,8 @@
         likedLevels: [],
         likedLists: [],
         creatorPoints: 0,
-        stars: 0
+        stars: 0,
+        starsUpdatedAt: null
       };
     }
     if (!cu.hmjProgress || typeof cu.hmjProgress !== 'object') {
@@ -1458,6 +1468,7 @@
       if (!alreadyDone) {
         const starGain = lv.stars || (lv.rated ? 3 : 1);
         prog.stars = (prog.stars || 0) + starGain;
+        prog.starsUpdatedAt = new Date().toISOString();
         if (prog.stars >= 4 && !prog.unlockedSkins.includes('cyber_cat')) {
           prog.unlockedSkins.push('cyber_cat');
         }
@@ -2262,9 +2273,11 @@
   const api = {
     setTab(tab) {
       stopEngine();
+      if (tab === 'admin' && !isOwnerUser()) return;
       hmj.tab = tab;
       hmj.ratingTargetId = null;
       if (tab === 'online' || tab === 'lists') syncCloudGameData();
+      if (tab === 'admin') loadAdminPlayersList();
       renderHmj();
     },
 
@@ -2782,8 +2795,281 @@
       persistHost();
       SFX.coin();
       renderHmj();
+    },
+
+    // --- OWNER-ONLY ANTI-CHEAT ADMIN PANEL ACTIONS ---
+    adminRefreshPlayers() {
+      if (!isOwnerUser()) return;
+      loadAdminPlayersList();
+    },
+
+    adminSelectPlayer(username) {
+      if (!isOwnerUser()) return;
+      hmj.admin.targetUser = String(username || '').toLowerCase().trim();
+      const inp = document.getElementById('hmj-admin-target');
+      if (inp) inp.value = hmj.admin.targetUser;
+      renderHmj();
+    },
+
+    adminTypeTarget(val) {
+      if (!isOwnerUser()) return;
+      hmj.admin.targetUser = String(val || '').toLowerCase().trim();
+    },
+
+    adminSetAmount(val) {
+      if (!isOwnerUser()) return;
+      hmj.admin.starAmount = String(val);
+      const inp = document.getElementById('hmj-admin-star-amount');
+      if (inp) inp.value = hmj.admin.starAmount;
+    },
+
+    adminDecreaseStars() {
+      if (!isOwnerUser()) return;
+      adminModifyStars('decrease');
+    },
+
+    adminSetStars() {
+      if (!isOwnerUser()) return;
+      adminModifyStars('set');
+    },
+
+    adminResetStars() {
+      if (!isOwnerUser()) return;
+      adminModifyStars('reset');
+    },
+
+    adminQuickDecrease(username, amount) {
+      if (!isOwnerUser()) return;
+      adminModifyStars('decrease', username, amount);
+    },
+
+    adminQuickReset(username) {
+      if (!isOwnerUser()) return;
+      adminModifyStars('reset', username, 0);
     }
   };
+
+  async function loadAdminPlayersList() {
+    if (!isOwnerUser()) return;
+    hmj.admin.loading = true;
+    renderHmj();
+
+    let accounts = {};
+    try {
+      if (typeof window.syncAccountsFromCloud === 'function') {
+        accounts = (await window.syncAccountsFromCloud()) || {};
+      } else {
+        const res = await fetch('/api/userdata?key=__accounts_registry__', { cache: 'no-store' });
+        const data = await res.json();
+        if (data && data.found && data.snapshot && typeof data.snapshot === 'object') {
+          accounts = data.snapshot;
+        }
+      }
+    } catch (e) {}
+
+    try {
+      const localRaw = localStorage.getItem('catmsg_accounts_v2');
+      if (localRaw) {
+        const parsed = JSON.parse(localRaw);
+        if (parsed && typeof parsed === 'object') {
+          accounts = { ...parsed, ...accounts };
+        }
+      }
+    } catch (e) {}
+
+    const myU = currentUsername().toLowerCase().trim();
+    const myProg = getProgress();
+    const map = new Map();
+
+    // Always include Owner (yourself) with live star count
+    map.set(myU, {
+      username: myU,
+      displayName: (window.state && window.state.currentUser && window.state.currentUser.displayName) || myU,
+      avatarEmoji: (window.state && window.state.currentUser && window.state.currentUser.avatarEmoji) || '🐱',
+      stars: typeof myProg.stars === 'number' ? myProg.stars : 0,
+      fish: typeof myProg.fish === 'number' ? myProg.fish : 0,
+      creatorPoints: typeof myProg.creatorPoints === 'number' ? myProg.creatorPoints : 0,
+      isSelf: true
+    });
+
+    for (const [rawKey, accObj] of Object.entries(accounts)) {
+      if (!accObj || typeof accObj !== 'object') continue;
+      const uKey = String(accObj.username || rawKey || '').toLowerCase().trim();
+      if (!uKey || uKey === 'captain_purr' || uKey === 'savedatserver' || uKey === myU) continue;
+      const snapU = (accObj.snapshot && accObj.snapshot.currentUser) || {};
+      const hmjP = (snapU && snapU.hmjProgress && typeof snapU.hmjProgress === 'object') ? snapU.hmjProgress : {};
+      map.set(uKey, {
+        username: uKey,
+        displayName: accObj.displayName || snapU.displayName || uKey,
+        avatarEmoji: accObj.avatarEmoji || snapU.avatarEmoji || '🐱',
+        stars: typeof hmjP.stars === 'number' ? hmjP.stars : 0,
+        fish: typeof hmjP.fish === 'number' ? hmjP.fish : 0,
+        creatorPoints: typeof hmjP.creatorPoints === 'number' ? hmjP.creatorPoints : 0,
+        isSelf: false
+      });
+    }
+
+    hmj.admin.players = Array.from(map.values()).sort((a, b) => (b.stars - a.stars) || a.username.localeCompare(b.username));
+    hmj.admin.loading = false;
+    if (hmj.tab === 'admin') renderHmj();
+  }
+
+  async function adminModifyStars(mode, overrideUsername = null, overrideAmount = null) {
+    if (!isOwnerUser()) return;
+    const uEl = document.getElementById('hmj-admin-target');
+    const aEl = document.getElementById('hmj-admin-star-amount');
+    const rEl = document.getElementById('hmj-admin-reason');
+
+    const rawUser = (overrideUsername !== null ? String(overrideUsername) : (uEl ? uEl.value : hmj.admin.targetUser || ''))
+      .trim().toLowerCase().replace(/^@/, '').replace(/\s+/g, '_');
+    const rawAmount = overrideAmount !== null ? String(overrideAmount) : (aEl ? aEl.value : hmj.admin.starAmount || '0');
+    const reason = ((rEl ? rEl.value : hmj.admin.reason) || 'Cheating / Exploiting').trim();
+
+    if (rawUser) hmj.admin.targetUser = rawUser;
+    if (overrideAmount === null && aEl) hmj.admin.starAmount = aEl.value;
+    if (rEl) hmj.admin.reason = rEl.value;
+
+    if (!rawUser) {
+      toast('😾 Select or enter a player username first!');
+      return;
+    }
+
+    const amount = parseInt(rawAmount, 10);
+    if (mode !== 'reset' && (!Number.isFinite(amount) || amount < 0 || (mode === 'decrease' && amount <= 0))) {
+      toast(mode === 'decrease' ? '😾 Enter a positive number of ⭐ Stars to decrease!' : '😾 Enter a valid non-negative ⭐ Stars count!');
+      return;
+    }
+
+    const targetUsername = (rawUser === 'captain_purr' || rawUser === 'owner') ? 'abood' : rawUser;
+    const myU = currentUsername().toLowerCase().trim();
+    const nowIso = new Date().toISOString();
+
+    if (targetUsername === myU) {
+      const prog = getProgress();
+      const prevStars = typeof prog.stars === 'number' ? prog.stars : 0;
+      const nextStars = mode === 'reset'
+        ? 0
+        : (mode === 'set' ? Math.max(0, amount) : Math.max(0, prevStars - amount));
+      prog.stars = nextStars;
+      prog.starsUpdatedAt = nowIso;
+      persistHost();
+
+      const pRow = hmj.admin.players.find(p => p.username === myU);
+      if (pRow) pRow.stars = nextStars;
+      hmj.admin.log.unshift({
+        username: myU,
+        prevStars,
+        nextStars,
+        reason,
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      });
+      if (hmj.admin.log.length > 20) hmj.admin.log.pop();
+      SFX.crash();
+      toast(`🛡️ Updated your stars (@${myU}): ${prevStars} ⭐ → ${nextStars} ⭐`);
+      renderHmj();
+      return;
+    }
+
+    // Other registered player: load latest cloud + local snapshot, decrease/set stars with starsUpdatedAt, and persist to cloud
+    let accounts = {};
+    try {
+      if (typeof window.syncAccountsFromCloud === 'function') {
+        accounts = (await window.syncAccountsFromCloud()) || {};
+      }
+    } catch (e) {}
+
+    let cloudSnap = null;
+    try {
+      const res = await fetch(`/api/userdata?key=${encodeURIComponent(targetUsername)}`, { cache: 'no-store' });
+      const data = await res.json();
+      if (data && data.found && data.snapshot && typeof data.snapshot === 'object') {
+        cloudSnap = data.snapshot;
+      }
+    } catch (e) {}
+
+    const acc = accounts[targetUsername];
+    const targetSnap = (typeof window.chooseBestSnapshot === 'function')
+      ? window.chooseBestSnapshot(acc && acc.snapshot, cloudSnap)
+      : (cloudSnap || (acc && acc.snapshot) || null);
+
+    if (!acc && !targetSnap) {
+      toast(`😾 Player @${targetUsername} was not found!`);
+      return;
+    }
+
+    const updatedSnap = targetSnap
+      ? { ...targetSnap }
+      : { version: 5, currentUser: { username: targetUsername, displayName: (acc && acc.displayName) || targetUsername, meowCoins: 250, meowBucks: 0 } };
+    updatedSnap.savedAt = nowIso;
+    const curU = updatedSnap.currentUser || { username: targetUsername };
+    const curHmj = (curU.hmjProgress && typeof curU.hmjProgress === 'object') ? { ...curU.hmjProgress } : {};
+    const prevStars = typeof curHmj.stars === 'number' ? curHmj.stars : 0;
+    const nextStars = mode === 'reset'
+      ? 0
+      : (mode === 'set' ? Math.max(0, amount) : Math.max(0, prevStars - amount));
+
+    curHmj.stars = nextStars;
+    curHmj.starsUpdatedAt = nowIso;
+    updatedSnap.currentUser = {
+      ...curU,
+      hmjProgress: curHmj
+    };
+
+    try {
+      localStorage.setItem(`catmsg_saved_state_v1__${targetUsername}`, JSON.stringify(updatedSnap));
+    } catch (e) {}
+
+    accounts[targetUsername] = {
+      ...(acc || {}),
+      username: targetUsername,
+      displayName: updatedSnap.currentUser.displayName || targetUsername,
+      avatarEmoji: updatedSnap.currentUser.avatarEmoji || '🐱',
+      lastSavedAt: nowIso,
+      snapshot: updatedSnap
+    };
+    try {
+      if (typeof window.saveStoredAccounts === 'function') {
+        window.saveStoredAccounts(accounts);
+      } else {
+        localStorage.setItem('catmsg_accounts_v2', JSON.stringify(accounts));
+      }
+    } catch (e) {}
+
+    try {
+      await fetch(`/api/userdata?key=${encodeURIComponent(targetUsername)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updatedSnap)
+      });
+    } catch (e) {}
+
+    const pRow = hmj.admin.players.find(p => p.username === targetUsername);
+    if (pRow) pRow.stars = nextStars;
+    else {
+      hmj.admin.players.push({
+        username: targetUsername,
+        displayName: updatedSnap.currentUser.displayName || targetUsername,
+        avatarEmoji: updatedSnap.currentUser.avatarEmoji || '🐱',
+        stars: nextStars,
+        fish: curHmj.fish || 0,
+        creatorPoints: curHmj.creatorPoints || 0,
+        isSelf: false
+      });
+    }
+    hmj.admin.players.sort((a, b) => (b.stars - a.stars) || a.username.localeCompare(b.username));
+    hmj.admin.log.unshift({
+      username: targetUsername,
+      prevStars,
+      nextStars,
+      reason,
+      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    });
+    if (hmj.admin.log.length > 20) hmj.admin.log.pop();
+
+    SFX.crash();
+    toast(`🛡️ Punished @${targetUsername}: ${prevStars} ⭐ → ${nextStars} ⭐ (${reason})`);
+    renderHmj();
+  }
 
   window.HMJ = api;
 
@@ -2800,6 +3086,9 @@
       { id: 'editor',    label: '🛠️ Level Editor' },
       { id: 'skins',     label: '🐱 Icons & Trails' }
     ];
+    if (isOwnerUser()) {
+      tabs.push({ id: 'admin', label: '🛡️ Admin Panel', isAdmin: true });
+    }
 
     return `
       <div class="top-bar" style="flex-wrap:wrap;height:auto;padding:10px 14px;gap:8px;background:linear-gradient(90deg,#18142A,#241B42)">
@@ -2816,7 +3105,7 @@
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;padding:8px 14px;background:var(--sidebar-bg);border-bottom:1px solid var(--border)">
         ${tabs.map(t => `
-          <button class="${hmj.tab === t.id ? 'btn-primary' : 'btn-outline'}" style="padding:6px 11px;font-size:12px" onclick="HMJ.setTab('${t.id}')">${t.label}</button>
+          <button class="${hmj.tab === t.id ? 'btn-primary' : 'btn-outline'}" style="padding:6px 11px;font-size:12px;${t.isAdmin ? (hmj.tab === t.id ? 'background:linear-gradient(135deg,#EF4444,#F59E0B);border-color:#EF4444;color:#FFFFFF' : 'color:#FF6B6B;border-color:rgba(255,107,107,0.55)') : ''}" onclick="HMJ.setTab('${t.id}')">${t.label}</button>
         `).join('')}
       </div>
     `;
@@ -3535,6 +3824,130 @@
     `;
   }
 
+  function renderAdminTab() {
+    if (!isOwnerUser()) {
+      return `<div style="padding:24px;color:var(--coral);font-weight:800">🔒 Owner access required.</div>`;
+    }
+    const adm = hmj.admin;
+    const players = Array.isArray(adm.players) ? adm.players : [];
+    const selectedPlayer = players.find(p => p.username === (adm.targetUser || '').toLowerCase().trim());
+
+    return `
+      <div style="padding:18px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:16px">
+        <!-- HEADER BANNER -->
+        <div class="quest-card" style="justify-content:space-between;flex-wrap:wrap;gap:12px;border-color:rgba(239,68,68,0.65);background:linear-gradient(135deg,rgba(127,29,29,0.45),rgba(180,83,9,0.28),rgba(24,20,42,0.9))">
+          <div style="display:flex;align-items:center;gap:12px">
+            <div style="width:48px;height:48px;border-radius:14px;background:linear-gradient(135deg,#EF4444,#F59E0B);display:flex;align-items:center;justify-content:center;font-size:26px;box-shadow:0 6px 16px rgba(239,68,68,0.4)">🛡️</div>
+            <div>
+              <div style="font-weight:900;font-size:18px;color:#FCA5A5">Hyper Meow Jump — Anti-Cheat Admin Panel</div>
+              <div style="font-size:12px;color:var(--text-secondary);margin-top:2px">Decrease, set, or reset ⭐ Stars for any player (including yourself) to punish cheaters. Syncs permanently to cloud!</div>
+            </div>
+          </div>
+          <button class="btn-outline" style="border-color:rgba(255,209,102,0.55);color:var(--gold)" onclick="HMJ.adminRefreshPlayers()">
+            ${adm.loading ? '⏳ Loading...' : '🔄 Refresh Players'}
+          </button>
+        </div>
+
+        <!-- STAR PUNISHMENT CONTROL PANEL -->
+        <div class="quest-card" style="flex-direction:column;align-items:stretch;gap:12px;border-color:rgba(255,107,107,0.55)">
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+            <span style="font-weight:900;font-size:15px;color:#FF6B6B">⚖️ Decrease / Punish Player Stars</span>
+            ${selectedPlayer ? `<span class="badge-tag" style="color:var(--gold);border-color:rgba(255,209,102,0.55)">Selected: @${esc(selectedPlayer.username)} • ⭐ ${selectedPlayer.stars} Stars</span>` : ''}
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">
+            <div>
+              <div style="font-size:11.5px;font-weight:800;color:var(--text-secondary);margin-bottom:4px">Target Player Username (including yourself)</div>
+              <input id="hmj-admin-target" class="composer-input" style="width:100%;padding:8px 11px" value="${esc(adm.targetUser || 'abood')}" placeholder="e.g. abood or cheater_name" oninput="HMJ.adminTypeTarget(this.value)" />
+            </div>
+            <div>
+              <div style="font-size:11.5px;font-weight:800;color:var(--text-secondary);margin-bottom:4px">⭐ Stars Amount (to Decrease or Set)</div>
+              <input id="hmj-admin-star-amount" type="number" min="0" class="composer-input" style="width:100%;padding:8px 11px" value="${esc(String(adm.starAmount !== undefined ? adm.starAmount : '5'))}" oninput="HMJ.adminSetAmount(this.value)" />
+            </div>
+            <div>
+              <div style="font-size:11.5px;font-weight:800;color:var(--text-secondary);margin-bottom:4px">Reason (Optional)</div>
+              <input id="hmj-admin-reason" class="composer-input" style="width:100%;padding:8px 11px" value="${esc(adm.reason || 'Cheating / Exploiting')}" placeholder="e.g. Cheating / Exploiting" />
+            </div>
+          </div>
+
+          <!-- Quick Star Decrease Presets -->
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+            <span style="font-size:11.5px;font-weight:800;color:var(--text-muted)">Quick Amount:</span>
+            ${[1, 3, 5, 10, 25, 50, 100].map(n => `
+              <button class="btn-outline" style="padding:5px 10px;font-size:11.5px;color:#FF6B6B;border-color:rgba(255,107,107,0.45)" onclick="HMJ.adminSetAmount(${n})">-${n} ⭐</button>
+            `).join('')}
+          </div>
+
+          <!-- Action Buttons -->
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:2px">
+            <button class="btn-primary" style="background:linear-gradient(135deg,#EF4444,#DC2626);border-color:#EF4444;padding:9px 16px;font-weight:900" onclick="HMJ.adminDecreaseStars()">
+              ⬇️ Decrease Stars
+            </button>
+            <button class="btn-outline" style="color:var(--gold);border-color:rgba(255,209,102,0.55);padding:9px 14px" onclick="HMJ.adminSetStars()">
+              🎯 Set Exact Stars
+            </button>
+            <button class="btn-outline" style="color:#FF6B6B;border-color:rgba(239,68,68,0.65);background:rgba(239,68,68,0.12);padding:9px 14px;font-weight:900" onclick="HMJ.adminResetStars()">
+              💀 Reset Player Stars to 0
+            </button>
+          </div>
+        </div>
+
+        <!-- PLAYER LEADERBOARD & QUICK-PUNISH TABLE -->
+        <div class="quest-card" style="flex-direction:column;align-items:stretch;gap:10px">
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+            <span style="font-weight:900;font-size:15px">👥 All Players by ⭐ Stars (${players.length})</span>
+            <span style="font-size:11.5px;color:var(--text-muted)">Click any player to select or use quick punish buttons</span>
+          </div>
+
+          ${players.length === 0 ? `
+            <div style="font-size:12.5px;color:var(--text-muted);padding:10px 0">${adm.loading ? '⏳ Syncing players from cloud...' : 'No players loaded yet. Click Refresh Players.'}</div>
+          ` : `
+            <div style="display:flex;flex-direction:column;gap:7px">
+              ${players.map((p, idx) => {
+                const isSelected = p.username === (adm.targetUser || '').toLowerCase().trim();
+                return `
+                  <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:10px 12px;border-radius:12px;background:${isSelected ? 'rgba(239,68,68,0.16)' : 'var(--rail-bg)'};border:1.5px solid ${isSelected ? 'rgba(239,68,68,0.65)' : 'var(--border)'}">
+                    <div style="display:flex;align-items:center;gap:10px;cursor:pointer;min-width:180px;flex:1" onclick="HMJ.adminSelectPlayer('${esc(p.username)}')">
+                      <span style="font-weight:900;font-size:12px;color:var(--text-muted);width:22px">#${idx + 1}</span>
+                      <span style="font-size:20px">${esc(p.avatarEmoji || '🐱')}</span>
+                      <div style="min-width:0">
+                        <div style="font-weight:900;font-size:13.5px;display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                          <span>@${esc(p.username)}</span>
+                          ${p.isSelf ? `<span class="badge-tag" style="color:var(--gold);border-color:rgba(255,209,102,0.55);font-size:10px">👑 You</span>` : ''}
+                        </div>
+                        <div style="font-size:11.5px;color:var(--text-secondary)">
+                          <strong style="color:var(--gold)">⭐ ${p.stars} Stars</strong> • 🐟 ${p.fish || 0} Fish • 🔨 ${p.creatorPoints || 0} CP
+                        </div>
+                      </div>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">
+                      <button class="btn-outline" style="padding:4px 8px;font-size:11px;color:#FF6B6B;border-color:rgba(255,107,107,0.45)" onclick="HMJ.adminQuickDecrease('${esc(p.username)}', 1)">-1 ⭐</button>
+                      <button class="btn-outline" style="padding:4px 8px;font-size:11px;color:#FF6B6B;border-color:rgba(255,107,107,0.45)" onclick="HMJ.adminQuickDecrease('${esc(p.username)}', 5)">-5 ⭐</button>
+                      <button class="btn-outline" style="padding:4px 8px;font-size:11px;color:#FF6B6B;border-color:rgba(255,107,107,0.45)" onclick="HMJ.adminQuickDecrease('${esc(p.username)}', 10)">-10 ⭐</button>
+                      <button class="btn-outline" style="padding:4px 8px;font-size:11px;color:#FCA5A5;border-color:rgba(239,68,68,0.65);background:rgba(239,68,68,0.12)" onclick="HMJ.adminQuickReset('${esc(p.username)}')">💀 0 ⭐</button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `}
+        </div>
+
+        ${adm.log.length > 0 ? `
+          <div class="quest-card" style="flex-direction:column;align-items:stretch;gap:8px;border-color:rgba(255,209,102,0.35)">
+            <div style="font-weight:900;font-size:14px;color:var(--gold)">📜 Recent Admin Punishments</div>
+            ${adm.log.map(entry => `
+              <div style="font-size:12px;color:var(--text-secondary);display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;padding:6px 10px;border-radius:8px;background:var(--rail-bg)">
+                <span>🛡️ <strong>@${esc(entry.username)}</strong>: ${entry.prevStars} ⭐ → <strong style="color:#FF6B6B">${entry.nextStars} ⭐</strong> (${esc(entry.reason)})</span>
+                <span style="color:var(--text-muted)">${esc(entry.time)}</span>
+              </div>
+            `).join('')}
+          </div>
+        ` : ''}
+      </div>
+    `;
+  }
+
   function renderHmj() {
     const root = hmj.rootEl || document.getElementById('hmj-root');
     if (!root) return;
@@ -3549,6 +3962,7 @@
     else if (hmj.tab === 'lists') body = renderListsTab();
     else if (hmj.tab === 'editor') body = renderEditorTab();
     else if (hmj.tab === 'skins') body = renderSkinsTab();
+    else if (hmj.tab === 'admin' && isOwnerUser()) body = renderAdminTab();
     else body = renderMainLevelsTab();
 
     root.innerHTML = `

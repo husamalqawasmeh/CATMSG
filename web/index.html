@@ -3772,6 +3772,12 @@
             ? Math.max(hmjA.fish || 0, hmjB.fish || 0)
             : (fishTimeB >= fishTimeA ? (hmjB.fish || 0) : (hmjA.fish || 0));
           const resolvedFishAt = fishTimeB >= fishTimeA ? (hmjB.fishUpdatedAt || hmjA.fishUpdatedAt || null) : (hmjA.fishUpdatedAt || null);
+          const starsTimeA = hmjA.starsUpdatedAt ? (Date.parse(hmjA.starsUpdatedAt) || 0) : 0;
+          const starsTimeB = hmjB.starsUpdatedAt ? (Date.parse(hmjB.starsUpdatedAt) || 0) : 0;
+          const resolvedStars = (starsTimeA === 0 && starsTimeB === 0)
+            ? Math.max(hmjA.stars || 0, hmjB.stars || 0)
+            : (starsTimeB >= starsTimeA ? (hmjB.stars || 0) : (hmjA.stars || 0));
+          const resolvedStarsAt = starsTimeB >= starsTimeA ? (hmjB.starsUpdatedAt || hmjA.starsUpdatedAt || null) : (hmjA.starsUpdatedAt || null);
           const mergeById = (arrA, arrB) => {
             const m = new Map();
             for (const item of [...(Array.isArray(arrA) ? arrA : []), ...(Array.isArray(arrB) ? arrB : [])]) {
@@ -3821,7 +3827,8 @@
             uploadedLists: mergedUploadedLists,
             likedLevels: Array.from(new Set([...(hmjA.likedLevels || []), ...(hmjB.likedLevels || [])])),
             likedLists: Array.from(new Set([...(hmjA.likedLists || []), ...(hmjB.likedLists || [])])),
-            stars: Math.max(hmjA.stars || 0, hmjB.stars || 0),
+            stars: resolvedStars,
+            starsUpdatedAt: resolvedStarsAt,
             creatorPoints: Math.max(hmjA.creatorPoints || 0, hmjB.creatorPoints || 0)
           };
         }
