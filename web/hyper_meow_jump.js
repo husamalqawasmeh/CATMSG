@@ -302,26 +302,25 @@
     difficulty: 'extreme',
     stars: 10,
     theme: 'crimson',
-    bpm: 168,
-    baseSpeed: 350,
+    bpm: 154,
+    baseSpeed: 320,
     rewardFish: 30,
-    description: 'The Vault Keeper\'s ultimate test! Short, intense, and packed with Cube ↔ Ship swaps.',
+    description: 'The Vault Keeper\'s ultimate test! Fast-paced, fun, and packed with Cube ↔ Ship swaps.',
     objects: buildObjects([
-      { t: 'portal_fast', x: 7, y: 0 },
-      { t: 'spike', x: 12, y: 0 }, { t: 'spike', x: 13, y: 0 },
-      { t: 'orb', x: 17, y: 2 }, { t: 'spike', x: 17, y: 0 }, { t: 'spike', x: 18, y: 0 },
-      { row: 'block', x1: 21, x2: 24, y: 2 }, { t: 'spike', x: 23, y: 3 },
-      { t: 'pad_high', x: 28, y: 0 },
-      { t: 'orb', x: 33, y: 4 }, { t: 'coin', x: 35, y: 5 },
-      { row: 'block', x1: 37, x2: 40, y: 3 },
-      { t: 'portal_ship', x: 44, y: 2 },
-      { col: 'block', x: 50, y1: 0, y2: 1 }, { col: 'block', x: 50, y1: 5, y2: 6 },
-      { col: 'block', x: 56, y1: 0, y2: 2 }, { col: 'block', x: 56, y1: 6, y2: 6 },
-      { t: 'coin', x: 60, y: 4 },
-      { t: 'portal_cube', x: 64, y: 2 },
-      { t: 'spike', x: 70, y: 0 }, { t: 'spike', x: 71, y: 0 },
-      { t: 'orb', x: 75, y: 2 }, { t: 'spike', x: 75, y: 0 }, { t: 'spike', x: 76, y: 0 },
-      { t: 'finish', x: 83, y: 0 }
+      { t: 'spike', x: 12, y: 0 },
+      { t: 'orb', x: 18, y: 2 }, { t: 'spike', x: 18, y: 0 },
+      { row: 'block', x1: 22, x2: 26, y: 2 },
+      { t: 'pad_high', x: 30, y: 0 },
+      { t: 'orb', x: 35, y: 4 }, { t: 'coin', x: 37, y: 5 },
+      { row: 'block', x1: 39, x2: 43, y: 3 },
+      { t: 'portal_ship', x: 47, y: 2 },
+      { col: 'block', x: 53, y1: 0, y2: 1 }, { col: 'block', x: 53, y1: 6, y2: 6 },
+      { col: 'block', x: 60, y1: 0, y2: 1 }, { col: 'block', x: 60, y1: 6, y2: 6 },
+      { t: 'coin', x: 64, y: 4 },
+      { t: 'portal_cube', x: 68, y: 2 },
+      { t: 'spike', x: 74, y: 0 },
+      { t: 'orb', x: 79, y: 2 }, { t: 'spike', x: 79, y: 0 },
+      { t: 'finish', x: 87, y: 0 }
     ])
   };
 
@@ -1506,7 +1505,8 @@
         if (prog.stars >= 4 && !prog.unlockedSkins.includes('cyber_cat')) {
           prog.unlockedSkins.push('cyber_cat');
         }
-        const fishBonus = lv.rewardFish || (ctx.type === 'online' ? 10 : 12);
+        const isOnlineLevel = ctx.type === 'online' || hmj.communityLevels.some(cl => cl.id === lv.id);
+        const fishBonus = isOnlineLevel ? (starGain * 5) : (lv.rewardFish || 12);
         addFish(fishBonus);
         rewardMsg = `+${starGain} ⭐ & +${fishBonus} 🐟 Fish!`;
       }
@@ -1625,13 +1625,15 @@
         p.rot += (snap - p.rot) * Math.min(1, 20 * dt);
       }
     } else if (p.mode === 'ball') {
-      // Rolling Cat (Geometry Dash Ball gamemode): tap/hold on any floor or ceiling surface to flip gravity!
+      // Rolling Cat (Geometry Dash Ball gamemode): 1 tap on a floor or ceiling surface = 1 gravity flip!
+      // Never auto-flip from holding or when landing on a block after coming down from the ceiling.
       const gDir = p.gravityDir === -1 ? -1 : 1;
       const BALL_GRAVITY = 2450;
-      if (p.onGround && (play.justPressed || play.holding)) {
+      if (p.onGround && play.justPressed) {
         p.gravityDir = -gDir;
         p.vy = p.gravityDir * 260;
         p.onGround = false;
+        play.justPressed = false;
         SFX.jump();
         const burstY = gDir === 1 ? (p.y + p.size) : p.y;
         spawnParticles(p.x + p.size / 2, burstY, '#FF5A5F', 7, 145);
@@ -1695,13 +1697,13 @@
 
       if (o.type === 'block') {
         if (pRight > ox + 2 && pLeft < ox + TILE - 2 && pBottom > oy + 2 && pTop < oy + TILE - 2) {
-          // Land on top smoothly if falling down onto block
-          if (p.vy >= 0 && prevBottom <= oy + 14 && (p.mode !== 'ball' || p.gravityDir === 1)) {
+          // Land on top smoothly if falling down onto block (never flips gravity!)
+          if (p.vy >= 0 && prevBottom <= oy + 20 && (p.mode !== 'ball' || p.gravityDir === 1)) {
             p.y = oy - p.size;
             p.vy = 0;
             p.onGround = true;
-          } else if (p.mode === 'ball' && p.gravityDir === -1 && p.vy <= 0 && prevY >= oy + TILE - 14) {
-            // Land/roll cleanly on underside of block when inverted in Rolling Cat mode!
+          } else if (p.mode === 'ball' && p.gravityDir === -1 && p.vy <= 0 && prevY >= oy + TILE - 20) {
+            // Land/roll cleanly on underside of block when inverted in Rolling Cat mode (never flips gravity!)
             p.y = oy + TILE;
             p.vy = 0;
             p.onGround = true;
@@ -3540,6 +3542,8 @@
             const diff = getDiffInfo(lv.difficulty);
             const done = !!prog.completedLevels[lv.id];
             const best = prog.bestPercent[lv.id] || 0;
+            const onlineStars = lv.stars || (lv.rated ? 3 : 1);
+            const onlineFish = onlineStars * 5;
             const isRatingOpen = hmj.ratingTargetId === lv.id;
             const ringStyle = lv.ratingBadge === 'legendary'
               ? 'box-shadow:0 0 18px #FFD166;border-color:#FFD166'
@@ -3562,7 +3566,7 @@
                         <span style="font-weight:900;font-size:15.5px">${esc(lv.name)} ${done ? '✅' : ''}</span>
                         ${lv.ratingBadge && lv.ratingBadge !== 'unrated' ? `<span class="badge-tag" style="color:var(--gold);border-color:var(--gold)">${esc(lv.ratingBadge.toUpperCase())}</span>` : ''}
                       </div>
-                      <div style="font-size:11.5px;color:var(--text-secondary)">by <strong>@${esc(lv.creator)}</strong> • ${diff.label} • 👍 ${lv.likes || 0} • ▶ ${lv.plays || 0} plays • Best ${best}%</div>
+                      <div style="font-size:11.5px;color:var(--text-secondary)">by <strong>@${esc(lv.creator)}</strong> • ${diff.label} • <strong style="color:#5CE1E6">+${onlineFish} 🐟</strong> • 👍 ${lv.likes || 0} • ▶ ${lv.plays || 0} plays • Best ${best}%</div>
                       <div style="font-size:12px;color:var(--text-muted);margin-top:2px">${esc(lv.description || '')}</div>
                     </div>
                   </div>
