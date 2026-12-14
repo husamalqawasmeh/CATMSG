@@ -1178,6 +1178,51 @@
       margin-top: 10px;
     }
 
+    .human-check-box {
+      background: rgba(157, 123, 255, 0.09);
+      border: 1.5px solid rgba(157, 123, 255, 0.38);
+      border-radius: 14px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+    }
+
+    .human-check-box.passed {
+      background: rgba(67, 217, 173, 0.12);
+      border-color: rgba(67, 217, 173, 0.6);
+    }
+
+    .human-check-box.error {
+      background: rgba(255, 107, 157, 0.12);
+      border-color: #FF6B9D;
+      box-shadow: 0 0 0 2px rgba(255, 107, 157, 0.25);
+    }
+
+    .human-choices-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .human-choice-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1.5px solid rgba(255, 255, 255, 0.18);
+      color: var(--text-primary);
+      border-radius: 10px;
+      padding: 8px 4px;
+      font-size: 16px;
+      font-weight: 900;
+      cursor: pointer;
+      transition: transform 0.12s, background 0.15s, border-color 0.15s;
+    }
+
+    .human-choice-btn:hover {
+      background: rgba(157, 123, 255, 0.24);
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+
     .lifetime-premium-tag {
       display: inline-flex;
       align-items: center;
@@ -2572,6 +2617,7 @@
     }
 
     const EARLY_SUPPORTER_BADGE = '🌟 Early Supporter';
+    const VERIFIED_BADGE = '✅ Verified';
     const PREMIUM_SUBSCRIPTION_SUNSET_ISO = '2026-12-19T11:10:00Z';
     const PREMIUM_SUBSCRIPTION_SUNSET_MS = Date.parse(PREMIUM_SUBSCRIPTION_SUNSET_ISO);
 
@@ -2630,10 +2676,68 @@
       `;
     }
 
+    function mergeRevocableBadges(userA, userB) {
+      const a = (userA && typeof userA === 'object') ? userA : {};
+      const b = (userB && typeof userB === 'object') ? userB : {};
+      const mergedGranted = {};
+      const mergedRevoked = {};
+      const mergeTsMap = (target, src) => {
+        if (!src || typeof src !== 'object') return;
+        for (const [k, v] of Object.entries(src)) {
+          const ts = v ? (Date.parse(v) || 0) : 0;
+          const prevTs = target[k] ? (Date.parse(target[k]) || 0) : 0;
+          if (ts > prevTs) target[k] = v;
+        }
+      };
+      mergeTsMap(mergedGranted, a.grantedBadgesAt);
+      mergeTsMap(mergedGranted, b.grantedBadgesAt);
+      mergeTsMap(mergedRevoked, a.revokedBadges);
+      mergeTsMap(mergedRevoked, b.revokedBadges);
+
+      const combined = new Set([
+        ...(Array.isArray(a.unlockedBadges) ? a.unlockedBadges : []),
+        ...(Array.isArray(b.unlockedBadges) ? b.unlockedBadges : [])
+      ]);
+
+      for (const badgeTitle of Object.keys(mergedRevoked)) {
+        const revTs = Date.parse(mergedRevoked[badgeTitle]) || 0;
+        const grTs = mergedGranted[badgeTitle] ? (Date.parse(mergedGranted[badgeTitle]) || 0) : 0;
+        if (revTs > grTs) {
+          combined.delete(badgeTitle);
+        } else if (grTs > revTs) {
+          combined.add(badgeTitle);
+        }
+      }
+      for (const badgeTitle of Object.keys(mergedGranted)) {
+        const grTs = Date.parse(mergedGranted[badgeTitle]) || 0;
+        const revTs = mergedRevoked[badgeTitle] ? (Date.parse(mergedRevoked[badgeTitle]) || 0) : 0;
+        if (grTs > revTs) combined.add(badgeTitle);
+      }
+
+      return {
+        unlockedBadges: Array.from(combined),
+        grantedBadgesAt: mergedGranted,
+        revokedBadges: mergedRevoked
+      };
+    }
+
+    function isBadgeExplicitlyRevoked(userObj, badgeTitle) {
+      if (!userObj || !badgeTitle) return false;
+      const rev = userObj.revokedBadges && userObj.revokedBadges[badgeTitle];
+      if (!rev) return false;
+      const revTs = Date.parse(rev) || 0;
+      const gr = userObj.grantedBadgesAt && userObj.grantedBadgesAt[badgeTitle];
+      const grTs = gr ? (Date.parse(gr) || 0) : 0;
+      return revTs > grTs;
+    }
+
     function renderBadgeTag(bTitle) {
       if (!bTitle) return '';
       if (isMeowBucksBadge(bTitle)) {
         return `<span class="badge-tag meowbucks-badge-tag" style="padding:2px 7px;background:rgba(16,185,129,0.18);border:1.5px solid rgba(16,185,129,0.55);display:inline-flex;align-items:center;border-radius:9px;vertical-align:middle;box-shadow:0 2px 8px rgba(16,185,129,0.25)" title="Meow Bucks">${renderMeowBucksBadgeImg(19)}</span>`;
+      }
+      if (bTitle === VERIFIED_BADGE) {
+        return `<span class="badge-tag" style="background:linear-gradient(135deg,rgba(56,189,248,0.28),rgba(59,130,246,0.32));border:1.5px solid rgba(56,189,248,0.85);color:#7DD3FC;font-weight:900;box-shadow:0 2px 10px rgba(56,189,248,0.32)">✅ Verified</span>`;
       }
       if (bTitle === EARLY_SUPPORTER_BADGE) {
         return `<span class="badge-tag" style="background:linear-gradient(135deg,rgba(255,209,102,0.28),rgba(199,125,255,0.28));border:1.5px solid rgba(255,209,102,0.78);color:#FFE082;font-weight:900;box-shadow:0 2px 10px rgba(255,209,102,0.28)">🌟 Early Supporter</span>`;
@@ -2647,25 +2751,30 @@
       const unlocked = Array.isArray(userOrSender.unlockedBadges) ? userOrSender.unlockedBadges : [];
       const isOwner = !!(userOrSender.isOwner || userOrSender.senderIsOwner || userOrSender.username === 'abood' || userOrSender.id === 'user_captain');
 
-      // 1. Supreme Loaf badge: only available to premium subscribers and website owner
+      // 1. Verified badge: never replaced if owned
+      if ((unlocked.includes(VERIFIED_BADGE) || userOrSender.senderBadge === VERIFIED_BADGE) && !isBadgeExplicitlyRevoked(userOrSender, VERIFIED_BADGE)) {
+        list.push(VERIFIED_BADGE);
+      }
+
+      // 2. Supreme Loaf badge: only available to premium subscribers and website owner
       const isPremium = !!(userOrSender.isPremium || (userOrSender.subscriptionTier && userOrSender.subscriptionTier !== 'free') || (userOrSender.subscriptionExpiresAt && userOrSender.subscriptionExpiresAt > Date.now()));
       if ((isOwner || isPremium) && (unlocked.includes('👑 Supreme Loaf') || isOwner || userOrSender.senderBadge === '👑 Supreme Loaf')) {
         list.push('👑 Supreme Loaf');
       }
 
-      // 2. Meow Bucks badge: never replaced if owned
+      // 3. Meow Bucks badge: never replaced if owned
       if (unlocked.includes('Meow Bucks') || unlocked.includes('💵 Meow Bucks') || isMeowBucksBadge(userOrSender.senderBadge)) {
         list.push('Meow Bucks');
       }
 
-      // 3. Early Supporter badge: permanent limited-edition badge, never replaced if owned
-      if (unlocked.includes(EARLY_SUPPORTER_BADGE) || userOrSender.senderBadge === EARLY_SUPPORTER_BADGE) {
+      // 4. Early Supporter badge: permanent limited-edition badge, never replaced if owned
+      if ((unlocked.includes(EARLY_SUPPORTER_BADGE) || userOrSender.senderBadge === EARLY_SUPPORTER_BADGE) && !isBadgeExplicitlyRevoked(userOrSender, EARLY_SUPPORTER_BADGE)) {
         list.push(EARLY_SUPPORTER_BADGE);
       }
 
-      // 4. Other equipped badge
+      // 5. Other equipped badge
       const eq = userOrSender.equippedBadge || userOrSender.senderBadge;
-      if (eq && eq !== '👑 Supreme Loaf' && eq !== EARLY_SUPPORTER_BADGE && !isMeowBucksBadge(eq) && !list.includes(eq)) {
+      if (eq && eq !== '👑 Supreme Loaf' && eq !== EARLY_SUPPORTER_BADGE && eq !== VERIFIED_BADGE && !isMeowBucksBadge(eq) && !list.includes(eq)) {
         list.push(eq);
       }
 
@@ -3254,6 +3363,9 @@
       isSignedIn: false,
       authTab: 'signin',
       showGoogleAuthPanel: false,
+      humanTest: null,
+      humanTestPassed: false,
+      humanTestError: false,
       autoSaveEnabled: true,
       lastSavedAt: 'Just now',
       navMode: 'server',
@@ -3281,6 +3393,7 @@
       ceoSubTargetUser: 'abood',
       ceoSubTier: 'standard',
       ceoSubDays: '30',
+      ceoBadgeTargetUser: 'abood',
       businessAnnouncementMode: false,
       dailyPuzzle: null,
       unreadDmCounts: {},
@@ -3701,10 +3814,11 @@
           winner.currentUser.meowBucks = Math.max(bucksA, bucksB);
         }
 
-        // Unlocked Badges, Stickers, Markers, and Redeemed Codes: Union from both snapshots
-        const badgesA = Array.isArray(snapA.currentUser && snapA.currentUser.unlockedBadges) ? snapA.currentUser.unlockedBadges : [];
-        const badgesB = Array.isArray(snapB.currentUser && snapB.currentUser.unlockedBadges) ? snapB.currentUser.unlockedBadges : [];
-        winner.currentUser.unlockedBadges = Array.from(new Set([...badgesA, ...badgesB]));
+        // Unlocked Badges, Stickers, Markers, and Redeemed Codes: Respect Owner grant/revoke timestamps
+        const badgeMerge = mergeRevocableBadges(snapA.currentUser, snapB.currentUser);
+        winner.currentUser.unlockedBadges = badgeMerge.unlockedBadges;
+        winner.currentUser.grantedBadgesAt = badgeMerge.grantedBadgesAt;
+        winner.currentUser.revokedBadges = badgeMerge.revokedBadges;
 
         const stickersA = Array.isArray(snapA.currentUser && snapA.currentUser.unlockedStickerIds) ? snapA.currentUser.unlockedStickerIds : [];
         const stickersB = Array.isArray(snapB.currentUser && snapB.currentUser.unlockedStickerIds) ? snapB.currentUser.unlockedStickerIds : [];
@@ -4058,6 +4172,8 @@
         const snapRefMiles = Array.isArray(snap.currentUser && snap.currentUser.claimedReferralMilestones) ? snap.currentUser.claimedReferralMilestones : [];
         const curRefMiles = Array.isArray(state.currentUser.claimedReferralMilestones) ? state.currentUser.claimedReferralMilestones : [];
 
+        const appliedBadgeMerge = mergeRevocableBadges(state.currentUser, snap.currentUser);
+
         state.currentUser = {
           phoneNumber: '',
           phoneRewardClaimed: false,
@@ -4083,7 +4199,9 @@
           ...state.currentUser,
           ...snap.currentUser,
           meowCoins: resolvedCoins,
-          unlockedBadges: Array.from(new Set([...curBadges, ...snapBadges])),
+          unlockedBadges: appliedBadgeMerge.unlockedBadges,
+          grantedBadgesAt: appliedBadgeMerge.grantedBadgesAt,
+          revokedBadges: appliedBadgeMerge.revokedBadges,
           unlockedStickerIds: Array.from(new Set([...curStickers, ...snapStickers])),
           unlockedBanners: Array.from(new Set([...curBanners, ...snapBanners])),
           redeemedCodes: Array.from(new Set([...curCodes, ...snapCodes])),
@@ -4118,7 +4236,7 @@
         if (isOwnerUser && Array.isArray(state.currentUser.unlockedBadges) && !state.currentUser.unlockedBadges.includes('💎 Lifetime Premium')) {
           state.currentUser.unlockedBadges.push('💎 Lifetime Premium');
         }
-        if ((state.currentUser.isPremium || state.currentUser.premiumLifetime || isOwnerUser) && Array.isArray(state.currentUser.unlockedBadges) && !state.currentUser.unlockedBadges.includes(EARLY_SUPPORTER_BADGE)) {
+        if ((state.currentUser.isPremium || state.currentUser.premiumLifetime || isOwnerUser) && Array.isArray(state.currentUser.unlockedBadges) && !state.currentUser.unlockedBadges.includes(EARLY_SUPPORTER_BADGE) && !isBadgeExplicitlyRevoked(state.currentUser, EARLY_SUPPORTER_BADGE)) {
           state.currentUser.unlockedBadges.push(EARLY_SUPPORTER_BADGE);
         }
         if (!Array.isArray(state.currentUser.unlockedMarkers) || state.currentUser.unlockedMarkers.length === 0) {
@@ -5110,6 +5228,236 @@
       }
     })();
 
+    // --- QUICK 1-QUESTION HUMAN VERIFICATION (CAPTCHA) ---
+    const HUMAN_TEST_SESSION_KEY = 'catmsg_human_verified_v1';
+
+    function isHumanTestPassed() {
+      if (state.humanTestPassed) return true;
+      try {
+        if (sessionStorage.getItem(HUMAN_TEST_SESSION_KEY) === '1') {
+          state.humanTestPassed = true;
+          return true;
+        }
+      } catch (e) {}
+      return false;
+    }
+
+    function createHumanVerificationQuestion() {
+      const shuffle = (arr) => {
+        const copy = arr.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      };
+
+      const mode = Math.floor(Math.random() * 3);
+      if (mode === 0) {
+        // Type 1: Simple 1-digit addition
+        const a = 1 + Math.floor(Math.random() * 7);
+        const b = 1 + Math.floor(Math.random() * 6);
+        const ans = a + b;
+        const pool = new Set([ans]);
+        const offsets = shuffle([-3, -2, -1, 1, 2, 3, 4]);
+        for (const off of offsets) {
+          if (pool.size >= 4) break;
+          const cand = ans + off;
+          if (cand > 0) pool.add(cand);
+        }
+        const choices = shuffle(Array.from(pool)).map(n => String(n));
+        return {
+          promptEn: `What is ${a} + ${b}?`,
+          promptAr: `كم يساوي ${a} + ${b}؟`,
+          promptZh: `${a} + ${b} 等于多少？`,
+          promptRu: `Сколько будет ${a} + ${b}?`,
+          visual: '',
+          choices,
+          correctIdx: choices.indexOf(String(ans))
+        };
+      }
+
+      if (mode === 1) {
+        // Type 2: Count the cat paws or fish
+        const countIcon = Math.random() < 0.5 ? '🐾' : '🐟';
+        const count = 2 + Math.floor(Math.random() * 4); // 2..5
+        const choices = shuffle([1, 2, 3, 4, 5, 6].filter(n => n !== count)).slice(0, 3);
+        choices.push(count);
+        const finalChoices = shuffle(choices).map(n => String(n));
+        return {
+          promptEn: `How many ${countIcon} are shown below?`,
+          promptAr: `كم عدد ${countIcon} الظاهرة أدناه؟`,
+          promptZh: `下面有几个 ${countIcon}？`,
+          promptRu: `Сколько ${countIcon} показано ниже?`,
+          visual: Array(count).fill(countIcon).join('  '),
+          choices: finalChoices,
+          correctIdx: finalChoices.indexOf(String(count))
+        };
+      }
+
+      // Type 3: Spot the cat-world emoji
+      const targets = [
+        { emoji: '🐱', en: 'Cat', ar: 'القطة', zh: '猫咪', ru: 'кота' },
+        { emoji: '🐟', en: 'Fish', ar: 'السمكة', zh: '小鱼', ru: 'рыбку' },
+        { emoji: '🧶', en: 'Yarn Ball', ar: 'كرة الصوف', zh: '毛线球', ru: 'клубок' },
+        { emoji: '🐾', en: 'Paw Print', ar: 'أثر المخلب', zh: '猫爪印', ru: 'лапку' }
+      ];
+      const decoys = ['🚗', '🌵', '🎸', '⏰', '☂️', '🚀', '📎', '⚽', '🍩', '🔑'];
+      const target = targets[Math.floor(Math.random() * targets.length)];
+      const pickedDecoys = shuffle(decoys).slice(0, 3);
+      const finalChoices = shuffle([target.emoji, ...pickedDecoys]);
+      return {
+        promptEn: `Tap the ${target.en} to prove you are human:`,
+        promptAr: `اضغط على ${target.ar} لإثبات أنك إنسان:`,
+        promptZh: `请点击${target.zh}以证明你是人类：`,
+        promptRu: `Нажмите на ${target.ru}, чтобы подтвердить, что вы человек:`,
+        visual: '',
+        choices: finalChoices,
+        correctIdx: finalChoices.indexOf(target.emoji)
+      };
+    }
+
+    function ensureHumanVerificationQuestion() {
+      if (!state.humanTest || !Array.isArray(state.humanTest.choices)) {
+        state.humanTest = createHumanVerificationQuestion();
+      }
+      return state.humanTest;
+    }
+
+    function preserveAuthPortalInputsAndRender(mutatorFn) {
+      const authFieldIds = [
+        'auth-username', 'auth-password',
+        'signup-username', 'signup-display', 'signup-emoji', 'signup-password', 'signup-referral',
+        'google-auth-email', 'google-auth-name', 'google-auth-password', 'google-auth-ref'
+      ];
+      const savedValues = {};
+      for (const fid of authFieldIds) {
+        const el = document.getElementById(fid);
+        if (el) savedValues[fid] = el.value;
+      }
+      if (typeof mutatorFn === 'function') mutatorFn();
+      render();
+      for (const [fid, val] of Object.entries(savedValues)) {
+        const el = document.getElementById(fid);
+        if (el) el.value = val;
+      }
+    }
+
+    function answerHumanVerification(choiceIdx) {
+      const q = ensureHumanVerificationQuestion();
+      if (choiceIdx === q.correctIdx) {
+        preserveAuthPortalInputsAndRender(() => {
+          state.humanTestPassed = true;
+          state.humanTestError = false;
+          try { sessionStorage.setItem(HUMAN_TEST_SESSION_KEY, '1'); } catch (e) {}
+        });
+        showToast(
+          state.lang === 'ar'
+            ? '✅ تم التحقق! أنت إنسان بالتأكيد — يمكنك المتابعة الآن.'
+            : state.lang === 'zh'
+            ? '✅ 人类验证通过！你现在可以登录或注册了。'
+            : state.lang === 'ru'
+            ? '✅ Проверка пройдена! Вы человек — теперь можно войти.'
+            : '✅ Human check passed! You can now sign in or sign up.'
+        );
+      } else {
+        preserveAuthPortalInputsAndRender(() => {
+          state.humanTestPassed = false;
+          state.humanTestError = true;
+          state.humanTest = createHumanVerificationQuestion();
+          try { sessionStorage.removeItem(HUMAN_TEST_SESSION_KEY); } catch (e) {}
+        });
+        showToast(
+          state.lang === 'ar'
+            ? '🤖 إجابة غير صحيحة! جرّب هذا السؤال السريع بدلاً منه.'
+            : state.lang === 'zh'
+            ? '🤖 回答不正确！请再试一道快速验证题。'
+            : state.lang === 'ru'
+            ? '🤖 Неверно! Попробуйте этот быстрый вопрос.'
+            : '🤖 Not quite! Try this new quick question.'
+        );
+      }
+    }
+
+    function refreshHumanVerification() {
+      preserveAuthPortalInputsAndRender(() => {
+        state.humanTestPassed = false;
+        state.humanTestError = false;
+        state.humanTest = createHumanVerificationQuestion();
+        try { sessionStorage.removeItem(HUMAN_TEST_SESSION_KEY); } catch (e) {}
+      });
+    }
+
+    function requireHumanVerificationPassed() {
+      if (isHumanTestPassed()) return true;
+      preserveAuthPortalInputsAndRender(() => {
+        state.humanTestError = true;
+        ensureHumanVerificationQuestion();
+      });
+      showToast(
+        state.lang === 'ar'
+          ? '🤖 يرجى حل سؤال التحقق البشري السريع (سؤال واحد فقط) قبل المتابعة!'
+          : state.lang === 'zh'
+          ? '🤖 请先完成 1 道快速人类验证题再继续！'
+          : state.lang === 'ru'
+          ? '🤖 Сначала ответьте на 1 быстрый вопрос проверки, что вы человек!'
+          : '🤖 Please solve the quick 1-question Human Verification test first!'
+      );
+      return false;
+    }
+
+    function renderHumanVerificationCard() {
+      const passed = isHumanTestPassed();
+      const lang = state.lang;
+      if (passed) {
+        const verifiedText = lang === 'ar'
+          ? 'تم التحقق: أنت إنسان!'
+          : lang === 'zh'
+          ? '已通过人类验证！'
+          : lang === 'ru'
+          ? 'Подтверждено: вы человек!'
+          : 'Verified Human!';
+        const redoLabel = lang === 'ar' ? 'تغيير' : lang === 'zh' ? '重做' : lang === 'ru' ? 'Заново' : 'Redo';
+        return `
+          <div class="human-check-box passed">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+              <div style="display:flex;align-items:center;gap:8px;font-weight:900;font-size:13px;color:#43D9AD">
+                <span style="font-size:17px">✅</span>
+                <span>${escapeHtml(verifiedText)}</span>
+              </div>
+              <button type="button" class="btn-outline" style="padding:3px 9px;font-size:11px" onclick="refreshHumanVerification()">🔄 ${escapeHtml(redoLabel)}</button>
+            </div>
+          </div>
+        `;
+      }
+
+      const q = ensureHumanVerificationQuestion();
+      const title = lang === 'ar'
+        ? '🤖 اختبار التحقق البشري (سؤال واحد سريع)'
+        : lang === 'zh'
+        ? '🤖 人类验证（1 道快速问题）'
+        : lang === 'ru'
+        ? '🤖 Проверка на человека (1 быстрый вопрос)'
+        : '🤖 Human Verification (1 Quick Question)';
+      const promptText = lang === 'ar' ? q.promptAr : (lang === 'zh' ? q.promptZh : (lang === 'ru' ? q.promptRu : q.promptEn));
+
+      return `
+        <div class="human-check-box ${state.humanTestError ? 'error' : ''}">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px">
+            <span style="font-size:11.5px;font-weight:900;color:${state.humanTestError ? '#FF6B9D' : '#C4B5FD'}">${escapeHtml(title)}</span>
+            <button type="button" class="btn-outline" style="padding:2px 8px;font-size:10.5px" onclick="refreshHumanVerification()" title="New question">🔄</button>
+          </div>
+          <div style="font-size:13px;font-weight:800;color:var(--text-primary);line-height:1.35">${escapeHtml(promptText)}</div>
+          ${q.visual ? `<div style="margin-top:6px;padding:6px 10px;border-radius:10px;background:rgba(0,0,0,0.28);text-align:center;font-size:20px;letter-spacing:3px">${escapeHtml(q.visual)}</div>` : ''}
+          <div class="human-choices-grid">
+            ${q.choices.map((choice, idx) => `
+              <button type="button" class="human-choice-btn" onclick="answerHumanVerification(${idx})">${escapeHtml(choice)}</button>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
     // --- SIGN IN / SIGN UP / GOOGLE LOGIN / SIGN OUT FUNCTIONS ---
     function openSignInModal() {
       if (state.isSignedIn) {
@@ -5122,11 +5470,16 @@
       state.seenInboxPingIds = new Set();
       state.authTab = 'signin';
       state.showGoogleAuthPanel = false;
+      state.humanTestPassed = false;
+      state.humanTestError = false;
+      state.humanTest = createHumanVerificationQuestion();
+      try { sessionStorage.removeItem(HUMAN_TEST_SESSION_KEY); } catch (e) {}
       state.modal = null;
       render();
     }
 
     async function handleGoogleSignInSubmit() {
+      if (!requireHumanVerificationPassed()) return;
       const emailEl = document.getElementById('google-auth-email');
       const nameEl = document.getElementById('google-auth-name');
       const passEl = document.getElementById('google-auth-password');
@@ -5389,6 +5742,7 @@
     }
 
     async function handleSignInSubmit() {
+      if (!requireHumanVerificationPassed()) return;
       const uEl = document.getElementById('auth-username');
       const pEl = document.getElementById('auth-password');
       const rawUsername = (uEl ? uEl.value : '').trim().toLowerCase().replace(/\s+/g, '_');
@@ -5485,6 +5839,7 @@
     }
 
     async function handleSignUpSubmit() {
+      if (!requireHumanVerificationPassed()) return;
       const uEl = document.getElementById('signup-username');
       const dEl = document.getElementById('signup-display');
       const eEl = document.getElementById('signup-emoji');
@@ -6485,6 +6840,12 @@
         if (!state.currentUser.unlockedBadges.includes(EARLY_SUPPORTER_BADGE)) {
           state.currentUser.unlockedBadges.push(EARLY_SUPPORTER_BADGE);
         }
+        state.currentUser.grantedBadgesAt = { ...(state.currentUser.grantedBadgesAt || {}), [EARLY_SUPPORTER_BADGE]: nowIso };
+        if (state.currentUser.revokedBadges && state.currentUser.revokedBadges[EARLY_SUPPORTER_BADGE]) {
+          const nextRevoked = { ...state.currentUser.revokedBadges };
+          delete nextRevoked[EARLY_SUPPORTER_BADGE];
+          state.currentUser.revokedBadges = nextRevoked;
+        }
         autoPersistIfEnabled();
         render();
         showToast(
@@ -6519,6 +6880,9 @@
 
       const existingTargetBadges = Array.isArray(curU.unlockedBadges) ? curU.unlockedBadges : [];
       const nextTargetBadges = Array.from(new Set([...existingTargetBadges, EARLY_SUPPORTER_BADGE]));
+      const nextTargetGrantedAt = { ...(curU.grantedBadgesAt || {}), [EARLY_SUPPORTER_BADGE]: nowIso };
+      const nextTargetRevoked = { ...(curU.revokedBadges || {}) };
+      delete nextTargetRevoked[EARLY_SUPPORTER_BADGE];
 
       updatedSnap.currentUser = {
         ...curU,
@@ -6528,7 +6892,9 @@
         premiumPlan: tierName,
         premiumExpiresAt: nextExpIso,
         premiumUpdatedAt: nowIso,
-        unlockedBadges: nextTargetBadges
+        unlockedBadges: nextTargetBadges,
+        grantedBadgesAt: nextTargetGrantedAt,
+        revokedBadges: nextTargetRevoked
       };
 
       const targetStorageKey = getUserStorageKey(targetUsername);
@@ -6560,26 +6926,56 @@
       );
     }
 
-    async function ceoGrantEarlySupporterBadge() {
+    async function ceoManageSpecialBadge(badgeTitle, action = 'give', inputId = 'ceo-badge-target-user') {
       if (!state.currentUser || !state.currentUser.isOwner) return;
-      const uEl = document.getElementById('ceo-sub-target-user');
-      const rawUser = ((uEl ? uEl.value : state.ceoSubTargetUser) || '').trim().toLowerCase().replace(/^@/, '').replace(/\s+/g, '_');
-      if (rawUser) state.ceoSubTargetUser = rawUser;
+      const uEl = document.getElementById(inputId);
+      const fallbackUser = inputId === 'ceo-sub-target-user' ? state.ceoSubTargetUser : state.ceoBadgeTargetUser;
+      const rawUser = ((uEl ? uEl.value : fallbackUser) || '').trim().toLowerCase().replace(/^@/, '').replace(/\s+/g, '_');
+      if (rawUser) {
+        if (inputId === 'ceo-sub-target-user') state.ceoSubTargetUser = rawUser;
+        else state.ceoBadgeTargetUser = rawUser;
+      }
       if (!rawUser) {
         showToast(state.lang === 'ar' ? '😾 اختر أو اكتب اسم مستخدم حالي!' : '😾 Please enter or select an existing username!');
         return;
       }
       const targetUsername = (rawUser === 'captain_purr' || rawUser === 'owner') ? 'abood' : rawUser;
       const nowIso = new Date().toISOString();
+      const isGive = action === 'give';
+
+      const applyBadgeMutation = (uObj) => {
+        const nextBadges = new Set(Array.isArray(uObj.unlockedBadges) ? uObj.unlockedBadges : []);
+        const nextGranted = { ...(uObj.grantedBadgesAt && typeof uObj.grantedBadgesAt === 'object' ? uObj.grantedBadgesAt : {}) };
+        const nextRevoked = { ...(uObj.revokedBadges && typeof uObj.revokedBadges === 'object' ? uObj.revokedBadges : {}) };
+        let nextEquipped = uObj.equippedBadge || '';
+
+        if (isGive) {
+          nextBadges.add(badgeTitle);
+          nextGranted[badgeTitle] = nowIso;
+          delete nextRevoked[badgeTitle];
+        } else {
+          nextBadges.delete(badgeTitle);
+          nextRevoked[badgeTitle] = nowIso;
+          if (nextEquipped === badgeTitle) nextEquipped = '';
+        }
+        return {
+          ...uObj,
+          unlockedBadges: Array.from(nextBadges),
+          grantedBadgesAt: nextGranted,
+          revokedBadges: nextRevoked,
+          equippedBadge: nextEquipped
+        };
+      };
 
       if (targetUsername === (state.currentUser.username || 'abood').toLowerCase()) {
-        if (!Array.isArray(state.currentUser.unlockedBadges)) state.currentUser.unlockedBadges = [];
-        if (!state.currentUser.unlockedBadges.includes(EARLY_SUPPORTER_BADGE)) {
-          state.currentUser.unlockedBadges.push(EARLY_SUPPORTER_BADGE);
-        }
+        state.currentUser = applyBadgeMutation(state.currentUser);
         autoPersistIfEnabled();
         render();
-        showToast(`🌟 Granted permanent ${EARLY_SUPPORTER_BADGE} badge to @${targetUsername}!`);
+        showToast(
+          isGive
+            ? (state.lang === 'ar' ? `🏅 تم منح شارة ${badgeTitle} لحساب @${targetUsername}!` : `🏅 Granted ${badgeTitle} badge to @${targetUsername}!`)
+            : (state.lang === 'ar' ? `🗑️ تم إزالة شارة ${badgeTitle} من حساب @${targetUsername}!` : `🗑️ Removed ${badgeTitle} badge from @${targetUsername}!`)
+        );
         return;
       }
 
@@ -6588,17 +6984,21 @@
       const acc = accounts[targetUsername];
       const targetSnap = chooseBestSnapshot(acc && acc.snapshot, cloudSnap);
       if (!acc && !targetSnap) {
-        showToast(`😾 Existing user @${targetUsername} was not found!`);
+        showToast(
+          state.lang === 'ar'
+            ? `😾 المستخدم @${targetUsername} غير موجود!`
+            : `😾 Existing user @${targetUsername} was not found!`
+        );
         return;
       }
-      const updatedSnap = targetSnap ? { ...targetSnap } : { version: 5, currentUser: { username: targetUsername, displayName: (acc && acc.displayName) || targetUsername, meowCoins: 250, meowBucks: 0 } };
+
+      const updatedSnap = targetSnap
+        ? { ...targetSnap }
+        : { version: 5, currentUser: { username: targetUsername, displayName: (acc && acc.displayName) || targetUsername, meowCoins: 250, meowBucks: 0 } };
       updatedSnap.savedAt = nowIso;
       const curU = updatedSnap.currentUser || { username: targetUsername };
-      const prevBadges = Array.isArray(curU.unlockedBadges) ? curU.unlockedBadges : [];
-      updatedSnap.currentUser = {
-        ...curU,
-        unlockedBadges: Array.from(new Set([...prevBadges, EARLY_SUPPORTER_BADGE]))
-      };
+      updatedSnap.currentUser = applyBadgeMutation(curU);
+
       try { localStorage.setItem(getUserStorageKey(targetUsername), JSON.stringify(updatedSnap)); } catch (e) {}
       accounts[targetUsername] = {
         ...(acc || {}),
@@ -6615,7 +7015,15 @@
         body: JSON.stringify(updatedSnap)
       }).catch(() => {});
       render();
-      showToast(`🌟 Granted permanent ${EARLY_SUPPORTER_BADGE} badge to @${targetUsername}!`);
+      showToast(
+        isGive
+          ? (state.lang === 'ar' ? `🏅 تم منح شارة ${badgeTitle} لحساب @${targetUsername}!` : `🏅 Granted ${badgeTitle} badge to @${targetUsername}!`)
+          : (state.lang === 'ar' ? `🗑️ تم إزالة شارة ${badgeTitle} من حساب @${targetUsername}!` : `🗑️ Removed ${badgeTitle} badge from @${targetUsername}!`)
+      );
+    }
+
+    async function ceoGrantEarlySupporterBadge() {
+      return ceoManageSpecialBadge(EARLY_SUPPORTER_BADGE, 'give', 'ceo-sub-target-user');
     }
 
     async function ceoRevokeSubscription() {
@@ -7783,6 +8191,8 @@
               <button class="auth-tab ${state.authTab === 'signup' ? 'active' : ''}" onclick="state.authTab='signup';render()">${L.signUpTab}</button>
             </div>
 
+            ${renderHumanVerificationCard()}
+
             ${state.authTab === 'signin' ? `
               <div style="font-size:12px;font-weight:700;color:var(--text-secondary);margin-bottom:4px">${L.usernameLabel}</div>
               <input id="auth-username" class="composer-input" style="width:100%;margin-bottom:10px" placeholder="Enter your username..." value="" />
@@ -7899,11 +8309,41 @@
       state._clearChatInputOnNextRender = false;
 
       if (!state.isSignedIn) {
+        const wasOnAuthPortal = (_lastRenderedViewKey === 'auth_portal');
+        const authFieldIds = [
+          'auth-username', 'auth-password',
+          'signup-username', 'signup-display', 'signup-emoji', 'signup-password', 'signup-referral',
+          'google-auth-email', 'google-auth-name', 'google-auth-password', 'google-auth-ref'
+        ];
+        const savedAuthValues = {};
+        if (wasOnAuthPortal) {
+          for (const fid of authFieldIds) {
+            const el = document.getElementById(fid);
+            if (el) savedAuthValues[fid] = el.value;
+          }
+        }
         _lastRenderedViewKey = 'auth_portal';
         app.innerHTML = `
           ${renderAuthPortal()}
           ${state.toast ? `<div class="toast-box">${withMeowBucksIcons(escapeHtml(state.toast), 18)}</div>` : ''}
         `;
+        if (wasOnAuthPortal) {
+          for (const [fid, val] of Object.entries(savedAuthValues)) {
+            const el = document.getElementById(fid);
+            if (el && el.value !== val) el.value = val;
+          }
+          if (savedActiveId) {
+            const restored = document.getElementById(savedActiveId);
+            if (restored) {
+              try {
+                restored.focus({ preventScroll: true });
+                if (typeof savedSelStart === 'number' && typeof savedSelEnd === 'number' && restored.setSelectionRange) {
+                  restored.setSelectionRange(savedSelStart, savedSelEnd);
+                }
+              } catch (e) {}
+            }
+          }
+        }
         return;
       }
 
@@ -9403,16 +9843,16 @@
             const specialOwned = (Array.isArray(state.currentUser.unlockedBadges) ? state.currentUser.unlockedBadges : [])
               .filter(t => t && !shopTitles.has(t) && t !== '👑 Supreme Loaf' && t !== '🐾 Day One Paws' && t !== '🐾 New Kitty' && t !== '💎 Lifetime Premium');
             return specialOwned.map(title => {
-              const isPermanent = title === EARLY_SUPPORTER_BADGE;
+              const isPermanent = title === EARLY_SUPPORTER_BADGE || title === VERIFIED_BADGE;
               const isEq = isPermanent ? true : (state.currentUser.equippedBadge === title);
               return `
-                <div class="quest-card" style="justify-content:space-between;border-color:rgba(255,209,102,0.45)">
+                <div class="quest-card" style="justify-content:space-between;border-color:${title === VERIFIED_BADGE ? 'rgba(56,189,248,0.55)' : 'rgba(255,209,102,0.45)'}">
                   <div>
                     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
                       ${renderBadgeTag(title)}
-                      <span class="badge-tag" style="color:var(--mint);border-color:rgba(67,217,173,0.45);font-size:10.5px">${isPermanent ? '🌟 Permanent Limited-Edition Badge' : '✨ Event / Milestone Unlock'}</span>
+                      <span class="badge-tag" style="color:var(--mint);border-color:rgba(67,217,173,0.45);font-size:10.5px">${title === VERIFIED_BADGE ? '✅ Official Verified Account' : (title === EARLY_SUPPORTER_BADGE ? '🌟 Permanent Limited-Edition Badge' : '✨ Event / Milestone Unlock')}</span>
                     </div>
-                    <div style="color:var(--text-secondary);font-size:12.5px;margin-top:6px">${isPermanent ? 'Exclusive Early Supporter badge — permanently equipped and never replaced by other badges!' : 'Exclusive unlocked profile badge — equip it to display next to your name in chat!'}</div>
+                    <div style="color:var(--text-secondary);font-size:12.5px;margin-top:6px">${title === VERIFIED_BADGE ? 'Official Verified badge granted by the CatMsg Owner — permanently displayed next to your name!' : (title === EARLY_SUPPORTER_BADGE ? 'Exclusive Early Supporter badge — permanently equipped and never replaced by other badges!' : 'Exclusive unlocked profile badge — equip it to display next to your name in chat!')}</div>
                   </div>
                   <button class="btn-gold" onclick="buyOrEquipBadge('${escapeHtml(title)}', 0, 0)">
                     ${isEq ? L.equippedWord : L.equipBadgeBtn}
@@ -9799,6 +10239,52 @@
                 <button class="btn-outline" style="width:100%;margin-top:8px;justify-content:center;color:#FFE082;border-color:rgba(255,209,102,0.55)" onclick="ceoGrantEarlySupporterBadge()">
                   🌟 Grant Permanent Early Supporter Badge to User
                 </button>
+              </div>
+
+              <!-- 2B. GIVE OR REMOVE SPECIAL BADGES (✅ VERIFIED & 🌟 EARLY SUPPORTER) -->
+              <div class="ceo-panel-card" style="border-color:rgba(56,189,248,0.6);background:linear-gradient(135deg,rgba(56,189,248,0.14),rgba(199,125,255,0.12))">
+                <div style="font-weight:900;font-size:13.5px;color:#7DD3FC;letter-spacing:0.4px;margin-bottom:6px">
+                  🏅 Give or Remove Badges (✅ Verified & 🌟 Early Supporter)
+                </div>
+                <div style="font-size:11.5px;color:var(--text-secondary);margin-bottom:8px">
+                  Select any registered user below to grant or remove their <strong>✅ Verified</strong> or <strong>🌟 Early Supporter</strong> badge globally.
+                </div>
+                <input id="ceo-badge-target-user" class="composer-input" style="width:100%;padding:9px 12px;margin-bottom:8px" placeholder="Existing username (e.g. abood)..." value="${escapeHtml(state.ceoBadgeTargetUser || 'abood')}" oninput="state.ceoBadgeTargetUser=this.value" />
+
+                <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">
+                  ${registeredUsernames.map(u => {
+                    const accObj = accounts[u];
+                    const uObj = (u === (state.currentUser.username || 'abood').toLowerCase())
+                      ? state.currentUser
+                      : ((accObj && accObj.snapshot && accObj.snapshot.currentUser) || {});
+                    const ub = Array.isArray(uObj.unlockedBadges) ? uObj.unlockedBadges : [];
+                    const hasVer = ub.includes(VERIFIED_BADGE) && !isBadgeExplicitlyRevoked(uObj, VERIFIED_BADGE);
+                    const hasEs = ub.includes(EARLY_SUPPORTER_BADGE) && !isBadgeExplicitlyRevoked(uObj, EARLY_SUPPORTER_BADGE);
+                    const icons = `${hasVer ? ' ✅' : ''}${hasEs ? ' 🌟' : ''}`;
+                    return `
+                      <button class="btn-outline" style="padding:5px 10px;font-size:11.5px;border-color:${(state.ceoBadgeTargetUser || 'abood') === u ? '#7DD3FC' : 'rgba(56,189,248,0.4)'}" onclick="state.ceoBadgeTargetUser='${escapeHtml(u)}';const el=document.getElementById('ceo-badge-target-user');if(el){el.value=state.ceoBadgeTargetUser}">
+                        @${escapeHtml(u)}${icons}
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
+                  <button class="btn-primary" style="background:linear-gradient(135deg,#0284C7,#38BDF8);border-color:#38BDF8;justify-content:center;padding:9px 10px;font-size:12px" onclick="ceoManageSpecialBadge(VERIFIED_BADGE, 'give', 'ceo-badge-target-user')">
+                    ✅ Give Verified
+                  </button>
+                  <button class="btn-outline" style="color:var(--coral);border-color:rgba(255,107,107,0.5);justify-content:center;padding:9px 10px;font-size:12px" onclick="ceoManageSpecialBadge(VERIFIED_BADGE, 'remove', 'ceo-badge-target-user')">
+                    ❌ Remove Verified
+                  </button>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+                  <button class="btn-gold" style="justify-content:center;padding:9px 10px;font-size:12px" onclick="ceoManageSpecialBadge(EARLY_SUPPORTER_BADGE, 'give', 'ceo-badge-target-user')">
+                    🌟 Give Early Supporter
+                  </button>
+                  <button class="btn-outline" style="color:var(--coral);border-color:rgba(255,107,107,0.5);justify-content:center;padding:9px 10px;font-size:12px" onclick="ceoManageSpecialBadge(EARLY_SUPPORTER_BADGE, 'remove', 'ceo-badge-target-user')">
+                    ❌ Remove Early Supporter
+                  </button>
+                </div>
               </div>
 
               <!-- 3. CREATE & MANAGE SECRET CODES FOR MEOWCOINS & MEOW BUCKS -->
