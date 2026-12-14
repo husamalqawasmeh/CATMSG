@@ -266,6 +266,71 @@
       flex-shrink: 0;
     }
 
+    /* SHOP PROFILE FRAMES */
+    @keyframes pfRainbowSpin {
+      0% { box-shadow: 0 0 0 2.5px #FF6B9D, 0 0 12px rgba(255,107,157,0.75); border-color: #FF6B9D; }
+      25% { box-shadow: 0 0 0 2.5px #FFD166, 0 0 12px rgba(255,209,102,0.75); border-color: #FFD166; }
+      50% { box-shadow: 0 0 0 2.5px #43D9AD, 0 0 12px rgba(67,217,173,0.75); border-color: #43D9AD; }
+      75% { box-shadow: 0 0 0 2.5px #5CE1E6, 0 0 12px rgba(92,225,230,0.75); border-color: #5CE1E6; }
+      100% { box-shadow: 0 0 0 2.5px #FF6B9D, 0 0 12px rgba(255,107,157,0.75); border-color: #FF6B9D; }
+    }
+    @keyframes pfGlowPulse {
+      0%, 100% { filter: brightness(1); }
+      50% { filter: brightness(1.18); }
+    }
+    .pf-frame {
+      border-style: solid !important;
+      border-width: 2.5px !important;
+      overflow: visible !important;
+    }
+    .pf-neon-cyan {
+      border-color: #5CE1E6 !important;
+      box-shadow: 0 0 0 2px rgba(157,123,255,0.65), 0 0 12px rgba(92,225,230,0.8) !important;
+      animation: pfGlowPulse 2.4s ease-in-out infinite;
+    }
+    .pf-sakura-bloom {
+      border-color: #F472B6 !important;
+      box-shadow: 0 0 0 2px rgba(253,230,138,0.65), 0 0 12px rgba(244,114,182,0.8) !important;
+    }
+    .pf-golden-crown {
+      border-color: #FFD166 !important;
+      box-shadow: 0 0 0 2px rgba(217,119,6,0.75), 0 0 14px rgba(255,209,102,0.85) !important;
+      animation: pfGlowPulse 2.2s ease-in-out infinite;
+    }
+    .pf-flame-paw {
+      border-color: #F97316 !important;
+      box-shadow: 0 0 0 2px rgba(239,68,68,0.8), 0 0 14px rgba(249,115,22,0.85) !important;
+      animation: pfGlowPulse 1.8s ease-in-out infinite;
+    }
+    .pf-cosmic-galaxy {
+      border-color: #A855F7 !important;
+      box-shadow: 0 0 0 2px rgba(56,189,248,0.75), 0 0 14px rgba(168,85,247,0.85) !important;
+    }
+    .pf-rainbow-cat {
+      border-color: #FF6B9D !important;
+      animation: pfRainbowSpin 3.2s linear infinite !important;
+    }
+    .pf-emerald-gamer {
+      border-color: #10B981 !important;
+      box-shadow: 0 0 0 2px rgba(52,211,153,0.75), 0 0 14px rgba(16,185,129,0.85) !important;
+      animation: pfGlowPulse 2s ease-in-out infinite;
+    }
+    .pf-diamond-frost {
+      border-color: #E0F2FE !important;
+      box-shadow: 0 0 0 2px rgba(56,189,248,0.85), 0 0 16px rgba(125,211,252,0.95) !important;
+      animation: pfGlowPulse 2.2s ease-in-out infinite;
+    }
+    .pf-charm {
+      position: absolute;
+      top: -6px;
+      inset-inline-end: -6px;
+      font-size: 12px;
+      line-height: 1;
+      pointer-events: none;
+      filter: drop-shadow(0 1px 3px rgba(0,0,0,0.85));
+      z-index: 2;
+    }
+
     .status-dot {
       position: absolute;
       inset-inline-end: -1px;
@@ -3062,6 +3127,149 @@
       showToast(state.lang === 'ar' ? `🎉 تم شراء وتفعيل غلاف "${banner.nameAr}" مقابل ${effectiveCost} 🪙!` : `🎉 Bought & equipped "${banner.name}" for ${effectiveCost} 🪙!`);
     }
 
+    const SHOP_FRAMES = [
+      {
+        id: 'frame_neon_cyan',
+        name: '⚡ Cyber Neon Ring',
+        nameAr: '⚡ حلقة النيون السماوي',
+        description: 'Electric cyan & violet neon ring pulsing around your cat avatar.',
+        descriptionAr: 'حلقة نيون سماوية وبنفسجية متوهجة حول صورتك.',
+        priceCoins: 60,
+        cssClass: 'pf-neon-cyan',
+        charm: '⚡'
+      },
+      {
+        id: 'frame_sakura_bloom',
+        name: '🌸 Sakura Petal Ring',
+        nameAr: '🌸 إطار أزهار الساكورا',
+        description: 'Soft cherry-blossom pink aura with a floating sakura charm.',
+        descriptionAr: 'هالة وردية ناعمة مع زهرة ساكورا عائمة.',
+        priceCoins: 80,
+        cssClass: 'pf-sakura-bloom',
+        charm: '🌸'
+      },
+      {
+        id: 'frame_golden_crown',
+        name: '👑 Royal Gold Halo',
+        nameAr: '👑 الهالة الذهبية الملكية',
+        description: 'Gleaming imperial gold ring crowned with a tiny golden crown.',
+        descriptionAr: 'حلقة ذهبية ملكية متألقة مع تاج ذهبي صغير.',
+        priceCoins: 120,
+        cssClass: 'pf-golden-crown',
+        charm: '👑'
+      },
+      {
+        id: 'frame_flame_paw',
+        name: '🔥 Infernal Ember Ring',
+        nameAr: '🔥 إطار اللهب المتوهج',
+        description: 'Blazing molten orange and crimson fire halo for fierce cats.',
+        descriptionAr: 'هالة نارية متوهجة باللونين البرتقالي والقرمزي.',
+        priceCoins: 140,
+        cssClass: 'pf-flame-paw',
+        charm: '🔥'
+      },
+      {
+        id: 'frame_cosmic_galaxy',
+        name: '🌌 Cosmic Starlight',
+        nameAr: '🌌 ضوء النجوم الكوني',
+        description: 'Deep space purple-cyan galaxy ring with sparkling starlight.',
+        descriptionAr: 'حلقة مجرية بنفسجية وسماوية ببريق النجوم.',
+        priceCoins: 160,
+        cssClass: 'pf-cosmic-galaxy',
+        charm: '✨'
+      },
+      {
+        id: 'frame_emerald_gamer',
+        name: '🎮 Pro Gamer Circuit',
+        nameAr: '🎮 إطار الجيمر الاحترافي',
+        description: 'Neon emerald RGB gamer glow with a pro controller charm.',
+        descriptionAr: 'توهج أخضر نيون احترافي مع شعار يد التحكم.',
+        priceCoins: 180,
+        cssClass: 'pf-emerald-gamer',
+        charm: '🎮'
+      },
+      {
+        id: 'frame_rainbow_cat',
+        name: '🌈 Prismatic Rainbow',
+        nameAr: '🌈 قوس قزح المتغير',
+        description: 'Vibrant animated rainbow ring smoothly cycling through neon colors!',
+        descriptionAr: 'إطار قوس قزح متحرك يتبدل بسلاسة بين ألوان النيون!',
+        priceCoins: 200,
+        cssClass: 'pf-rainbow-cat',
+        charm: '🌈'
+      },
+      {
+        id: 'frame_diamond_frost',
+        name: '💎 Crystal Diamond',
+        nameAr: '💎 الألماس الكريستالي',
+        description: 'Radiant icy diamond-blue luxury halo with a shimmering gem.',
+        descriptionAr: 'هالة ألماسية متلألئة فاخرة مع جوهرة لامعة.',
+        priceCoins: 250,
+        cssClass: 'pf-diamond-frost',
+        charm: '💎'
+      }
+    ];
+
+    function getProfileFrameSpec(frameIdOrUser) {
+      if (!frameIdOrUser) return null;
+      const fid = typeof frameIdOrUser === 'string'
+        ? frameIdOrUser
+        : (frameIdOrUser.equippedFrame || frameIdOrUser.senderFrame || null);
+      if (!fid) return null;
+      return SHOP_FRAMES.find(f => f.id === fid) || null;
+    }
+
+    function getAvatarFrameClass(frameIdOrUser) {
+      const spec = getProfileFrameSpec(frameIdOrUser);
+      return spec ? ` pf-frame ${spec.cssClass}` : '';
+    }
+
+    function renderAvatarFrameCharm(frameIdOrUser, sizePx = 36) {
+      const spec = getProfileFrameSpec(frameIdOrUser);
+      if (!spec || !spec.charm) return '';
+      const fontSz = sizePx >= 50 ? 15 : (sizePx <= 30 ? 10 : 12);
+      return `<span class="pf-charm" style="font-size:${fontSz}px">${spec.charm}</span>`;
+    }
+
+    function buyOrEquipFrame(frameId) {
+      const frame = SHOP_FRAMES.find(f => f.id === frameId);
+      if (!frame) return;
+      if (!Array.isArray(state.currentUser.unlockedFrames)) state.currentUser.unlockedFrames = [];
+      const owned = state.currentUser.unlockedFrames.includes(frame.id);
+      if (owned) {
+        if (state.currentUser.equippedFrame === frame.id) {
+          state.currentUser.equippedFrame = null;
+          autoPersistIfEnabled();
+          render();
+          showToast(state.lang === 'ar' ? '✨ تم إلغاء تفعيل إطار الصورة.' : '✨ Unequipped Profile Frame.');
+        } else {
+          state.currentUser.equippedFrame = frame.id;
+          autoPersistIfEnabled();
+          render();
+          showToast(state.lang === 'ar' ? `✨ تم تفعيل إطار "${frame.nameAr}"!` : `✨ Equipped Profile Frame "${frame.name}"!`);
+        }
+        return;
+      }
+      const effectiveCost = getEffectiveCoinPrice(frame.priceCoins);
+      if ((state.currentUser.meowCoins || 0) < effectiveCost) {
+        showToast(state.lang === 'ar' ? `😾 تحتاج إلى ${effectiveCost} عملة مياو!` : `😾 Need ${effectiveCost} MeowCoins!`);
+        return;
+      }
+      state.currentUser.meowCoins -= effectiveCost;
+      state.currentUser.unlockedFrames.push(frame.id);
+      state.currentUser.equippedFrame = frame.id;
+      autoPersistIfEnabled();
+      render();
+      showToast(state.lang === 'ar' ? `🎉 تم شراء وتفعيل إطار "${frame.nameAr}" مقابل ${effectiveCost} 🪙!` : `🎉 Bought & equipped "${frame.name}" for ${effectiveCost} 🪙!`);
+    }
+
+    function unequipProfileFrame() {
+      state.currentUser.equippedFrame = null;
+      autoPersistIfEnabled();
+      render();
+      showToast(state.lang === 'ar' ? '✨ تم إزالة إطار الصورة.' : '✨ Removed Profile Frame.');
+    }
+
     function getUserSubscriptionDisplayName(user = state.currentUser, lang = state.lang) {
       const tier = getUserPremiumTier(user);
       const rem = getPremiumDaysRemaining(user);
@@ -3832,6 +4040,13 @@
         const bannersB = Array.isArray(snapB.currentUser && snapB.currentUser.unlockedBanners) ? snapB.currentUser.unlockedBanners : [];
         winner.currentUser.unlockedBanners = Array.from(new Set([...bannersA, ...bannersB]));
 
+        const framesA = Array.isArray(snapA.currentUser && snapA.currentUser.unlockedFrames) ? snapA.currentUser.unlockedFrames : [];
+        const framesB = Array.isArray(snapB.currentUser && snapB.currentUser.unlockedFrames) ? snapB.currentUser.unlockedFrames : [];
+        winner.currentUser.unlockedFrames = Array.from(new Set([...framesA, ...framesB]));
+        if (winner.currentUser.equippedFrame === undefined) {
+          winner.currentUser.equippedFrame = (snapB.currentUser && snapB.currentUser.equippedFrame) || (snapA.currentUser && snapA.currentUser.equippedFrame) || null;
+        }
+
         const banTimeA = (snapA.currentUser && snapA.currentUser.profileBanner && snapA.currentUser.profileBanner.updatedAt) ? (Date.parse(snapA.currentUser.profileBanner.updatedAt) || 0) : 0;
         const banTimeB = (snapB.currentUser && snapB.currentUser.profileBanner && snapB.currentUser.profileBanner.updatedAt) ? (Date.parse(snapB.currentUser.profileBanner.updatedAt) || 0) : 0;
         if (banTimeB > banTimeA && snapB.currentUser && snapB.currentUser.profileBanner) {
@@ -4166,6 +4381,9 @@
         const snapBanners = Array.isArray(snap.currentUser && snap.currentUser.unlockedBanners) ? snap.currentUser.unlockedBanners : [];
         const curBanners = Array.isArray(state.currentUser.unlockedBanners) ? state.currentUser.unlockedBanners : [];
 
+        const snapFrames = Array.isArray(snap.currentUser && snap.currentUser.unlockedFrames) ? snap.currentUser.unlockedFrames : [];
+        const curFrames = Array.isArray(state.currentUser.unlockedFrames) ? state.currentUser.unlockedFrames : [];
+
         const snapRefUsers = Array.isArray(snap.currentUser && snap.currentUser.claimedReferralUsernames) ? snap.currentUser.claimedReferralUsernames : [];
         const curRefUsers = Array.isArray(state.currentUser.claimedReferralUsernames) ? state.currentUser.claimedReferralUsernames : [];
 
@@ -4204,6 +4422,8 @@
           revokedBadges: appliedBadgeMerge.revokedBadges,
           unlockedStickerIds: Array.from(new Set([...curStickers, ...snapStickers])),
           unlockedBanners: Array.from(new Set([...curBanners, ...snapBanners])),
+          unlockedFrames: Array.from(new Set([...curFrames, ...snapFrames])),
+          equippedFrame: (snap.currentUser && snap.currentUser.equippedFrame !== undefined) ? snap.currentUser.equippedFrame : (state.currentUser.equippedFrame || null),
           redeemedCodes: Array.from(new Set([...curCodes, ...snapCodes])),
           referredBy: (snap.currentUser && snap.currentUser.referredBy) || state.currentUser.referredBy || '',
           claimedReferralUsernames: Array.from(new Set([...curRefUsers, ...snapRefUsers])),
@@ -5353,12 +5573,12 @@
         });
         showToast(
           state.lang === 'ar'
-            ? '✅ تم التحقق! أنت إنسان بالتأكيد — يمكنك المتابعة الآن.'
+            ? '✅ تم التحقق! ستحصل تلقائياً على دور ✅ Verified عند تسجيل الدخول.'
             : state.lang === 'zh'
-            ? '✅ 人类验证通过！你现在可以登录或注册了。'
+            ? '✅ 人类验证通过！登录后你将自动获得 ✅ Verified 认证身份。'
             : state.lang === 'ru'
-            ? '✅ Проверка пройдена! Вы человек — теперь можно войти.'
-            : '✅ Human check passed! You can now sign in or sign up.'
+            ? '✅ Проверка пройдена! Вы автоматически получите роль ✅ Verified при входе.'
+            : '✅ Human check passed! You will automatically get the ✅ Verified role upon signing in.'
         );
       } else {
         preserveAuthPortalInputsAndRender(() => {
@@ -5386,6 +5606,28 @@
         state.humanTest = createHumanVerificationQuestion();
         try { sessionStorage.removeItem(HUMAN_TEST_SESSION_KEY); } catch (e) {}
       });
+    }
+
+    function grantVerifiedRoleFromCaptcha(userObj = state.currentUser) {
+      if (!userObj || !isHumanTestPassed()) return false;
+      if (isBadgeExplicitlyRevoked(userObj, VERIFIED_BADGE)) return false;
+      const nowIso = new Date().toISOString();
+      if (!Array.isArray(userObj.unlockedBadges)) userObj.unlockedBadges = [];
+      let changed = false;
+      if (!userObj.unlockedBadges.includes(VERIFIED_BADGE)) {
+        userObj.unlockedBadges.push(VERIFIED_BADGE);
+        changed = true;
+      }
+      if (!userObj.grantedBadgesAt || !userObj.grantedBadgesAt[VERIFIED_BADGE]) {
+        userObj.grantedBadgesAt = { ...(userObj.grantedBadgesAt || {}), [VERIFIED_BADGE]: nowIso };
+        changed = true;
+      }
+      if (!userObj.isOwner && (!userObj.roleTitle || userObj.roleTitle === 'Kitten' || userObj.roleTitle === 'Cat Member')) {
+        userObj.roleTitle = '✅ Verified';
+        userObj.roleColor = '#38BDF8';
+        changed = true;
+      }
+      return changed;
     }
 
     function requireHumanVerificationPassed() {
@@ -5635,6 +5877,7 @@
       }
 
       await syncReferralsFromCloud();
+      grantVerifiedRoleFromCaptcha(state.currentUser);
       state.isSignedIn = true;
       state.showGoogleAuthPanel = false;
       setVerifiedAuthSession(username);
@@ -5711,6 +5954,7 @@
       state.users = normalizeUsersToMeowAi(state.users, state.currentUser.removedFriendIds);
       state.quests = ensureAllUsersQuestsMerged(state.quests);
       await syncReferralsFromCloud();
+      grantVerifiedRoleFromCaptcha(state.currentUser);
       state.isSignedIn = true;
       setVerifiedAuthSession('abood');
       syncAccountsFromCloud();
@@ -5825,6 +6069,7 @@
       }
 
       await syncReferralsFromCloud();
+      grantVerifiedRoleFromCaptcha(state.currentUser);
       state.isSignedIn = true;
       setVerifiedAuthSession(username);
       autoPersistIfEnabled();
@@ -5937,6 +6182,8 @@
         }
       }
 
+      grantVerifiedRoleFromCaptcha(state.currentUser);
+
       accounts[username] = {
         username,
         displayName,
@@ -5947,6 +6194,7 @@
       saveStoredAccounts(accounts);
 
       await syncReferralsFromCloud();
+      grantVerifiedRoleFromCaptcha(state.currentUser);
       state.isSignedIn = true;
       setVerifiedAuthSession(username);
       autoPersistIfEnabled();
@@ -6963,22 +7211,34 @@
         const nextGranted = { ...(uObj.grantedBadgesAt && typeof uObj.grantedBadgesAt === 'object' ? uObj.grantedBadgesAt : {}) };
         const nextRevoked = { ...(uObj.revokedBadges && typeof uObj.revokedBadges === 'object' ? uObj.revokedBadges : {}) };
         let nextEquipped = uObj.equippedBadge || '';
+        let nextRoleTitle = uObj.roleTitle;
+        let nextRoleColor = uObj.roleColor;
 
         if (isGive) {
           nextBadges.add(badgeTitle);
           nextGranted[badgeTitle] = nowIso;
           delete nextRevoked[badgeTitle];
+          if (badgeTitle === VERIFIED_BADGE && !uObj.isOwner && (!nextRoleTitle || nextRoleTitle === 'Kitten' || nextRoleTitle === 'Cat Member')) {
+            nextRoleTitle = '✅ Verified';
+            nextRoleColor = '#38BDF8';
+          }
         } else {
           nextBadges.delete(badgeTitle);
           nextRevoked[badgeTitle] = nowIso;
           if (nextEquipped === badgeTitle) nextEquipped = '';
+          if (badgeTitle === VERIFIED_BADGE && nextRoleTitle === '✅ Verified') {
+            nextRoleTitle = 'Cat Member';
+            nextRoleColor = '#43D9AD';
+          }
         }
         return {
           ...uObj,
           unlockedBadges: Array.from(nextBadges),
           grantedBadgesAt: nextGranted,
           revokedBadges: nextRevoked,
-          equippedBadge: nextEquipped
+          equippedBadge: nextEquipped,
+          roleTitle: nextRoleTitle,
+          roleColor: nextRoleColor
         };
       };
 
@@ -7896,6 +8156,7 @@
         recipientUsername: partnerUsername,
         senderName: state.currentUser.displayName,
         senderAvatar: state.currentUser.avatarEmoji,
+        senderFrame: state.currentUser.equippedFrame || null,
         senderRoleColor: state.currentUser.roleColor,
         senderIsOwner: !!state.currentUser.isOwner,
         senderBadges: getEquippedBadgesList(state.currentUser),
@@ -8464,10 +8725,6 @@
             <div class="rail-btn-wrap" onclick="state.modal='editProfile';render()" title="${L.settingsTitle}">
               <div class="rail-btn" style="font-size:19px">⚙️</div>
             </div>
-
-            <div class="rail-btn-wrap" onclick="openSignInModal()" title="${L.signOutBtn}">
-              <div class="rail-btn" style="font-size:18px">🔑</div>
-            </div>
           </div>
 
           <!-- 2. CHANNEL / DM SIDEBAR -->
@@ -8494,8 +8751,9 @@
             </div>
 
             <div class="user-pod">
-              <div class="avatar-wrap" onclick="cyclePresence()" title="${state.currentUser.presence}">
+              <div class="avatar-wrap${getAvatarFrameClass(state.currentUser)}" onclick="cyclePresence()" title="${state.currentUser.presence}">
                 ${state.currentUser.avatarEmoji}
+                ${renderAvatarFrameCharm(state.currentUser, 36)}
                 <div class="status-dot" style="background:${state.currentUser.presenceColor}"></div>
               </div>
               <div style="flex:1;min-width:0;cursor:pointer" onclick="state.modal='editProfile';render()">
@@ -8509,7 +8767,6 @@
                 </div>
               </div>
               <button class="icon-btn" title="${L.settingsTitle}" onclick="state.modal='editProfile';render()">⚙️</button>
-              <button class="icon-btn" title="${L.signOutBtn}" onclick="openSignInModal()">🔑</button>
             </div>
           </div>
 
@@ -9096,7 +9353,10 @@
             </div>
           ` : ''}
           <div class="msg-row">
-            <div class="avatar-wrap" style="width:40px;height:40px;font-size:21px;cursor:default">${m.senderAvatar}</div>
+            ${(() => {
+              const msgFrame = m.senderFrame || ((m.senderId === state.currentUser.id || normalizeCanonicalUsername(m.senderUsername) === normalizeCanonicalUsername(state.currentUser.username)) ? state.currentUser.equippedFrame : null);
+              return `<div class="avatar-wrap${getAvatarFrameClass(msgFrame)}" style="width:40px;height:40px;font-size:21px;cursor:default">${m.senderAvatar}${renderAvatarFrameCharm(msgFrame, 40)}</div>`;
+            })()}
             <div style="flex:1;min-width:0">
               <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
                 <span style="font-weight:800;font-size:14.5px;color:${m.senderRoleColor || '#F4F1FA'}">${escapeHtml(m.senderName)}</span>
@@ -9857,6 +10117,33 @@
           </div>
 
           <div style="font-weight:900;font-size:13px;color:var(--text-secondary);letter-spacing:0.8px;margin:28px 0 12px">
+            ✨ PROFILE FRAMES (STYLISH GLOWING RINGS AROUND YOUR AVATAR)
+          </div>
+
+          <div class="shop-grid" style="grid-template-columns:repeat(auto-fill,minmax(200px,1fr))">
+            ${SHOP_FRAMES.map(fr => {
+              const owned = Array.isArray(state.currentUser.unlockedFrames) && state.currentUser.unlockedFrames.includes(fr.id);
+              const equipped = state.currentUser.equippedFrame === fr.id;
+              const frName = state.lang === 'ar' ? fr.nameAr : fr.name;
+              const frDesc = state.lang === 'ar' ? fr.descriptionAr : fr.description;
+              const effFrPrice = getEffectiveCoinPrice(fr.priceCoins);
+              return `
+                <div class="shop-card" style="display:flex;flex-direction:column;align-items:center;gap:8px;border-color:${equipped ? 'var(--mint)' : 'var(--border)'}">
+                  <div class="avatar-wrap pf-frame ${fr.cssClass}" style="width:54px;height:54px;font-size:28px;cursor:default;margin-top:4px;background:var(--rail-bg)">
+                    ${escapeHtml(state.currentUser.avatarEmoji || '🐱')}
+                    ${renderAvatarFrameCharm(fr.id, 54)}
+                  </div>
+                  <div style="font-weight:900;font-size:13.5px;margin-top:2px">${escapeHtml(frName)}</div>
+                  <div style="font-size:11.5px;color:var(--text-secondary);line-height:1.35;flex:1">${escapeHtml(frDesc)}</div>
+                  <button class="${equipped ? 'btn-outline' : 'btn-gold'}" style="width:100%;margin-top:4px;${equipped ? 'color:var(--mint);border-color:var(--mint)' : ''}" onclick="buyOrEquipFrame('${fr.id}')">
+                    ${equipped ? `${L.equippedWord} (Tap to Remove)` : (owned ? '✨ Equip Frame' : L.unlockBtn(effFrPrice))}
+                  </button>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <div style="font-weight:900;font-size:13px;color:var(--text-secondary);letter-spacing:0.8px;margin:28px 0 12px">
             ${L.royalBadgesSection}
           </div>
 
@@ -9983,8 +10270,9 @@
           <div class="member-sidebar">
             <div style="height:84px;${getProfileBannerStyle(partner)}"></div>
             <div style="padding:0 16px">
-              <div class="avatar-wrap" style="width:60px;height:60px;font-size:32px;margin-top:-30px;border:4px solid var(--sidebar-bg);background:var(--card-bg)">
+              <div class="avatar-wrap${getAvatarFrameClass(partner)}" style="width:60px;height:60px;font-size:32px;margin-top:-30px;border:4px solid var(--sidebar-bg);background:var(--card-bg)">
                 ${partner.avatarEmoji}
+                ${renderAvatarFrameCharm(partner, 60)}
               </div>
               <div style="font-weight:800;font-size:18px;margin-top:8px">${escapeHtml(partner.displayName)}</div>
               <div style="color:var(--text-muted);font-size:12.5px">@${escapeHtml(partner.username)}</div>
@@ -10011,8 +10299,9 @@
           <div class="sidebar-scroll">
             <div class="cat-header"><span style="color:var(--gold)">${L.ownerRoleSection}</span></div>
             <div class="member-tile" onclick="state.modal='editProfile';render()">
-              <div class="avatar-wrap">
+              <div class="avatar-wrap${getAvatarFrameClass(state.currentUser)}">
                 ${state.currentUser.avatarEmoji}
+                ${renderAvatarFrameCharm(state.currentUser, 36)}
                 <div class="status-dot" style="background:${state.currentUser.presenceColor}"></div>
               </div>
               <div style="min-width:0;flex:1">
@@ -10871,8 +11160,9 @@
                 <div id="preview-profile-banner" style="height:76px;${getProfileBannerStyle(state.currentUser)}"></div>
                 <div style="padding:0 14px 14px">
                   <div style="display:flex;align-items:flex-end;justify-content:space-between;margin-top:-24px">
-                    <div class="avatar-wrap" style="width:48px;height:48px;font-size:25px;border:3px solid var(--rail-bg);background:var(--card-bg)">
+                    <div class="avatar-wrap${getAvatarFrameClass(state.currentUser)}" style="width:48px;height:48px;font-size:25px;border:3px solid var(--rail-bg);background:var(--card-bg)">
                       <span id="preview-avatar-emoji">${escapeHtml(state.currentUser.avatarEmoji)}</span>
+                      ${renderAvatarFrameCharm(state.currentUser, 48)}
                       <div class="status-dot" style="background:${state.currentUser.presenceColor}"></div>
                     </div>
                     <div style="display:flex;gap:6px;flex-wrap:wrap">
@@ -10949,6 +11239,33 @@
                         }).join('')}
                       </div>
                     ` : ''}
+
+                    ${(() => {
+                      const ownedFrames = SHOP_FRAMES.filter(fr => Array.isArray(state.currentUser.unlockedFrames) && state.currentUser.unlockedFrames.includes(fr.id));
+                      return `
+                        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;padding-top:8px;margin-top:10px;border-top:1px solid var(--border)">
+                          <span style="font-size:11px;color:var(--text-secondary);font-weight:700">
+                            ✨ Profile Frames (${ownedFrames.length}/${SHOP_FRAMES.length} owned)
+                          </span>
+                          <div style="display:flex;gap:6px;flex-wrap:wrap">
+                            ${state.currentUser.equippedFrame ? `<button class="btn-outline" style="padding:4px 9px;font-size:11px;color:var(--coral)" onclick="unequipProfileFrame()">✕ Remove Frame</button>` : ''}
+                            <button class="btn-outline" style="padding:4px 9px;font-size:11px;color:var(--gold);border-color:rgba(255,209,102,0.5)" onclick="state.modal=null;openQuests()">🪙 Browse Frames</button>
+                          </div>
+                        </div>
+                        ${ownedFrames.length > 0 ? `
+                          <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">
+                            ${ownedFrames.map(fr => {
+                              const eq = state.currentUser.equippedFrame === fr.id;
+                              return `
+                                <button class="${eq ? 'btn-gold' : 'btn-outline'}" style="padding:4px 9px;font-size:11px" onclick="buyOrEquipFrame('${fr.id}')">
+                                  ${escapeHtml(state.lang === 'ar' ? fr.nameAr : fr.name)}
+                                </button>
+                              `;
+                            }).join('')}
+                          </div>
+                        ` : ''}
+                      `;
+                    })()}
                   </div>
                 `;
               })()}
@@ -10971,12 +11288,17 @@
                 </div>
               </div>
 
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px">
-                <button class="btn-outline" onclick="openSignInModal()">${L.signOutBtn}</button>
-                <div style="display:flex;gap:8px">
-                  <button class="icon-btn" onclick="state.modal=null;render()">${L.cancelBtn}</button>
-                  <button class="btn-primary" onclick="saveProfile()">${L.saveBtn}</button>
+              <div style="margin-top:12px;padding:10px 12px;border-radius:12px;background:rgba(255,107,107,0.08);border:1px solid rgba(255,107,107,0.35);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+                <div>
+                  <div style="font-size:12px;font-weight:900;color:var(--coral)">🚪 ${state.lang === 'ar' ? 'تسجيل الخروج من الحساب' : 'Account Sign Out'}</div>
+                  <div style="font-size:11px;color:var(--text-secondary)">${state.lang === 'ar' ? 'سجّل الخروج من هذا الجهاز أو بدّل الحساب بأمان.' : 'Sign out of this device or switch accounts safely.'}</div>
                 </div>
+                <button class="btn-outline" style="color:var(--coral);border-color:rgba(255,107,107,0.65);font-weight:800" onclick="openSignInModal()">🚪 ${L.signOutBtn}</button>
+              </div>
+
+              <div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:12px">
+                <button class="icon-btn" onclick="state.modal=null;render()">${L.cancelBtn}</button>
+                <button class="btn-primary" onclick="saveProfile()">${L.saveBtn}</button>
               </div>
             </div>
           </div>
