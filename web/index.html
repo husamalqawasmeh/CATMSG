@@ -3491,24 +3491,53 @@
       return Array.from(map.values());
     }
 
-    function getUserReferralCode(username) {
+    function generateRandom4DigitPin() {
+      return String(1000 + Math.floor(Math.random() * 9000));
+    }
+
+    function getOrAssignUserReferralPin(userObj = state.currentUser) {
+      if (!userObj || typeof userObj !== 'object') return generateRandom4DigitPin();
+      if (typeof userObj.referralCodePin === 'string' && /^\d{4}$/.test(userObj.referralCodePin)) {
+        return userObj.referralCodePin;
+      }
+      userObj.referralCodePin = generateRandom4DigitPin();
+      return userObj.referralCodePin;
+    }
+
+    function getUserReferralCode(username, pinOrUserObj = null) {
       const clean = String(username || (state.currentUser && state.currentUser.username) || 'cat')
         .toLowerCase()
         .replace(/[^a-z0-9_]/g, '');
-      return `MEOW-${clean.toUpperCase()}`;
+      let pin = '';
+      if (typeof pinOrUserObj === 'string' && /^\d{4}$/.test(pinOrUserObj)) {
+        pin = pinOrUserObj;
+      } else if (pinOrUserObj && typeof pinOrUserObj === 'object' && /^\d{4}$/.test(String(pinOrUserObj.referralCodePin || ''))) {
+        pin = String(pinOrUserObj.referralCodePin);
+      } else if (state.currentUser && String(state.currentUser.username || '').toLowerCase().replace(/[^a-z0-9_]/g, '') === clean) {
+        pin = getOrAssignUserReferralPin(state.currentUser);
+      } else {
+        try {
+          const accs = getStoredAccounts();
+          const acc = accs && accs[clean];
+          const storedPin = (acc && acc.referralCodePin) || (acc && acc.snapshot && acc.snapshot.currentUser && acc.snapshot.currentUser.referralCodePin) || '';
+          if (/^\d{4}$/.test(String(storedPin))) pin = String(storedPin);
+        } catch (e) {}
+      }
+      if (!pin) pin = generateRandom4DigitPin();
+      return `MEOW-${clean.toUpperCase()}-${pin}`;
     }
 
-    function getUserReferralLink(username) {
-      const code = getUserReferralCode(username);
+    function getUserReferralLink(username, pinOrUserObj = null) {
+      const code = getUserReferralCode(username, pinOrUserObj);
       const origin = (window.location && window.location.origin && window.location.origin !== 'null')
         ? window.location.origin
         : 'https://cats.can-du-ai.com';
       return `${origin}/?ref=${encodeURIComponent(code)}`;
     }
 
-    function parseReferrerUsernameFromCode(rawInput) {
+    function parseReferralCodeParts(rawInput) {
       let s = String(rawInput || '').trim();
-      if (!s) return '';
+      if (!s) return { username: '', pin: '' };
       try {
         if (s.includes('ref=')) {
           const m = s.match(/[?&]ref=([^&#]+)/i);
@@ -3519,9 +3548,25 @@
       if (/^meow[-_]/i.test(s)) {
         s = s.replace(/^meow[-_]/i, '');
       }
+      let pin = '';
+      const dashPinMatch = s.match(/^(.*)[-_](\d{4})$/);
+      if (dashPinMatch && dashPinMatch[1]) {
+        s = dashPinMatch[1];
+        pin = dashPinMatch[2];
+      } else {
+        const tailPinMatch = s.match(/^([a-z0-9_]+?)(\d{4})$/i);
+        if (tailPinMatch && tailPinMatch[1]) {
+          s = tailPinMatch[1];
+          pin = tailPinMatch[2];
+        }
+      }
       s = s.toLowerCase().replace(/\s+/g, '_').replace(/[^a-z0-9_]/g, '');
-      if (s === 'captain_purr' || s === 'captainpurr' || s === 'owner') return 'abood';
-      return s;
+      if (s === 'captain_purr' || s === 'captainpurr' || s === 'owner') s = 'abood';
+      return { username: s, pin };
+    }
+
+    function parseReferrerUsernameFromCode(rawInput) {
+      return parseReferralCodeParts(rawInput).username;
     }
 
     function capturePendingReferralFromUrl() {
@@ -3530,7 +3575,13 @@
         const params = new URLSearchParams(window.location.search || '');
         const rawRef = (params.get('ref') || '').trim();
         if (rawRef) {
-          found = rawRef.toUpperCase().startsWith('MEOW-') ? rawRef.toUpperCase() : getUserReferralCode(parseReferrerUsernameFromCode(rawRef));
+          const upper = rawRef.toUpperCase();
+          if (upper.startsWith('MEOW-')) {
+            found = upper;
+          } else {
+            const parts = parseReferralCodeParts(rawRef);
+            found = parts.username ? (parts.pin ? `MEOW-${parts.username.toUpperCase()}-${parts.pin}` : upper) : '';
+          }
           sessionStorage.setItem(PENDING_REF_SESSION_KEY, found);
         } else {
           found = sessionStorage.getItem(PENDING_REF_SESSION_KEY) || '';
@@ -4103,6 +4154,12 @@
         const refMileB = Array.isArray(snapB.currentUser && snapB.currentUser.claimedReferralMilestones) ? snapB.currentUser.claimedReferralMilestones : [];
         winner.currentUser.claimedReferralMilestones = Array.from(new Set([...refMileA, ...refMileB]));
 
+        const pinA = (snapA.currentUser && /^\d{4}$/.test(String(snapA.currentUser.referralCodePin || ''))) ? String(snapA.currentUser.referralCodePin) : '';
+        const pinB = (snapB.currentUser && /^\d{4}$/.test(String(snapB.currentUser.referralCodePin || ''))) ? String(snapB.currentUser.referralCodePin) : '';
+        if (pinA || pinB) {
+          winner.currentUser.referralCodePin = (winner === snapB ? (pinB || pinA) : (pinA || pinB));
+        }
+
         winner.currentUser.newYearChallenges = mergeNewYearChallenges(
           snapA.currentUser && snapA.currentUser.newYearChallenges,
           snapB.currentUser && snapB.currentUser.newYearChallenges
@@ -4452,6 +4509,9 @@
           redeemedCodes: Array.from(new Set([...curCodes, ...snapCodes])),
           ...(mergedAppliedHmj ? { hmjProgress: mergedAppliedHmj } : {}),
           referredBy: (snap.currentUser && snap.currentUser.referredBy) || state.currentUser.referredBy || '',
+          referralCodePin: (snap.currentUser && /^\d{4}$/.test(String(snap.currentUser.referralCodePin || '')))
+            ? String(snap.currentUser.referralCodePin)
+            : ((state.currentUser && /^\d{4}$/.test(String(state.currentUser.referralCodePin || ''))) ? String(state.currentUser.referralCodePin) : generateRandom4DigitPin()),
           claimedReferralUsernames: Array.from(new Set([...curRefUsers, ...snapRefUsers])),
           claimedReferralMilestones: Array.from(new Set([...curRefMiles, ...snapRefMiles])),
           newYearChallenges: mergeNewYearChallenges(state.currentUser.newYearChallenges, snap.currentUser && snap.currentUser.newYearChallenges),
@@ -4592,7 +4652,8 @@
         if (bestSnap) {
           applySnapshot(bestSnap);
           const ownerAvatarMigrated = state.currentUser.isOwner && !state.currentUser.avatarManuallyCustomized && bestSnap.currentUser && bestSnap.currentUser.avatarEmoji !== '🐱';
-          if (ownerAvatarMigrated) {
+          const needsPinPersist = !(bestSnap.currentUser && /^\d{4}$/.test(String(bestSnap.currentUser.referralCodePin || '')));
+          if (ownerAvatarMigrated || needsPinPersist) {
             autoPersistIfEnabled();
           } else {
             localStorage.setItem(storageKey, JSON.stringify(bestSnap));
@@ -4625,6 +4686,7 @@
         }
         const existingAcc = accounts[key] || {};
         const resolvedPassword = state.currentUser.accountPassword || existingAcc.password || snap.accountPassword || '';
+        const resolvedPin = getOrAssignUserReferralPin(state.currentUser);
         accounts[key] = {
           ...existingAcc,
           username: key,
@@ -4633,6 +4695,7 @@
           isOwner: !!state.currentUser.isOwner,
           password: resolvedPassword,
           googleEmail: state.currentUser.googleEmail || existingAcc.googleEmail || '',
+          referralCodePin: resolvedPin,
           lastSavedAt: snap.savedAt,
           snapshot: snap
         };
@@ -4756,26 +4819,51 @@
 
     async function registerReferralClaim(inviteeUsername, inviteeDisplayName, rawCode, accountsMap = null) {
       const invKey = String(inviteeUsername || '').toLowerCase().trim();
-      const refKey = parseReferrerUsernameFromCode(rawCode);
+      const parsedRef = parseReferralCodeParts(rawCode);
+      const refKey = parsedRef.username;
+      const enteredPin = parsedRef.pin;
       if (!invKey || !refKey) {
-        return { ok: false, error: state.lang === 'ar' ? '😾 يرجى إدخال كود دعوة صحيح!' : '😾 Please enter a valid referral code!' };
+        return { ok: false, error: state.lang === 'ar' ? '😾 يرجى إدخال كود دعوة صحيح (مثال: MEOW-USERNAME-4829)!' : '😾 Please enter a valid referral code (e.g. MEOW-USERNAME-4829)!' };
+      }
+      if (!/^\d{4}$/.test(enteredPin)) {
+        return {
+          ok: false,
+          error: state.lang === 'ar'
+            ? `😾 يجب أن يحتوي كود الدعوة على 4 أرقام في النهاية (مثال: MEOW-${refKey.toUpperCase()}-4829)!`
+            : `😾 Referral code must include the 4-digit code at the end (e.g. MEOW-${refKey.toUpperCase()}-4829)!`
+        };
       }
       if (refKey === invKey) {
         return { ok: false, error: state.lang === 'ar' ? '😾 لا يمكنك استخدام كود الدعوة الخاص بك!' : '😾 You cannot use your own referral code!' };
       }
 
       const accounts = accountsMap || (await syncAccountsFromCloud());
-      const referrerExists = !!(
-        refKey === 'abood' ||
-        accounts[refKey] ||
-        (await fetchCloudUserSnapshot(refKey))
-      );
+      const cloudRefSnap = await fetchCloudUserSnapshot(refKey);
+      const accEntry = accounts[refKey] || null;
+      const referrerExists = !!(refKey === 'abood' || accEntry || cloudRefSnap);
       if (!referrerExists) {
         return {
           ok: false,
           error: state.lang === 'ar'
             ? `😾 لم يتم العثور على صاحب كود الدعوة (@${refKey})! تأكد من الكود.`
             : `😾 Referrer account @${refKey} was not found! Please double-check the referral code.`
+        };
+      }
+
+      const expectedPin = (cloudRefSnap && cloudRefSnap.currentUser && /^\d{4}$/.test(String(cloudRefSnap.currentUser.referralCodePin || '')))
+        ? String(cloudRefSnap.currentUser.referralCodePin)
+        : ((accEntry && /^\d{4}$/.test(String(accEntry.referralCodePin || '')))
+            ? String(accEntry.referralCodePin)
+            : ((accEntry && accEntry.snapshot && accEntry.snapshot.currentUser && /^\d{4}$/.test(String(accEntry.snapshot.currentUser.referralCodePin || '')))
+                ? String(accEntry.snapshot.currentUser.referralCodePin)
+                : ''));
+
+      if (expectedPin && enteredPin !== expectedPin) {
+        return {
+          ok: false,
+          error: state.lang === 'ar'
+            ? `😾 الأرقام الأربعة في كود الدعوة لـ @${refKey} غير صحيحة! اطلب الكود الصحيح من صديقك.`
+            : `😾 The 4-digit code for @${refKey} does not match! Ask your friend for their exact referral code.`
         };
       }
 
@@ -4799,9 +4887,10 @@
       }
 
       const nowIso = new Date().toISOString();
+      const verifiedCode = getUserReferralCode(refKey, expectedPin || enteredPin);
       reg.claimedBy[invKey] = {
         referrer: refKey,
-        code: getUserReferralCode(refKey),
+        code: verifiedCode,
         displayName: String(inviteeDisplayName || invKey),
         claimedAt: nowIso
       };
@@ -8587,7 +8676,7 @@
               <input id="signup-password" type="password" class="composer-input" style="width:100%;margin-bottom:10px" placeholder="Create password..." onkeydown="if(event.key==='Enter'){handleSignUpSubmit()}" />
 
               <div style="font-size:12px;font-weight:700;color:var(--mint);margin-bottom:4px">${state.lang === 'ar' ? `🤝 كود الدعوة (اختياري — +${REFERRAL_REWARD_INVITEE} 🪙 مكافأة!)` : `🤝 Referral Code (Optional — Get +${REFERRAL_REWARD_INVITEE} 🪙 Bonus!)`}</div>
-              <input id="signup-referral" class="composer-input" style="width:100%;margin-bottom:14px" value="${escapeHtml(state.pendingReferralCode || '')}" placeholder="e.g. MEOW-ABOOD" onkeydown="if(event.key==='Enter'){handleSignUpSubmit()}" />
+              <input id="signup-referral" class="composer-input" style="width:100%;margin-bottom:14px" value="${escapeHtml(state.pendingReferralCode || '')}" placeholder="e.g. MEOW-ABOOD-4829" onkeydown="if(event.key==='Enter'){handleSignUpSubmit()}" />
 
               <button class="btn-primary" style="width:100%;justify-content:center;padding:12px" onclick="handleSignUpSubmit()">
                 ${L.signUpBtn}
@@ -8610,7 +8699,7 @@
                   <div style="font-size:11.5px;font-weight:800;color:var(--text-secondary);margin-bottom:4px">${L.googlePasswordLabel}</div>
                   <input id="google-auth-password" type="password" class="composer-input" style="width:100%;padding:9px 12px;margin-bottom:8px" placeholder="${escapeHtml(L.googlePasswordPlaceholder)}" onkeydown="if(event.key==='Enter'){handleGoogleSignInSubmit()}" />
                   <div style="font-size:11.5px;font-weight:800;color:var(--mint);margin-bottom:4px">${state.lang === 'ar' ? `🤝 كود الدعوة (اختياري — +${REFERRAL_REWARD_INVITEE} 🪙)` : `🤝 Referral Code (Optional — +${REFERRAL_REWARD_INVITEE} 🪙)`}</div>
-                  <input id="google-auth-ref" class="composer-input" style="width:100%;padding:9px 12px;margin-bottom:10px" value="${escapeHtml(state.pendingReferralCode || '')}" placeholder="e.g. MEOW-ABOOD" onkeydown="if(event.key==='Enter'){handleGoogleSignInSubmit()}" />
+                  <input id="google-auth-ref" class="composer-input" style="width:100%;padding:9px 12px;margin-bottom:10px" value="${escapeHtml(state.pendingReferralCode || '')}" placeholder="e.g. MEOW-ABOOD-4829" onkeydown="if(event.key==='Enter'){handleGoogleSignInSubmit()}" />
                   <button class="btn-primary" style="width:100%;justify-content:center;padding:10px" onclick="handleGoogleSignInSubmit()">
                     ${L.googleContinueBtn}
                   </button>
@@ -9916,7 +10005,7 @@
                   ${isAr ? `🎁 هل لديك كود دعوة من صديق؟ أدخله هنا للحصول على +${REFERRAL_REWARD_INVITEE} 🪙 (مرة واحدة لكل حساب):` : `🎁 Have a friend's referral code? Enter it once to claim +${REFERRAL_REWARD_INVITEE} 🪙 MeowCoins:`}
                 </div>
                 <div style="display:flex;gap:8px;flex-wrap:wrap">
-                  <input id="existing-referral-code-input" class="composer-input" style="flex:1;min-width:180px" placeholder="MEOW-FRIENDNAME" onkeydown="if(event.key==='Enter'){claimExistingUserReferralCode()}" />
+                  <input id="existing-referral-code-input" class="composer-input" style="flex:1;min-width:180px" placeholder="MEOW-FRIEND-4829" onkeydown="if(event.key==='Enter'){claimExistingUserReferralCode()}" />
                   <button class="btn-gold" onclick="claimExistingUserReferralCode()">🤝 ${isAr ? `تفعيل (+${REFERRAL_REWARD_INVITEE} 🪙)` : `Apply (+${REFERRAL_REWARD_INVITEE} 🪙)`}</button>
                 </div>
               </div>
