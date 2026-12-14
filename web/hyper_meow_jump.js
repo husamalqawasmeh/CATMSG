@@ -734,6 +734,7 @@
       practiceMode: false,
       holding: false,
       justPressed: false,
+      ballFlipBufferTimer: 0,
       attempts: 1,
       progressPct: 0,
       won: false,
@@ -1392,6 +1393,7 @@
         gravityDir: cp.gravityDir === -1 ? -1 : 1,
         speedMult: cp.speedMult,
         onGround: cp.onGround,
+        ballCoyoteTimer: cp.onGround ? 0.075 : 0,
         dead: false
       };
     } else {
@@ -1405,10 +1407,12 @@
         gravityDir: 1, // 1 = normal gravity (down), -1 = inverted gravity (up, Rolling Cat)
         speedMult: 1,
         onGround: true,
+        ballCoyoteTimer: 0.075,
         dead: false
       };
       play.collectedCoins = new Set();
     }
+    play.ballFlipBufferTimer = 0;
     play.usedOrbs = new Set();
     play.particles = [];
     play.trail = [];
@@ -1446,6 +1450,7 @@
     hmj.play.practiceMode = false;
     hmj.play.holding = false;
     hmj.play.justPressed = false;
+    hmj.play.ballFlipBufferTimer = 0;
     hmj.play.progressPct = 0;
 
     // Increment online play count if community level
@@ -1625,15 +1630,20 @@
         p.rot += (snap - p.rot) * Math.min(1, 20 * dt);
       }
     } else if (p.mode === 'ball') {
-      // Rolling Cat (Geometry Dash Ball gamemode): 1 tap on a floor or ceiling surface = 1 gravity flip!
-      // Never auto-flip from holding or when landing on a block after coming down from the ceiling.
-      const gDir = p.gravityDir === -1 ? -1 : 1;
+      // Rolling Cat (Geometry Dash Ball gamemode): 1 tap on a floor, ceiling, or block surface = 1 gravity flip!
+      // Uses GD-style click buffering + edge coyote grace so every single tap counts in main & online levels,
+      // while NEVER auto-flipping from holding or when landing on a block after coming down from the ceiling.
       const BALL_GRAVITY = 2450;
-      if (p.onGround && play.justPressed) {
+      const canFlipNow = p.onGround || (p.ballCoyoteTimer || 0) > 0;
+      const hasFlipInput = play.justPressed || (play.ballFlipBufferTimer || 0) > 0;
+      if (canFlipNow && hasFlipInput) {
+        const gDir = p.gravityDir === -1 ? -1 : 1;
         p.gravityDir = -gDir;
         p.vy = p.gravityDir * 260;
         p.onGround = false;
+        p.ballCoyoteTimer = 0;
         play.justPressed = false;
+        play.ballFlipBufferTimer = 0;
         SFX.jump();
         const burstY = gDir === 1 ? (p.y + p.size) : p.y;
         spawnParticles(p.x + p.size / 2, burstY, '#FF5A5F', 7, 145);
@@ -1696,21 +1706,23 @@
       const oy = GROUND_Y - (o.y + 1) * TILE;
 
       if (o.type === 'block') {
-        if (pRight > ox + 2 && pLeft < ox + TILE - 2 && pBottom > oy + 2 && pTop < oy + TILE - 2) {
-          // Land on top smoothly if falling down onto block (never flips gravity!)
-          if (p.vy >= 0 && prevBottom <= oy + 20 && (p.mode !== 'ball' || p.gravityDir === 1)) {
+        const curTopEdge = p.y;
+        const curBottomEdge = p.y + p.size;
+        if (pRight > ox + 2 && pLeft < ox + TILE - 2) {
+          // Exact surface contact snap (0px deadzone) so Rolling Cat & Cube stay grounded on 100% of frames on blocks!
+          if (p.vy >= 0 && prevBottom <= oy + 20 && curBottomEdge >= oy && curTopEdge < oy + TILE - 4 && (p.mode !== 'ball' || p.gravityDir === 1)) {
             p.y = oy - p.size;
             p.vy = 0;
             p.onGround = true;
-          } else if (p.mode === 'ball' && p.gravityDir === -1 && p.vy <= 0 && prevY >= oy + TILE - 20) {
+          } else if (p.mode === 'ball' && p.gravityDir === -1 && p.vy <= 0 && prevY >= oy + TILE - 20 && curTopEdge <= oy + TILE && curBottomEdge > oy + 4) {
             // Land/roll cleanly on underside of block when inverted in Rolling Cat mode (never flips gravity!)
             p.y = oy + TILE;
             p.vy = 0;
             p.onGround = true;
-          } else if (p.mode === 'ship' && p.vy < 0 && prevY >= oy + TILE - 12) {
+          } else if (p.mode === 'ship' && p.vy < 0 && prevY >= oy + TILE - 12 && curTopEdge <= oy + TILE && curBottomEdge > oy + 4) {
             p.y = oy + TILE;
             p.vy = 0;
-          } else {
+          } else if (pRight > ox + 3 && pLeft < ox + TILE - 3 && curBottomEdge > oy + 5 && curTopEdge < oy + TILE - 5) {
             killPlayer();
             return;
           }
@@ -1730,6 +1742,7 @@
           const padDir = p.mode === 'ball' ? -(p.gravityDir || 1) : -1;
           p.vy = padDir * (o.type === 'pad_high' ? 920 : 790);
           p.onGround = false;
+          p.ballCoyoteTimer = 0;
           SFX.pad();
           spawnParticles(ox + TILE / 2, oy + TILE - 6, o.type === 'pad_high' ? '#FF7EB6' : '#FFD166', 10, 170);
         }
@@ -1738,11 +1751,14 @@
         const cx = ox + TILE / 2;
         const cy = oy + TILE / 2;
         const dist = Math.hypot((p.x + p.size / 2) - cx, (p.y + p.size / 2) - cy);
-        if (dist < 34 && (play.justPressed || (play.holding && !p.onGround)) && !play.usedOrbs.has(orbKey)) {
+        if (dist < 34 && (play.justPressed || (play.ballFlipBufferTimer || 0) > 0 || (play.holding && !p.onGround)) && !play.usedOrbs.has(orbKey)) {
           play.usedOrbs.add(orbKey);
           if (p.mode === 'ball') {
             p.gravityDir = -(p.gravityDir || 1);
             p.vy = p.gravityDir * 520;
+            play.ballFlipBufferTimer = 0;
+            play.justPressed = false;
+            p.ballCoyoteTimer = 0;
           } else {
             p.vy = -715;
           }
@@ -1806,7 +1822,32 @@
       }
     }
 
+    // Immediate zero-lag buffered flip if Rolling Cat just landed on a surface with a queued click
+    if (p.mode === 'ball') {
+      if (p.onGround && (play.justPressed || (play.ballFlipBufferTimer || 0) > 0)) {
+        const gDir = p.gravityDir === -1 ? -1 : 1;
+        p.gravityDir = -gDir;
+        p.vy = p.gravityDir * 260;
+        p.onGround = false;
+        p.ballCoyoteTimer = 0;
+        play.justPressed = false;
+        play.ballFlipBufferTimer = 0;
+        SFX.jump();
+        const burstY = gDir === 1 ? (p.y + p.size) : p.y;
+        spawnParticles(p.x + p.size / 2, burstY, '#FF5A5F', 7, 145);
+      } else if (p.onGround) {
+        p.ballCoyoteTimer = 0.075;
+      } else {
+        p.ballCoyoteTimer = Math.max(0, (p.ballCoyoteTimer || 0) - dt);
+      }
+    } else {
+      p.ballCoyoteTimer = 0;
+    }
+
     play.justPressed = false;
+    if ((play.ballFlipBufferTimer || 0) > 0) {
+      play.ballFlipBufferTimer = Math.max(0, play.ballFlipBufferTimer - dt);
+    }
 
     // Progress %
     const pct = Math.min(100, Math.max(0, ((p.x - 2 * TILE) / Math.max(1, play.finishX - 2 * TILE)) * 100));
@@ -2289,12 +2330,17 @@
     hmj.play.rafId = requestAnimationFrame(gameTick);
   }
 
+  function registerJumpPress() {
+    hmj.play.justPressed = true;
+    hmj.play.ballFlipBufferTimer = 0.16; // 160ms GD-style click buffer for Rolling Cat & orbs
+  }
+
   // --- GLOBAL INPUT LISTENERS (ONLY ACTIVE IN PLAY TAB) ---
   function onKeyDown(e) {
     if (!hmj.play.running || hmj.tab !== 'play') return;
     if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
       e.preventDefault();
-      if (!hmj.play.holding) hmj.play.justPressed = true;
+      if (!e.repeat) registerJumpPress();
       hmj.play.holding = true;
     } else if (e.code === 'KeyR') {
       hmj.play.attempts++;
@@ -2320,6 +2366,9 @@
 
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keyup', onKeyUp);
+  window.addEventListener('pointerup', () => { hmj.play.holding = false; });
+  window.addEventListener('pointercancel', () => { hmj.play.holding = false; });
+  window.addEventListener('blur', () => { hmj.play.holding = false; });
 
   function placePracticeCheckpoint() {
     const p = hmj.play.player;
@@ -2574,8 +2623,11 @@
 
     // Play screen controls
     pointerDown(e) {
-      if (e) e.preventDefault();
-      if (!hmj.play.holding) hmj.play.justPressed = true;
+      if (e) {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        e.preventDefault();
+      }
+      registerJumpPress();
       hmj.play.holding = true;
     },
     pointerUp() {
@@ -3977,8 +4029,7 @@
         <div style="position:relative;width:100%;max-width:860px;border:2.5px solid var(--paw-pink);border-radius:16px;overflow:hidden;box-shadow:0 16px 40px rgba(0,0,0,0.55);user-select:none;-webkit-user-select:none">
           <canvas id="hmj-canvas" width="${CANVAS_W}" height="${CANVAS_H}"
             style="width:100%;height:auto;display:block;touch-action:none;cursor:pointer"
-            onmousedown="HMJ.pointerDown(event)" onmouseup="HMJ.pointerUp()" onmouseleave="HMJ.pointerUp()"
-            ontouchstart="HMJ.pointerDown(event)" ontouchend="HMJ.pointerUp()"></canvas>
+            onpointerdown="HMJ.pointerDown(event)" onpointerup="HMJ.pointerUp()" onpointercancel="HMJ.pointerUp()"></canvas>
 
           <div id="hmj-victory-overlay" style="display:none;position:absolute;inset:0;background:rgba(12,10,24,0.82);backdrop-filter:blur(4px);flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;text-align:center">
             <div style="font-size:48px">🏆🐱✨</div>
