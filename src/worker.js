@@ -15,7 +15,7 @@ const jsonResponse = (data, status = 200) =>
       "Cache-Control": "no-store, no-cache, must-revalidate",
       "Access-Control-Allow-Origin": "*",
       "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type"
+      "Access-Control-Allow-Headers": "Content-Type, X-CatMsg-Owner-Auth, X-CatMsg-User-Auth"
     }
   });
 
@@ -245,18 +245,32 @@ export class CatMsgStorageDO {
               const uKey = rawUser.toLowerCase().trim();
               const prevAcc = mergedRegistry[uKey] || {};
               const resolvedPassword = incomingAcc.password || prevAcc.password || "";
+              const prevPhone = prevAcc.phoneNumber || (prevAcc.snapshot && prevAcc.snapshot.currentUser && prevAcc.snapshot.currentUser.phoneNumber) || "";
+              const incomingPhone = incomingAcc.phoneNumber || (incomingAcc.snapshot && incomingAcc.snapshot.currentUser && incomingAcc.snapshot.currentUser.phoneNumber) || "";
+              const resolvedPhone = incomingPhone || prevPhone || "";
+              const mergedSnap = incomingAcc.snapshot
+                ? {
+                    ...incomingAcc.snapshot,
+                    currentUser: incomingAcc.snapshot.currentUser
+                      ? {
+                          ...incomingAcc.snapshot.currentUser,
+                          phoneNumber: (incomingAcc.snapshot.currentUser.phoneNumber || resolvedPhone || "")
+                        }
+                      : incomingAcc.snapshot.currentUser,
+                    savedAtServer: nowIso
+                  }
+                : prevAcc.snapshot;
               mergedRegistry[uKey] = {
                 ...prevAcc,
                 ...incomingAcc,
                 username: uKey,
                 password: resolvedPassword,
+                phoneNumber: resolvedPhone,
+                snapshot: mergedSnap,
                 savedAtServer: nowIso
               };
-              if (incomingAcc.snapshot) {
-                await this.ctx.storage.put(`userdata:${uKey}`, {
-                  ...incomingAcc.snapshot,
-                  savedAtServer: nowIso
-                });
+              if (mergedSnap) {
+                await this.ctx.storage.put(`userdata:${uKey}`, mergedSnap);
               }
             }
 
@@ -267,8 +281,19 @@ export class CatMsgStorageDO {
               savedAt: nowIso
             });
           } else {
+            const existingUserRec = (await this.ctx.storage.get(`userdata:${saveKey}`)) || {};
+            const prevUserPhone = (existingUserRec.currentUser && existingUserRec.currentUser.phoneNumber) || "";
+            const nextUserPhone = (body && body.currentUser && typeof body.currentUser.phoneNumber === "string" && body.currentUser.phoneNumber.trim())
+              ? body.currentUser.phoneNumber.trim()
+              : prevUserPhone;
             const record = {
               ...body,
+              ...(body && body.currentUser ? {
+                currentUser: {
+                  ...body.currentUser,
+                  phoneNumber: nextUserPhone
+                }
+              } : {}),
               savedAtServer: nowIso
             };
             await this.ctx.storage.put(`userdata:${saveKey}`, record);
@@ -284,6 +309,7 @@ export class CatMsgStorageDO {
               isOwner: !!(body.currentUser && body.currentUser.isOwner) || !!prevAcc.isOwner,
               password: body.accountPassword || prevAcc.password || "",
               googleEmail: (body.currentUser && body.currentUser.googleEmail) || prevAcc.googleEmail || "",
+              phoneNumber: nextUserPhone || prevAcc.phoneNumber || "",
               lastSavedAt: body.savedAt || nowIso,
               savedAtServer: nowIso,
               snapshot: record
@@ -357,6 +383,77 @@ async function callSupabaseStorage(env, action, queryParamName, queryParamVal, m
   }
 }
 
+async function getStoredOwnerPassword(env) {
+  try {
+    const supaOwner = await callSupabaseStorage(env, "userdata", "key", "abood", "GET");
+    if (supaOwner && supaOwner.found && supaOwner.snapshot) {
+      const p = supaOwner.snapshot.accountPassword || (supaOwner.snapshot.currentUser && supaOwner.snapshot.currentUser.accountPassword) || "";
+      if (p) return String(p);
+    }
+  } catch (e) {}
+  if (env.CATMSG_STORE) {
+    try {
+      const id = env.CATMSG_STORE.idFromName("global-catmsg-store-v1");
+      const stub = env.CATMSG_STORE.get(id);
+      const doRes = await stub.fetch(new Request("https://internal/userdata?key=abood", { method: "GET" }));
+      const doJson = await doRes.json();
+      if (doJson && doJson.found && doJson.snapshot) {
+        const p = doJson.snapshot.accountPassword || (doJson.snapshot.currentUser && doJson.snapshot.currentUser.accountPassword) || "";
+        if (p) return String(p);
+      }
+      const regRes = await stub.fetch(new Request("https://internal/userdata?key=__accounts_registry__", { method: "GET" }));
+      const regJson = await regRes.json();
+      const abAcc = regJson && regJson.snapshot && (regJson.snapshot.abood || regJson.snapshot.captain_purr);
+      if (abAcc) {
+        const p = abAcc.password || (abAcc.snapshot && (abAcc.snapshot.accountPassword || (abAcc.snapshot.currentUser && abAcc.snapshot.currentUser.accountPassword))) || "";
+        if (p) return String(p);
+      }
+    } catch (e) {}
+  }
+  return "";
+}
+
+function stripPhoneFromSnapshot(snap) {
+  if (!snap || typeof snap !== "object") return snap;
+  if (!snap.currentUser || typeof snap.currentUser !== "object") return snap;
+  const cleanedUser = { ...snap.currentUser };
+  delete cleanedUser.phoneNumber;
+  return { ...snap, currentUser: cleanedUser };
+}
+
+function sanitizeUserDataPayload(payload, saveKey, isVerifiedOwner, userAuth) {
+  if (!payload || !payload.snapshot || typeof payload.snapshot !== "object") return payload;
+  if (isVerifiedOwner) return payload;
+
+  if (saveKey === "__accounts_registry__") {
+    const cleanedReg = {};
+    for (const [k, acc] of Object.entries(payload.snapshot)) {
+      if (acc && typeof acc === "object") {
+        const nextAcc = { ...acc };
+        delete nextAcc.phoneNumber;
+        if (nextAcc.snapshot) {
+          nextAcc.snapshot = stripPhoneFromSnapshot(nextAcc.snapshot);
+        }
+        cleanedReg[k] = nextAcc;
+      } else {
+        cleanedReg[k] = acc;
+      }
+    }
+    return { ...payload, snapshot: cleanedReg };
+  }
+
+  if (!saveKey.startsWith("__")) {
+    const snap = payload.snapshot;
+    const storedPwd = String(snap.accountPassword || (snap.currentUser && snap.currentUser.accountPassword) || "");
+    const isVerifiedSelf = !!(userAuth && storedPwd && userAuth === storedPwd);
+    if (!isVerifiedSelf) {
+      return { ...payload, snapshot: stripPhoneFromSnapshot(snap) };
+    }
+  }
+
+  return payload;
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -379,9 +476,17 @@ export default {
       const saveKey = (url.searchParams.get("key") || "abood").toLowerCase().trim();
 
       if (request.method === "GET") {
+        const ownerAuth = (request.headers.get("X-CatMsg-Owner-Auth") || "").trim();
+        const userAuth = (request.headers.get("X-CatMsg-User-Auth") || "").trim();
+        let isVerifiedOwner = false;
+        if (ownerAuth) {
+          const storedOwnerPwd = await getStoredOwnerPassword(env);
+          isVerifiedOwner = !!(storedOwnerPwd && ownerAuth === storedOwnerPwd);
+        }
+
         const supaData = await callSupabaseStorage(env, "userdata", "key", saveKey, "GET");
         if (supaData && supaData.found) {
-          return jsonResponse(supaData);
+          return jsonResponse(sanitizeUserDataPayload(supaData, saveKey, isVerifiedOwner, userAuth));
         }
 
         if (env.CATMSG_STORE) {
@@ -400,21 +505,45 @@ export default {
                   ctx.waitUntil(backfillPromise);
                 }
               }
-              return jsonResponse(doJson);
+              return jsonResponse(sanitizeUserDataPayload(doJson, saveKey, isVerifiedOwner, userAuth));
             }
-            if (supaData) return jsonResponse(supaData);
-            return jsonResponse(doJson);
+            if (supaData) return jsonResponse(sanitizeUserDataPayload(supaData, saveKey, isVerifiedOwner, userAuth));
+            return jsonResponse(sanitizeUserDataPayload(doJson, saveKey, isVerifiedOwner, userAuth));
           } catch (e) {}
         }
 
-        if (supaData) return jsonResponse(supaData);
+        if (supaData) return jsonResponse(sanitizeUserDataPayload(supaData, saveKey, isVerifiedOwner, userAuth));
         const snapshot = savedUserDataByKey[saveKey] || null;
-        return jsonResponse({ ok: true, key: saveKey, found: !!snapshot, snapshot });
+        return jsonResponse(sanitizeUserDataPayload({ ok: true, key: saveKey, found: !!snapshot, snapshot }, saveKey, isVerifiedOwner, userAuth));
       }
 
       if (request.method === "POST") {
         try {
-          const bodyText = await request.text();
+          let bodyText = await request.text();
+          // Preserve existing stored phone numbers if a non-owner posts __accounts_registry__ without them
+          if (saveKey === "__accounts_registry__") {
+            try {
+              const incomingObj = JSON.parse(bodyText);
+              const existingSupa = await callSupabaseStorage(env, "userdata", "key", "__accounts_registry__", "GET");
+              const existingReg = (existingSupa && existingSupa.found && existingSupa.snapshot && typeof existingSupa.snapshot === "object") ? existingSupa.snapshot : {};
+              if (incomingObj && typeof incomingObj === "object") {
+                for (const [k, acc] of Object.entries(incomingObj)) {
+                  if (!acc || typeof acc !== "object") continue;
+                  const prev = existingReg[k] || existingReg[k.toLowerCase()];
+                  if (!prev || typeof prev !== "object") continue;
+                  const prevPhone = prev.phoneNumber || (prev.snapshot && prev.snapshot.currentUser && prev.snapshot.currentUser.phoneNumber) || "";
+                  const curPhone = acc.phoneNumber || (acc.snapshot && acc.snapshot.currentUser && acc.snapshot.currentUser.phoneNumber) || "";
+                  if (!curPhone && prevPhone) {
+                    acc.phoneNumber = prevPhone;
+                    if (acc.snapshot && acc.snapshot.currentUser) {
+                      acc.snapshot.currentUser.phoneNumber = prevPhone;
+                    }
+                  }
+                }
+                bodyText = JSON.stringify(incomingObj);
+              }
+            } catch (e) {}
+          }
           const supaRes = await callSupabaseStorage(env, "userdata", "key", saveKey, "POST", bodyText);
 
           let doJson = null;

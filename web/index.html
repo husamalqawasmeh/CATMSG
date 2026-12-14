@@ -3470,13 +3470,56 @@
       return {};
     }
 
+    function getApiPrivacyHeaders(targetKey = '', explicitUserPwd = '') {
+      const headers = {};
+      const cu = state && state.currentUser ? state.currentUser : null;
+      const myU = (cu && cu.username ? cu.username : '').toLowerCase().trim();
+      const myPwd = explicitUserPwd || (cu && cu.accountPassword) || '';
+      if (state.isSignedIn && cu && cu.isOwner && myPwd) {
+        headers['X-CatMsg-Owner-Auth'] = myPwd;
+      } else if (myPwd && targetKey && targetKey.toLowerCase().trim() === myU) {
+        headers['X-CatMsg-User-Auth'] = myPwd;
+      } else if (explicitUserPwd && targetKey && targetKey !== '__accounts_registry__') {
+        headers['X-CatMsg-User-Auth'] = explicitUserPwd;
+      }
+      return headers;
+    }
+
+    function sanitizeAccountsForLocalPrivacy(accountsObj) {
+      const isOwner = !!(state.isSignedIn && state.currentUser && state.currentUser.isOwner);
+      if (isOwner) return accountsObj;
+      const myU = (state.isSignedIn && state.currentUser && state.currentUser.username ? state.currentUser.username : '').toLowerCase().trim();
+      const out = {};
+      for (const [k, acc] of Object.entries(accountsObj || {})) {
+        if (!acc || typeof acc !== 'object') {
+          out[k] = acc;
+          continue;
+        }
+        const cleanK = k.toLowerCase().trim();
+        if (myU && cleanK === myU) {
+          out[k] = acc;
+        } else {
+          const copyAcc = { ...acc };
+          delete copyAcc.phoneNumber;
+          if (copyAcc.snapshot && copyAcc.snapshot.currentUser) {
+            const copyUser = { ...copyAcc.snapshot.currentUser };
+            delete copyUser.phoneNumber;
+            copyAcc.snapshot = { ...copyAcc.snapshot, currentUser: copyUser };
+          }
+          out[k] = copyAcc;
+        }
+      }
+      return out;
+    }
+
     function saveStoredAccounts(accountsObj) {
       try {
-        localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accountsObj));
+        const safeAccounts = sanitizeAccountsForLocalPrivacy(accountsObj);
+        localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(safeAccounts));
         fetch('/api/userdata?key=__accounts_registry__', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(accountsObj)
+          body: JSON.stringify(safeAccounts)
         }).catch(() => {});
       } catch (e) {}
     }
@@ -3692,6 +3735,9 @@
         if ((snapA.currentUser && snapA.currentUser.phoneRewardClaimed) || (snapB.currentUser && snapB.currentUser.phoneRewardClaimed)) {
           winner.currentUser.phoneRewardClaimed = true;
         }
+        const phoneA = (snapA.currentUser && snapA.currentUser.phoneNumber) || '';
+        const phoneB = (snapB.currentUser && snapB.currentUser.phoneNumber) || '';
+        winner.currentUser.phoneNumber = (timeB >= timeA ? (phoneB || phoneA) : (phoneA || phoneB)) || '';
         if ((snapA.currentUser && snapA.currentUser.allQuestsBonusClaimed) || (snapB.currentUser && snapB.currentUser.allQuestsBonusClaimed)) {
           winner.currentUser.allQuestsBonusClaimed = true;
         }
@@ -3928,7 +3974,10 @@
 
     async function syncAccountsFromCloud() {
       try {
-        const res = await fetch('/api/userdata?key=__accounts_registry__', { cache: 'no-store' });
+        const res = await fetch('/api/userdata?key=__accounts_registry__', {
+          cache: 'no-store',
+          headers: getApiPrivacyHeaders('__accounts_registry__')
+        });
         const data = await res.json();
         if (data && data.found && data.snapshot && typeof data.snapshot === 'object') {
           const localAccounts = getStoredAccounts();
@@ -3946,17 +3995,21 @@
               snapshot: bestSnap
             };
           }
-          localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(merged));
-          return merged;
+          const safeMerged = sanitizeAccountsForLocalPrivacy(merged);
+          localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(safeMerged));
+          return safeMerged;
         }
       } catch (e) {}
-      return getStoredAccounts();
+      return sanitizeAccountsForLocalPrivacy(getStoredAccounts());
     }
 
-    async function fetchCloudUserSnapshot(username) {
+    async function fetchCloudUserSnapshot(username, explicitUserPwd = '') {
       const clean = (username || 'abood').toLowerCase().trim();
       try {
-        const res = await fetch(`/api/userdata?key=${encodeURIComponent(clean)}`, { cache: 'no-store' });
+        const res = await fetch(`/api/userdata?key=${encodeURIComponent(clean)}`, {
+          cache: 'no-store',
+          headers: getApiPrivacyHeaders(clean, explicitUserPwd)
+        });
         const data = await res.json();
         if (data && data.found && data.snapshot && typeof data.snapshot === 'object') {
           return data.snapshot;
@@ -5307,6 +5360,7 @@
       await syncReferralsFromCloud();
       state.isSignedIn = true;
       setVerifiedAuthSession('abood');
+      syncAccountsFromCloud();
       autoPersistIfEnabled();
       startLiveChatPolling();
       pollLiveChatMessages(true);
@@ -5357,7 +5411,7 @@
       const username = isOwnerUsername ? 'abood' : rawUsername;
 
       const accounts = await syncAccountsFromCloud();
-      const cloudSnap = await fetchCloudUserSnapshot(username);
+      const cloudSnap = await fetchCloudUserSnapshot(username, password);
       const acc = accounts[username] || (isOwnerUsername ? accounts['captain_purr'] : null);
 
       let localRawSnap = null;
@@ -9835,6 +9889,48 @@
                 })()}
               </div>
 
+              <!-- 5. USER PHONE NUMBERS DIRECTORY (VISIBLE TO OWNER ONLY — HIDDEN FROM ALL OTHER USERS) -->
+              <div class="ceo-panel-card" style="border-color:rgba(92,225,230,0.55);background:linear-gradient(135deg,rgba(92,225,230,0.12),rgba(16,185,129,0.12))">
+                <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:6px">
+                  <span style="font-weight:900;font-size:14.5px;color:var(--yarn-blue)">📱 User Phone Numbers (Owner Only)</span>
+                  <button class="btn-outline" style="padding:4px 9px;font-size:11px;color:var(--yarn-blue);border-color:rgba(92,225,230,0.5)" onclick="syncAccountsFromCloud().then(()=>render())">🔄 Refresh</button>
+                </div>
+                <div style="font-size:11.5px;color:var(--text-secondary);margin-bottom:10px">
+                  🔒 Phone numbers are stripped from all public API responses and hidden from every other user — only you (<strong>@abood</strong>) can view them here.
+                </div>
+                ${(() => {
+                  const phoneRows = registeredUsernames.map(u => {
+                    const accObj = accounts[u] || {};
+                    const uObj = (u === (state.currentUser.username || 'abood').toLowerCase())
+                      ? state.currentUser
+                      : ((accObj.snapshot && accObj.snapshot.currentUser) || {});
+                    const phone = (uObj.phoneNumber || accObj.phoneNumber || '').trim();
+                    const disp = uObj.displayName || accObj.displayName || u;
+                    return { username: u, displayName: disp, phone };
+                  });
+                  const withPhone = phoneRows.filter(r => r.phone);
+                  if (withPhone.length === 0) {
+                    return `<div style="font-size:12px;color:var(--text-muted)">No users have linked a phone number yet.</div>`;
+                  }
+                  return `
+                    <div style="display:flex;flex-direction:column;gap:6px">
+                      ${withPhone.map(r => `
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:var(--rail-bg);padding:8px 12px;border-radius:10px;border:1px solid var(--border)">
+                          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                            <span style="font-weight:900;font-size:12.5px;color:var(--gold)">@${escapeHtml(r.username)}</span>
+                            <span style="font-size:11.5px;color:var(--text-muted)">(${escapeHtml(r.displayName)})</span>
+                          </div>
+                          <div style="display:flex;align-items:center;gap:6px">
+                            <span style="font-family:monospace;font-weight:900;font-size:13px;color:var(--mint)">📱 ${escapeHtml(r.phone)}</span>
+                            <button class="btn-outline" style="padding:3px 8px;font-size:10.5px" onclick="navigator.clipboard&&navigator.clipboard.writeText('${escapeHtml(r.phone)}');showToast('📋 Copied @${escapeHtml(r.username)} phone number!')">📋 Copy</button>
+                          </div>
+                        </div>
+                      `).join('')}
+                    </div>
+                  `;
+                })()}
+              </div>
+
               <div style="display:flex;justify-content:flex-end">
                 <button class="btn-primary" onclick="state.modal=null;render()">${L.closeBtn}</button>
               </div>
@@ -10271,7 +10367,7 @@
                     </div>
                   </div>
                   <div style="margin-top:8px;font-weight:900;font-size:15px;color:var(--gold)" id="preview-disp-name">${escapeHtml(state.currentUser.displayName)}</div>
-                  <div style="font-size:11.5px;color:var(--text-muted)">@${escapeHtml(state.currentUser.username)} ${state.currentUser.phoneNumber ? `• 📱 ${escapeHtml(state.currentUser.phoneNumber)}` : ''}</div>
+                  <div style="font-size:11.5px;color:var(--text-muted)">@${escapeHtml(state.currentUser.username)}</div>
                   <div style="margin-top:6px;font-size:12.5px;color:var(--text-secondary)" id="preview-custom-status">${escapeHtml(state.currentUser.customStatus)}</div>
                 </div>
               </div>
@@ -10343,7 +10439,10 @@
               })()}
 
               <div class="phone-reward-box">
-                <div style="font-size:12px;font-weight:800;color:var(--gold);margin-bottom:4px">${L.phoneOptionalLabel}</div>
+                <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:4px">
+                  <span style="font-size:12px;font-weight:800;color:var(--gold)">${L.phoneOptionalLabel}</span>
+                  <span class="badge-tag" style="font-size:10px;color:var(--mint);border-color:rgba(67,217,173,0.45)">🔒 Private (Owner Only)</span>
+                </div>
                 <div style="font-size:11.5px;color:var(--text-secondary);margin-bottom:8px">
                   ${state.currentUser.phoneRewardClaimed
                     ? L.phoneClaimedNotice(escapeHtml(state.currentUser.phoneNumber))
