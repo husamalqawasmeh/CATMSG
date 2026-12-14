@@ -2683,6 +2683,7 @@
 
     const EARLY_SUPPORTER_BADGE = '🌟 Early Supporter';
     const VERIFIED_BADGE = '✅ Verified';
+    const EVENT_WINNER_BADGE = '🏆 Event Winner';
     const PREMIUM_SUBSCRIPTION_SUNSET_ISO = '2026-12-19T11:10:00Z';
     const PREMIUM_SUBSCRIPTION_SUNSET_MS = Date.parse(PREMIUM_SUBSCRIPTION_SUNSET_ISO);
 
@@ -2804,6 +2805,9 @@
       if (bTitle === VERIFIED_BADGE) {
         return `<span class="badge-tag" style="background:linear-gradient(135deg,rgba(56,189,248,0.28),rgba(59,130,246,0.32));border:1.5px solid rgba(56,189,248,0.85);color:#7DD3FC;font-weight:900;box-shadow:0 2px 10px rgba(56,189,248,0.32)">✅ Verified</span>`;
       }
+      if (bTitle === EVENT_WINNER_BADGE) {
+        return `<span class="badge-tag" style="background:linear-gradient(135deg,rgba(255,209,102,0.34),rgba(249,115,22,0.32),rgba(236,72,153,0.3));border:1.5px solid rgba(255,209,102,0.92);color:#FDE68A;font-weight:900;box-shadow:0 2px 12px rgba(255,209,102,0.42)">🏆 Event Winner</span>`;
+      }
       if (bTitle === EARLY_SUPPORTER_BADGE) {
         return `<span class="badge-tag" style="background:linear-gradient(135deg,rgba(255,209,102,0.28),rgba(199,125,255,0.28));border:1.5px solid rgba(255,209,102,0.78);color:#FFE082;font-weight:900;box-shadow:0 2px 10px rgba(255,209,102,0.28)">🌟 Early Supporter</span>`;
       }
@@ -2819,6 +2823,11 @@
       // 1. Verified badge: never replaced if owned
       if ((unlocked.includes(VERIFIED_BADGE) || userOrSender.senderBadge === VERIFIED_BADGE) && !isBadgeExplicitlyRevoked(userOrSender, VERIFIED_BADGE)) {
         list.push(VERIFIED_BADGE);
+      }
+
+      // 1B. Event Winner badge (Owner-only award): never replaced if owned
+      if ((unlocked.includes(EVENT_WINNER_BADGE) || userOrSender.senderBadge === EVENT_WINNER_BADGE) && !isBadgeExplicitlyRevoked(userOrSender, EVENT_WINNER_BADGE)) {
+        list.push(EVENT_WINNER_BADGE);
       }
 
       // 2. Supreme Loaf badge: only available to premium subscribers and website owner
@@ -2839,7 +2848,7 @@
 
       // 5. Other equipped badge
       const eq = userOrSender.equippedBadge || userOrSender.senderBadge;
-      if (eq && eq !== '👑 Supreme Loaf' && eq !== EARLY_SUPPORTER_BADGE && eq !== VERIFIED_BADGE && !isMeowBucksBadge(eq) && !list.includes(eq)) {
+      if (eq && eq !== '👑 Supreme Loaf' && eq !== EARLY_SUPPORTER_BADGE && eq !== VERIFIED_BADGE && eq !== EVENT_WINNER_BADGE && !isMeowBucksBadge(eq) && !list.includes(eq)) {
         list.push(eq);
       }
 
@@ -8447,6 +8456,15 @@
         return;
       }
 
+      if (badgeTitle === EVENT_WINNER_BADGE) {
+        showToast(
+          state.lang === 'ar'
+            ? '🏆 شارة Event Winner حصرية ولا يمكن منحها إلا بواسطة المالك abood!'
+            : '🏆 The Event Winner badge is exclusive and can only be awarded by the CatMsg Owner!'
+        );
+        return;
+      }
+
       if (priceBucks > 0) {
         const userBucks = typeof state.currentUser.meowBucks === 'number' ? state.currentUser.meowBucks : 0;
         if (userBucks < priceBucks) {
@@ -10221,16 +10239,16 @@
             const specialOwned = (Array.isArray(state.currentUser.unlockedBadges) ? state.currentUser.unlockedBadges : [])
               .filter(t => t && !shopTitles.has(t) && t !== '👑 Supreme Loaf' && t !== '🐾 Day One Paws' && t !== '🐾 New Kitty' && t !== '💎 Lifetime Premium');
             return specialOwned.map(title => {
-              const isPermanent = title === EARLY_SUPPORTER_BADGE || title === VERIFIED_BADGE;
+              const isPermanent = title === EARLY_SUPPORTER_BADGE || title === VERIFIED_BADGE || title === EVENT_WINNER_BADGE;
               const isEq = isPermanent ? true : (state.currentUser.equippedBadge === title);
               return `
-                <div class="quest-card" style="justify-content:space-between;border-color:${title === VERIFIED_BADGE ? 'rgba(56,189,248,0.55)' : 'rgba(255,209,102,0.45)'}">
+                <div class="quest-card" style="justify-content:space-between;border-color:${title === VERIFIED_BADGE ? 'rgba(56,189,248,0.55)' : (title === EVENT_WINNER_BADGE ? 'rgba(255,209,102,0.85)' : 'rgba(255,209,102,0.45)')}">
                   <div>
                     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
                       ${renderBadgeTag(title)}
-                      <span class="badge-tag" style="color:var(--mint);border-color:rgba(67,217,173,0.45);font-size:10.5px">${title === VERIFIED_BADGE ? '✅ Official Verified Account' : (title === EARLY_SUPPORTER_BADGE ? '🌟 Permanent Limited-Edition Badge' : '✨ Event / Milestone Unlock')}</span>
+                      <span class="badge-tag" style="color:${title === EVENT_WINNER_BADGE ? '#FDE68A' : 'var(--mint)'};border-color:${title === EVENT_WINNER_BADGE ? 'rgba(255,209,102,0.65)' : 'rgba(67,217,173,0.45)'};font-size:10.5px">${title === EVENT_WINNER_BADGE ? '🏆 Exclusive Owner-Awarded Event Champion' : (title === VERIFIED_BADGE ? '✅ Official Verified Account' : (title === EARLY_SUPPORTER_BADGE ? '🌟 Permanent Limited-Edition Badge' : '✨ Event / Milestone Unlock'))}</span>
                     </div>
-                    <div style="color:var(--text-secondary);font-size:12.5px;margin-top:6px">${title === VERIFIED_BADGE ? 'Official Verified badge granted by the CatMsg Owner — permanently displayed next to your name!' : (title === EARLY_SUPPORTER_BADGE ? 'Exclusive Early Supporter badge — permanently equipped and never replaced by other badges!' : 'Exclusive unlocked profile badge — equip it to display next to your name in chat!')}</div>
+                    <div style="color:var(--text-secondary);font-size:12.5px;margin-top:6px">${title === EVENT_WINNER_BADGE ? 'Prestigious Event Winner trophy badge — only awarded by the CatMsg Owner to official event champions, permanently displayed next to your name!' : (title === VERIFIED_BADGE ? 'Official Verified badge — permanently displayed next to your name!' : (title === EARLY_SUPPORTER_BADGE ? 'Exclusive Early Supporter badge — permanently equipped and never replaced by other badges!' : 'Exclusive unlocked profile badge — equip it to display next to your name in chat!'))}</div>
                   </div>
                   <button class="btn-gold" onclick="buyOrEquipBadge('${escapeHtml(title)}', 0, 0)">
                     ${isEq ? L.equippedWord : L.equipBadgeBtn}
@@ -10621,13 +10639,13 @@
                 </button>
               </div>
 
-              <!-- 2B. GIVE OR REMOVE SPECIAL BADGES (✅ VERIFIED & 🌟 EARLY SUPPORTER) -->
+              <!-- 2B. GIVE OR REMOVE SPECIAL BADGES (✅ VERIFIED, 🌟 EARLY SUPPORTER & 🏆 EVENT WINNER) -->
               <div class="ceo-panel-card" style="border-color:rgba(56,189,248,0.6);background:linear-gradient(135deg,rgba(56,189,248,0.14),rgba(199,125,255,0.12))">
                 <div style="font-weight:900;font-size:13.5px;color:#7DD3FC;letter-spacing:0.4px;margin-bottom:6px">
-                  🏅 Give or Remove Badges (✅ Verified & 🌟 Early Supporter)
+                  🏅 Give or Remove Badges (✅ Verified, 🌟 Early Supporter & 🏆 Event Winner)
                 </div>
                 <div style="font-size:11.5px;color:var(--text-secondary);margin-bottom:8px">
-                  Select any registered user below to grant or remove their <strong>✅ Verified</strong> or <strong>🌟 Early Supporter</strong> badge globally.
+                  Select any registered user below to grant or remove their <strong>✅ Verified</strong>, <strong>🌟 Early Supporter</strong>, or Owner-only <strong>🏆 Event Winner</strong> badge globally.
                 </div>
                 <input id="ceo-badge-target-user" class="composer-input" style="width:100%;padding:9px 12px;margin-bottom:8px" placeholder="Existing username (e.g. abood)..." value="${escapeHtml(state.ceoBadgeTargetUser || 'abood')}" oninput="state.ceoBadgeTargetUser=this.value" />
 
@@ -10640,7 +10658,8 @@
                     const ub = Array.isArray(uObj.unlockedBadges) ? uObj.unlockedBadges : [];
                     const hasVer = ub.includes(VERIFIED_BADGE) && !isBadgeExplicitlyRevoked(uObj, VERIFIED_BADGE);
                     const hasEs = ub.includes(EARLY_SUPPORTER_BADGE) && !isBadgeExplicitlyRevoked(uObj, EARLY_SUPPORTER_BADGE);
-                    const icons = `${hasVer ? ' ✅' : ''}${hasEs ? ' 🌟' : ''}`;
+                    const hasEw = ub.includes(EVENT_WINNER_BADGE) && !isBadgeExplicitlyRevoked(uObj, EVENT_WINNER_BADGE);
+                    const icons = `${hasVer ? ' ✅' : ''}${hasEs ? ' 🌟' : ''}${hasEw ? ' 🏆' : ''}`;
                     return `
                       <button class="btn-outline" style="padding:5px 10px;font-size:11.5px;border-color:${(state.ceoBadgeTargetUser || 'abood') === u ? '#7DD3FC' : 'rgba(56,189,248,0.4)'}" onclick="state.ceoBadgeTargetUser='${escapeHtml(u)}';const el=document.getElementById('ceo-badge-target-user');if(el){el.value=state.ceoBadgeTargetUser}">
                         @${escapeHtml(u)}${icons}
@@ -10657,12 +10676,20 @@
                     ❌ Remove Verified
                   </button>
                 </div>
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
                   <button class="btn-gold" style="justify-content:center;padding:9px 10px;font-size:12px" onclick="ceoManageSpecialBadge(EARLY_SUPPORTER_BADGE, 'give', 'ceo-badge-target-user')">
                     🌟 Give Early Supporter
                   </button>
                   <button class="btn-outline" style="color:var(--coral);border-color:rgba(255,107,107,0.5);justify-content:center;padding:9px 10px;font-size:12px" onclick="ceoManageSpecialBadge(EARLY_SUPPORTER_BADGE, 'remove', 'ceo-badge-target-user')">
                     ❌ Remove Early Supporter
+                  </button>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+                  <button class="btn-primary" style="background:linear-gradient(135deg,#F59E0B,#F97316,#EC4899);border-color:#FFD166;color:#14121D;font-weight:900;justify-content:center;padding:9px 10px;font-size:12px" onclick="ceoManageSpecialBadge(EVENT_WINNER_BADGE, 'give', 'ceo-badge-target-user')">
+                    🏆 Give Event Winner
+                  </button>
+                  <button class="btn-outline" style="color:var(--coral);border-color:rgba(255,107,107,0.5);justify-content:center;padding:9px 10px;font-size:12px" onclick="ceoManageSpecialBadge(EVENT_WINNER_BADGE, 'remove', 'ceo-badge-target-user')">
+                    ❌ Remove Event Winner
                   </button>
                 </div>
               </div>
