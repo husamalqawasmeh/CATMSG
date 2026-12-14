@@ -2531,7 +2531,7 @@
 
     async redeemFishCode() {
       const inp = document.getElementById('hmj-fish-code-input');
-      const code = (inp ? inp.value : '').trim().toUpperCase();
+      const code = (inp ? inp.value : '').trim().toUpperCase().replace(/\s+/g, '');
       if (!code) {
         toast('😾 Please enter a Fish code first!');
         return;
@@ -2548,9 +2548,10 @@
       }
     },
 
-    submitVaultCode() {
+    async submitVaultCode() {
       const inp = document.getElementById('hmj-vault-code');
-      const code = (inp ? inp.value : '').trim().toLowerCase();
+      const rawCode = (inp ? inp.value : '').trim();
+      const code = rawCode.toLowerCase();
       if (code === 'hypermeow' || code === 'meowdash' || code === 'catconsole' || code === '200') {
         const prog = getProgress();
         prog.challengeUnlocked = true;
@@ -2558,6 +2559,15 @@
         SFX.victory();
         toast('🔓⚡ The Vault Gate opens! THE CHALLENGE is now unlocked!');
         renderHmj();
+      } else if (rawCode && typeof window.redeemPromoCode === 'function') {
+        const res = await window.redeemPromoCode(rawCode.toUpperCase().replace(/\s+/g, ''));
+        if (inp) inp.value = '';
+        if (res && res.ok) {
+          SFX.victory();
+          renderHmj();
+        } else {
+          SFX.crash();
+        }
       } else {
         SFX.crash();
         toast('😾 Vault Keeper Cat says: "Wrong secret word! Hint: hypermeow"');

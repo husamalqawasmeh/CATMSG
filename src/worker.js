@@ -59,10 +59,11 @@ export class CatMsgStorageDO {
             for (const [cKey, incomingEntry] of Object.entries(incomingPromos)) {
               if (!incomingEntry || typeof incomingEntry !== "object" || !incomingEntry.code) continue;
               const prevEntry = existingPromos[cKey] || {};
-              const prevRedeemed = Array.isArray(prevEntry.redeemedBy) ? prevEntry.redeemedBy : [];
+              const isNewVersion = !!(incomingEntry.codeVersion && incomingEntry.codeVersion !== prevEntry.codeVersion);
+              const prevRedeemed = (!isNewVersion && Array.isArray(prevEntry.redeemedBy)) ? prevEntry.redeemedBy : [];
               const nextRedeemed = Array.isArray(incomingEntry.redeemedBy) ? incomingEntry.redeemedBy : [];
               mergedPromos[cKey] = {
-                ...prevEntry,
+                ...(isNewVersion ? {} : prevEntry),
                 ...incomingEntry,
                 redeemedBy: Array.from(new Set([...prevRedeemed, ...nextRedeemed]))
               };

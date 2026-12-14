@@ -1608,7 +1608,7 @@
 <body>
   <div id="app"></div>
   <input type="file" id="json-restore-input" accept=".json,application/json" style="display:none" onchange="handleImportJsonFile(event)" />
-  <script src="/hyper_meow_jump.js"></script>
+  <script src="/hyper_meow_jump.js?v=20261214f"></script>
   <script>
     const STORAGE_KEY = 'catmsg_saved_state_v1';
     const ACCOUNTS_KEY = 'catmsg_accounts_v2';
@@ -3602,6 +3602,10 @@
       ceoSubTier: 'standard',
       ceoSubDays: '30',
       ceoBadgeTargetUser: 'abood',
+      ceoNewCodeName: '',
+      ceoNewCodeCoins: '0',
+      ceoNewCodeBucks: '0',
+      ceoNewCodeFish: '50',
       businessAnnouncementMode: false,
       dailyPuzzle: null,
       unreadDmCounts: {},
@@ -4282,7 +4286,8 @@
               cleaned[cKey.toUpperCase()] = cVal;
             }
           }
-          state.promoCodes = { ...state.promoCodes, ...cleaned };
+          // Cloud registry is authoritative so deleted/updated codes never get resurrected by stale localStorage
+          state.promoCodes = cleaned;
           localStorage.setItem(PROMO_CODES_STORAGE_KEY, JSON.stringify(state.promoCodes));
         }
       } catch (e) {}
@@ -4391,6 +4396,17 @@
         const curRefMiles = Array.isArray(state.currentUser.claimedReferralMilestones) ? state.currentUser.claimedReferralMilestones : [];
 
         const appliedBadgeMerge = mergeRevocableBadges(state.currentUser, snap.currentUser);
+        const curHmj = (state.currentUser && state.currentUser.hmjProgress && typeof state.currentUser.hmjProgress === 'object') ? state.currentUser.hmjProgress : {};
+        const snapHmj = (snap.currentUser && snap.currentUser.hmjProgress && typeof snap.currentUser.hmjProgress === 'object') ? snap.currentUser.hmjProgress : {};
+        const curFishTs = curHmj.fishUpdatedAt ? (Date.parse(curHmj.fishUpdatedAt) || 0) : 0;
+        const snapFishTs = snapHmj.fishUpdatedAt ? (Date.parse(snapHmj.fishUpdatedAt) || 0) : 0;
+        const mergedFishVal = (curFishTs === 0 && snapFishTs === 0)
+          ? Math.max(Number(curHmj.fish || 0), Number(snapHmj.fish || 0))
+          : (snapFishTs >= curFishTs ? Number(snapHmj.fish || 0) : Number(curHmj.fish || 0));
+        const mergedFishAt = snapFishTs >= curFishTs ? (snapHmj.fishUpdatedAt || curHmj.fishUpdatedAt || null) : (curHmj.fishUpdatedAt || null);
+        const mergedAppliedHmj = (Object.keys(curHmj).length > 0 || Object.keys(snapHmj).length > 0)
+          ? { ...curHmj, ...snapHmj, fish: mergedFishVal, fishUpdatedAt: mergedFishAt }
+          : undefined;
 
         state.currentUser = {
           phoneNumber: '',
@@ -4425,6 +4441,7 @@
           unlockedFrames: Array.from(new Set([...curFrames, ...snapFrames])),
           equippedFrame: (snap.currentUser && snap.currentUser.equippedFrame !== undefined) ? snap.currentUser.equippedFrame : (state.currentUser.equippedFrame || null),
           redeemedCodes: Array.from(new Set([...curCodes, ...snapCodes])),
+          ...(mergedAppliedHmj ? { hmjProgress: mergedAppliedHmj } : {}),
           referredBy: (snap.currentUser && snap.currentUser.referredBy) || state.currentUser.referredBy || '',
           claimedReferralUsernames: Array.from(new Set([...curRefUsers, ...snapRefUsers])),
           claimedReferralMilestones: Array.from(new Set([...curRefMiles, ...snapRefMiles])),
@@ -6699,7 +6716,7 @@
 
     async function redeemPromoCode(explicitCode = null) {
       const el = explicitCode === null ? document.getElementById('promo-code-input') : null;
-      const raw = String(explicitCode !== null ? explicitCode : (el ? el.value : '')).trim().toUpperCase();
+      const raw = String(explicitCode !== null ? explicitCode : (el ? el.value : '')).trim().toUpperCase().replace(/\s+/g, '');
       if (!raw) {
         showToast(state.lang === 'ar' ? '😾 يرجى إدخال الكود أولاً!' : '😾 Please enter a code first!');
         return { ok: false };
@@ -6716,11 +6733,7 @@
         if (!Array.isArray(state.currentUser.redeemedCodes)) {
           state.currentUser.redeemedCodes = [];
         }
-        state.currentUser.redeemedCodes = Array.from(new Set(state.currentUser.redeemedCodes.map(c => String(c || '').trim().toUpperCase()).filter(Boolean)));
-        if (state.currentUser.redeemedCodes.includes(raw)) {
-          showToast(state.lang === 'ar' ? '😾 تم استخدام هذا الكود مسبقاً في حسابك!' : '😾 You already redeemed this code on your account!');
-          return { ok: false };
-        }
+        state.currentUser.redeemedCodes = Array.from(new Set(state.currentUser.redeemedCodes.map(c => String(c || '').trim().toUpperCase().replace(/\s+/g, '')).filter(Boolean)));
 
         const myU = normalizeCanonicalUsername(state.currentUser && state.currentUser.username);
         const [, cloudUserSnap] = await Promise.all([
@@ -6730,33 +6743,52 @@
 
         // Merge any cloud-recorded redeemed codes on this account before awarding
         const cloudRedeemed = (cloudUserSnap && cloudUserSnap.currentUser && Array.isArray(cloudUserSnap.currentUser.redeemedCodes))
-          ? cloudUserSnap.currentUser.redeemedCodes.map(c => String(c || '').trim().toUpperCase()).filter(Boolean)
+          ? cloudUserSnap.currentUser.redeemedCodes.map(c => String(c || '').trim().toUpperCase().replace(/\s+/g, '')).filter(Boolean)
           : [];
         if (cloudRedeemed.length > 0) {
           state.currentUser.redeemedCodes = Array.from(new Set([...state.currentUser.redeemedCodes, ...cloudRedeemed]));
         }
 
         const promoEntry = state.promoCodes[raw];
-        const promoRedeemedBy = (promoEntry && Array.isArray(promoEntry.redeemedBy))
+        if (!promoEntry) {
+          showToast(
+            state.lang === 'ar'
+              ? `🎟️ الكود "${raw}" غير نشط حالياً — ترقبوا طرح الأكواد السرية قريباً!`
+              : `🎟️ Code "${raw}" is not active yet — stay tuned for upcoming secret codes!`
+          );
+          return { ok: false };
+        }
+
+        // Support versioned re-created codes (codeVersion) while keeping strict single-use protection
+        const redeemToken = promoEntry.codeVersion ? `${raw}#${promoEntry.codeVersion}` : raw;
+        const promoRedeemedBy = Array.isArray(promoEntry.redeemedBy)
           ? promoEntry.redeemedBy.map(u => normalizeCanonicalUsername(u))
           : [];
+        const alreadyRedeemedLocally = promoEntry.codeVersion
+          ? state.currentUser.redeemedCodes.includes(redeemToken)
+          : state.currentUser.redeemedCodes.includes(raw);
 
-        if (state.currentUser.redeemedCodes.includes(raw) || (myU && promoRedeemedBy.includes(myU))) {
-          if (!state.currentUser.redeemedCodes.includes(raw)) {
-            state.currentUser.redeemedCodes.push(raw);
+        if (alreadyRedeemedLocally || (myU && promoRedeemedBy.includes(myU))) {
+          if (!state.currentUser.redeemedCodes.includes(redeemToken)) {
+            state.currentUser.redeemedCodes.push(redeemToken);
             autoPersistIfEnabled();
           }
           showToast(state.lang === 'ar' ? '😾 تم استخدام هذا الكود مسبقاً في حسابك!' : '😾 You already redeemed this code on your account!');
           return { ok: false };
         }
 
-        const rewardCoins = (promoEntry && typeof promoEntry.meowCoins === 'number' && promoEntry.meowCoins > 0) ? promoEntry.meowCoins : 0;
-        const rewardBucks = (promoEntry && typeof promoEntry.meowBucks === 'number' && promoEntry.meowBucks > 0) ? promoEntry.meowBucks : 0;
-        const rewardFish = (promoEntry && typeof promoEntry.hmjFish === 'number' && promoEntry.hmjFish > 0) ? promoEntry.hmjFish : 0;
+        const rewardCoins = Math.max(0, Number(promoEntry.meowCoins) || 0);
+        const rewardBucks = Math.max(0, Number(promoEntry.meowBucks) || 0);
+        const rewardFish = Math.max(0, Number(promoEntry.hmjFish) || 0);
 
-        if (promoEntry && (rewardCoins > 0 || rewardBucks > 0 || rewardFish > 0)) {
+        if (rewardCoins > 0 || rewardBucks > 0 || rewardFish > 0) {
           // Mark redeemed atomically BEFORE crediting rewards
-          state.currentUser.redeemedCodes.push(raw);
+          if (!state.currentUser.redeemedCodes.includes(redeemToken)) {
+            state.currentUser.redeemedCodes.push(redeemToken);
+          }
+          if (!promoEntry.codeVersion && !state.currentUser.redeemedCodes.includes(raw)) {
+            state.currentUser.redeemedCodes.push(raw);
+          }
           if (!Array.isArray(promoEntry.redeemedBy)) promoEntry.redeemedBy = [];
           if (myU && !promoEntry.redeemedBy.includes(myU)) promoEntry.redeemedBy.push(myU);
 
@@ -6769,15 +6801,35 @@
             state.currentUser.meowBucksUpdatedAt = nowIso;
           }
           if (rewardFish > 0) {
-            if (!state.currentUser.hmjProgress || typeof state.currentUser.hmjProgress !== 'object') {
-              state.currentUser.hmjProgress = {};
-            }
-            state.currentUser.hmjProgress.fish = Math.max(0, (state.currentUser.hmjProgress.fish || 0) + rewardFish);
-            state.currentUser.hmjProgress.fishUpdatedAt = nowIso;
+            const cloudHmj = (cloudUserSnap && cloudUserSnap.currentUser && cloudUserSnap.currentUser.hmjProgress && typeof cloudUserSnap.currentUser.hmjProgress === 'object')
+              ? cloudUserSnap.currentUser.hmjProgress
+              : {};
+            const localHmj = (state.currentUser.hmjProgress && typeof state.currentUser.hmjProgress === 'object')
+              ? state.currentUser.hmjProgress
+              : {};
+            const localFishTs = localHmj.fishUpdatedAt ? (Date.parse(localHmj.fishUpdatedAt) || 0) : 0;
+            const cloudFishTs = cloudHmj.fishUpdatedAt ? (Date.parse(cloudHmj.fishUpdatedAt) || 0) : 0;
+            const baseFish = (localFishTs === 0 && cloudFishTs === 0)
+              ? Math.max(Number(localHmj.fish || 0), Number(cloudHmj.fish || 0))
+              : (cloudFishTs > localFishTs ? Number(cloudHmj.fish || 0) : Number(localHmj.fish || 0));
+            state.currentUser.hmjProgress = {
+              ...cloudHmj,
+              ...localHmj,
+              fish: Math.max(0, baseFish + rewardFish),
+              fishUpdatedAt: nowIso
+            };
           }
 
           autoPersistIfEnabled();
-          await savePromoCodesToCloud(state.promoCodes);
+          const snapToSave = buildSerializableSnapshot();
+          await Promise.all([
+            savePromoCodesToCloud(state.promoCodes),
+            myU ? fetch(`/api/userdata?key=${encodeURIComponent(myU)}`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(snapToSave)
+            }).catch(() => {}) : Promise.resolve()
+          ]);
 
           const partsEn = [];
           const partsAr = [];
@@ -7357,16 +7409,29 @@
       showToast(`🚫 Removed active subscription from @${targetUsername}.`);
     }
 
+    function setCeoCodePreset(coins, bucks, fish) {
+      state.ceoNewCodeCoins = String(coins);
+      state.ceoNewCodeBucks = String(bucks);
+      state.ceoNewCodeFish = String(fish);
+      const coinsEl = document.getElementById('ceo-new-code-coins');
+      const bEl = document.getElementById('ceo-new-code-bucks');
+      const fEl = document.getElementById('ceo-new-code-fish');
+      if (coinsEl) coinsEl.value = state.ceoNewCodeCoins;
+      if (bEl) bEl.value = state.ceoNewCodeBucks;
+      if (fEl) fEl.value = state.ceoNewCodeFish;
+    }
+
     async function ceoCreatePromoCode() {
       if (!state.currentUser || !state.currentUser.isOwner) return;
       const cEl = document.getElementById('ceo-new-code-name');
       const coinsEl = document.getElementById('ceo-new-code-coins');
       const bEl = document.getElementById('ceo-new-code-bucks');
       const fEl = document.getElementById('ceo-new-code-fish');
-      const code = (cEl ? cEl.value : '').trim().toUpperCase().replace(/\s+/g, '');
-      const coins = Math.max(0, parseInt(coinsEl ? coinsEl.value : '0', 10) || 0);
-      const bucks = Math.max(0, parseInt(bEl ? bEl.value : '0', 10) || 0);
-      const fish = Math.max(0, parseInt(fEl ? fEl.value : '0', 10) || 0);
+      const rawName = (cEl ? cEl.value : state.ceoNewCodeName) || '';
+      const code = rawName.trim().toUpperCase().replace(/\s+/g, '');
+      const coins = Math.max(0, parseInt((coinsEl ? coinsEl.value : state.ceoNewCodeCoins) || '0', 10) || 0);
+      const bucks = Math.max(0, parseInt((bEl ? bEl.value : state.ceoNewCodeBucks) || '0', 10) || 0);
+      const fish = Math.max(0, parseInt((fEl ? fEl.value : state.ceoNewCodeFish) || '0', 10) || 0);
 
       if (!code) {
         showToast(state.lang === 'ar' ? '😾 أدخل اسم الكود السري!' : '😾 Please enter a code name!');
@@ -7382,15 +7447,19 @@
       }
 
       await syncPromoCodesFromCloud();
+      const nowIso = new Date().toISOString();
       state.promoCodes[code] = {
         code,
+        codeVersion: String(Date.now()),
         meowCoins: coins,
         meowBucks: bucks,
         hmjFish: fish,
+        redeemedBy: [],
         createdBy: 'abood',
-        createdAt: new Date().toISOString()
+        createdAt: nowIso
       };
       await savePromoCodesToCloud(state.promoCodes);
+      state.ceoNewCodeName = '';
       if (cEl) cEl.value = '';
       const rewardLabelsEn = [];
       const rewardLabelsAr = [];
@@ -10606,29 +10675,29 @@
                 <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(115px, 1fr));gap:8px;margin-bottom:8px">
                   <div>
                     <div style="font-size:11px;font-weight:700;color:var(--text-secondary);margin-bottom:3px">Secret Code Name</div>
-                    <input id="ceo-new-code-name" class="composer-input" style="width:100%;padding:9px 10px" placeholder="e.g. FISH100" />
+                    <input id="ceo-new-code-name" class="composer-input" style="width:100%;padding:9px 10px" placeholder="e.g. FISH100" value="${escapeHtml(state.ceoNewCodeName || '')}" oninput="state.ceoNewCodeName=this.value" onkeydown="if(event.key==='Enter'){ceoCreatePromoCode()}" />
                   </div>
                   <div>
                     <div style="font-size:11px;font-weight:700;color:var(--gold);margin-bottom:3px">🪙 Coins</div>
-                    <input id="ceo-new-code-coins" type="number" min="0" class="composer-input" style="width:100%;padding:9px 10px" value="100" placeholder="Coins" />
+                    <input id="ceo-new-code-coins" type="number" min="0" class="composer-input" style="width:100%;padding:9px 10px" value="${escapeHtml(String(state.ceoNewCodeCoins !== undefined ? state.ceoNewCodeCoins : '0'))}" placeholder="Coins" oninput="state.ceoNewCodeCoins=this.value" onkeydown="if(event.key==='Enter'){ceoCreatePromoCode()}" />
                   </div>
                   <div>
                     <div style="font-size:11px;font-weight:700;color:#10B981;margin-bottom:3px">${renderMeowBucksImg(14)} Bucks</div>
-                    <input id="ceo-new-code-bucks" type="number" min="0" class="composer-input" style="width:100%;padding:9px 10px" value="0" placeholder="Bucks" />
+                    <input id="ceo-new-code-bucks" type="number" min="0" class="composer-input" style="width:100%;padding:9px 10px" value="${escapeHtml(String(state.ceoNewCodeBucks !== undefined ? state.ceoNewCodeBucks : '0'))}" placeholder="Bucks" oninput="state.ceoNewCodeBucks=this.value" onkeydown="if(event.key==='Enter'){ceoCreatePromoCode()}" />
                   </div>
                   <div>
                     <div style="font-size:11px;font-weight:700;color:#5CE1E6;margin-bottom:3px">🐟 HMJ Fish</div>
-                    <input id="ceo-new-code-fish" type="number" min="0" class="composer-input" style="width:100%;padding:9px 10px" value="0" placeholder="Fish" />
+                    <input id="ceo-new-code-fish" type="number" min="0" class="composer-input" style="width:100%;padding:9px 10px" value="${escapeHtml(String(state.ceoNewCodeFish !== undefined ? state.ceoNewCodeFish : '50'))}" placeholder="Fish" oninput="state.ceoNewCodeFish=this.value" onkeydown="if(event.key==='Enter'){ceoCreatePromoCode()}" />
                   </div>
                 </div>
                 <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px">
                   <div style="display:flex;gap:5px;flex-wrap:wrap">
-                    <button class="btn-outline" style="padding:4px 8px;font-size:11px;color:var(--gold)" onclick="document.getElementById('ceo-new-code-coins').value='50';document.getElementById('ceo-new-code-bucks').value='0';document.getElementById('ceo-new-code-fish').value='0'">+50 🪙</button>
-                    <button class="btn-outline" style="padding:4px 8px;font-size:11px;color:var(--gold)" onclick="document.getElementById('ceo-new-code-coins').value='150';document.getElementById('ceo-new-code-bucks').value='0';document.getElementById('ceo-new-code-fish').value='0'">+150 🪙</button>
-                    <button class="btn-outline" style="padding:4px 8px;font-size:11px;color:#10B981" onclick="document.getElementById('ceo-new-code-coins').value='0';document.getElementById('ceo-new-code-bucks').value='50';document.getElementById('ceo-new-code-fish').value='0'">+50 ${renderMeowBucksImg(14)}</button>
-                    <button class="btn-outline" style="padding:4px 8px;font-size:11px;color:#5CE1E6;border-color:rgba(92,225,230,0.5)" onclick="document.getElementById('ceo-new-code-coins').value='0';document.getElementById('ceo-new-code-bucks').value='0';document.getElementById('ceo-new-code-fish').value='50'">+50 🐟 Fish</button>
-                    <button class="btn-outline" style="padding:4px 8px;font-size:11px;color:#5CE1E6;border-color:rgba(92,225,230,0.5)" onclick="document.getElementById('ceo-new-code-coins').value='0';document.getElementById('ceo-new-code-bucks').value='0';document.getElementById('ceo-new-code-fish').value='150'">+150 🐟 Fish</button>
-                    <button class="btn-outline" style="padding:4px 8px;font-size:11px;color:var(--mint)" onclick="document.getElementById('ceo-new-code-coins').value='100';document.getElementById('ceo-new-code-bucks').value='50';document.getElementById('ceo-new-code-fish').value='100'">All-in-1 🎁</button>
+                    <button class="btn-outline" style="padding:4px 8px;font-size:11px;color:var(--gold)" onclick="setCeoCodePreset(50,0,0)">+50 🪙</button>
+                    <button class="btn-outline" style="padding:4px 8px;font-size:11px;color:var(--gold)" onclick="setCeoCodePreset(150,0,0)">+150 🪙</button>
+                    <button class="btn-outline" style="padding:4px 8px;font-size:11px;color:#10B981" onclick="setCeoCodePreset(0,50,0)">+50 ${renderMeowBucksImg(14)}</button>
+                    <button class="btn-outline" style="padding:4px 8px;font-size:11px;color:#5CE1E6;border-color:rgba(92,225,230,0.5)" onclick="setCeoCodePreset(0,0,50)">+50 🐟 Fish</button>
+                    <button class="btn-outline" style="padding:4px 8px;font-size:11px;color:#5CE1E6;border-color:rgba(92,225,230,0.5)" onclick="setCeoCodePreset(0,0,150)">+150 🐟 Fish</button>
+                    <button class="btn-outline" style="padding:4px 8px;font-size:11px;color:var(--mint)" onclick="setCeoCodePreset(100,50,100)">All-in-1 🎁</button>
                   </div>
                   <button class="btn-primary" onclick="ceoCreatePromoCode()">
                     ${L.ceoCreateCodeBtn}
