@@ -2529,6 +2529,25 @@
       startLevel(THE_CHALLENGE_LEVEL, { type: 'challenge' });
     },
 
+    async redeemFishCode() {
+      const inp = document.getElementById('hmj-fish-code-input');
+      const code = (inp ? inp.value : '').trim().toUpperCase();
+      if (!code) {
+        toast('😾 Please enter a Fish code first!');
+        return;
+      }
+      if (typeof window.redeemPromoCode !== 'function') {
+        toast('😾 Code redemption is only available inside CatMsg.');
+        return;
+      }
+      const res = await window.redeemPromoCode(code);
+      if (inp) inp.value = '';
+      if (res && res.ok) {
+        SFX.victory();
+        renderHmj();
+      }
+    },
+
     submitVaultCode() {
       const inp = document.getElementById('hmj-vault-code');
       const code = (inp ? inp.value : '').trim().toLowerCase();
@@ -3854,6 +3873,18 @@
           <div style="padding:10px 18px;border-radius:14px;background:rgba(92,225,230,0.14);border:2px solid #5CE1E6;text-align:center">
             <div style="font-size:10.5px;font-weight:900;color:#5CE1E6;letter-spacing:0.8px">YOUR FISH</div>
             <div style="font-size:22px;font-weight:900">🐟 ${prog.fish || 0}</div>
+          </div>
+        </div>
+
+        <!-- REDEEM SECRET FISH CODE BAR -->
+        <div class="quest-card" style="justify-content:space-between;flex-wrap:wrap;gap:10px;border-color:rgba(92,225,230,0.55);background:linear-gradient(135deg,rgba(92,225,230,0.10),rgba(157,123,255,0.10))">
+          <div style="min-width:190px">
+            <div style="font-weight:900;font-size:14px;color:#5CE1E6">🎟️ Redeem Secret Fish Code</div>
+            <div style="font-size:11.5px;color:var(--text-secondary)">Have a CatMsg Secret Code? Enter it here to claim 🐟 Fish (and any bonus rewards)!</div>
+          </div>
+          <div style="display:flex;gap:8px;flex:1;min-width:220px;max-width:380px">
+            <input id="hmj-fish-code-input" class="composer-input" style="flex:1;padding:8px 12px" placeholder="Enter secret code..." onkeydown="if(event.key==='Enter'){HMJ.redeemFishCode()}" />
+            <button class="btn-primary" style="background:linear-gradient(135deg,#0891B2,#5CE1E6);color:#0F172A;font-weight:900;padding:8px 14px" onclick="HMJ.redeemFishCode()">🐟 Redeem</button>
           </div>
         </div>
 

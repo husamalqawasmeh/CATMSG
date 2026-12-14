@@ -1577,7 +1577,7 @@
         ceoSubDaysLabel: 'Duration (Days — Enter Any Number)',
         ceoGrantSubBtn: '🎁 Grant Subscription Days',
         ceoRevokeSubBtn: '🚫 Remove Sub',
-        ceoCodesManagerHeader: '🎟️ CREATE SECRET CODES (REWARD 🪙 MEOWCOINS & 💵 MEOW BUCKS)',
+        ceoCodesManagerHeader: '🎟️ CREATE SECRET CODES (🪙 MEOWCOINS, 💵 MEOW BUCKS & 🐟 HMJ FISH)',
         ceoCreateCodeBtn: '+ Create Secret Code',
         questsWord: 'Quests',
         questReady: (n) => `🎁 ${n} quest reward(s) ready to claim!`,
@@ -1818,7 +1818,7 @@
         ceoSubDaysLabel: 'المدة (بالأيام — أدخل أي عدد)',
         ceoGrantSubBtn: '🎁 منح أيام الاشتراك',
         ceoRevokeSubBtn: '🚫 إزالة الاشتراك',
-        ceoCodesManagerHeader: '🎟️ إنشاء أكواد سرية (تمنح 🪙 عملات مياو و/أو 💵 MEOW BUCKS)',
+        ceoCodesManagerHeader: '🎟️ إنشاء أكواد سرية (🪙 عملات مياو و 💵 MEOW BUCKS و 🐟 سمك Hyper Meow Jump)',
         ceoCreateCodeBtn: '+ إنشاء كود سري',
         questsWord: 'المهام',
         questReady: (n) => `🎁 لديك ${n} مكافأة مهمة جاهزة للاستلام!`,
@@ -2059,7 +2059,7 @@
         ceoSubDaysLabel: '天数（可输入任意天数）',
         ceoGrantSubBtn: '🎁 赠送订阅天数',
         ceoRevokeSubBtn: '🚫 移除订阅',
-        ceoCodesManagerHeader: '🎟️ 创建神秘兑换码（奖励 🪙 喵币 & 💵 喵元）',
+        ceoCodesManagerHeader: '🎟️ 创建神秘兑换码（奖励 🪙 喵币、💵 喵元 & 🐟 超级喵跳鱼币）',
         ceoCreateCodeBtn: '+ 创建神秘兑换码',
         questsWord: '任务',
         questReady: (n) => `🎁 有 ${n} 个任务奖励可领取！`,
@@ -2300,7 +2300,7 @@
         ceoSubDaysLabel: 'Срок (в днях — введите любое число)',
         ceoGrantSubBtn: '🎁 Выдать дни подписки',
         ceoRevokeSubBtn: '🚫 Снять подписку',
-        ceoCodesManagerHeader: '🎟️ СОЗДАТЬ СЕКРЕТНЫЕ КОДЫ (🪙 МЯУКОИНЫ И 💵 МЯУБАКСЫ)',
+        ceoCodesManagerHeader: '🎟️ СОЗДАТЬ СЕКРЕТНЫЕ КОДЫ (🪙 МЯУКОИНЫ, 💵 МЯУБАКСЫ И 🐟 РЫБКИ HMJ)',
         ceoCreateCodeBtn: '+ Создать секретный код',
         questsWord: 'Квесты',
         questReady: (n) => `🎁 Готово наград за квесты: ${n}!`,
@@ -6449,16 +6449,16 @@
     let _isRedeemingPromoCode = false;
     const _redeemingPromoCodesInFlight = new Set();
 
-    async function redeemPromoCode() {
-      const el = document.getElementById('promo-code-input');
-      const raw = (el ? el.value : '').trim().toUpperCase();
+    async function redeemPromoCode(explicitCode = null) {
+      const el = explicitCode === null ? document.getElementById('promo-code-input') : null;
+      const raw = String(explicitCode !== null ? explicitCode : (el ? el.value : '')).trim().toUpperCase();
       if (!raw) {
         showToast(state.lang === 'ar' ? '😾 يرجى إدخال الكود أولاً!' : '😾 Please enter a code first!');
-        return;
+        return { ok: false };
       }
       // Synchronous re-entrancy guard prevents double-click / rapid-Enter reward duplication
       if (_isRedeemingPromoCode || _redeemingPromoCodesInFlight.has(raw)) {
-        return;
+        return { ok: false };
       }
       _isRedeemingPromoCode = true;
       _redeemingPromoCodesInFlight.add(raw);
@@ -6471,7 +6471,7 @@
         state.currentUser.redeemedCodes = Array.from(new Set(state.currentUser.redeemedCodes.map(c => String(c || '').trim().toUpperCase()).filter(Boolean)));
         if (state.currentUser.redeemedCodes.includes(raw)) {
           showToast(state.lang === 'ar' ? '😾 تم استخدام هذا الكود مسبقاً في حسابك!' : '😾 You already redeemed this code on your account!');
-          return;
+          return { ok: false };
         }
 
         const myU = normalizeCanonicalUsername(state.currentUser && state.currentUser.username);
@@ -6499,24 +6499,33 @@
             autoPersistIfEnabled();
           }
           showToast(state.lang === 'ar' ? '😾 تم استخدام هذا الكود مسبقاً في حسابك!' : '😾 You already redeemed this code on your account!');
-          return;
+          return { ok: false };
         }
 
         const rewardCoins = (promoEntry && typeof promoEntry.meowCoins === 'number' && promoEntry.meowCoins > 0) ? promoEntry.meowCoins : 0;
         const rewardBucks = (promoEntry && typeof promoEntry.meowBucks === 'number' && promoEntry.meowBucks > 0) ? promoEntry.meowBucks : 0;
+        const rewardFish = (promoEntry && typeof promoEntry.hmjFish === 'number' && promoEntry.hmjFish > 0) ? promoEntry.hmjFish : 0;
 
-        if (promoEntry && (rewardCoins > 0 || rewardBucks > 0)) {
+        if (promoEntry && (rewardCoins > 0 || rewardBucks > 0 || rewardFish > 0)) {
           // Mark redeemed atomically BEFORE crediting rewards
           state.currentUser.redeemedCodes.push(raw);
           if (!Array.isArray(promoEntry.redeemedBy)) promoEntry.redeemedBy = [];
           if (myU && !promoEntry.redeemedBy.includes(myU)) promoEntry.redeemedBy.push(myU);
 
+          const nowIso = new Date().toISOString();
           if (rewardCoins > 0) {
             state.currentUser.meowCoins = (state.currentUser.meowCoins || 0) + rewardCoins;
           }
           if (rewardBucks > 0) {
             state.currentUser.meowBucks = (state.currentUser.meowBucks || 0) + rewardBucks;
-            state.currentUser.meowBucksUpdatedAt = new Date().toISOString();
+            state.currentUser.meowBucksUpdatedAt = nowIso;
+          }
+          if (rewardFish > 0) {
+            if (!state.currentUser.hmjProgress || typeof state.currentUser.hmjProgress !== 'object') {
+              state.currentUser.hmjProgress = {};
+            }
+            state.currentUser.hmjProgress.fish = Math.max(0, (state.currentUser.hmjProgress.fish || 0) + rewardFish);
+            state.currentUser.hmjProgress.fishUpdatedAt = nowIso;
           }
 
           autoPersistIfEnabled();
@@ -6532,23 +6541,29 @@
             partsEn.push(`+${rewardBucks} 💵 Meow Bucks`);
             partsAr.push(`+${rewardBucks} 💵 Meow Bucks`);
           }
+          if (rewardFish > 0) {
+            partsEn.push(`+${rewardFish} 🐟 HMJ Fish`);
+            partsAr.push(`+${rewardFish} 🐟 سمكة (Hyper Meow Jump)`);
+          }
           showToast(
             state.lang === 'ar'
               ? `🎟️ مبروك! تم تفعيل الكود "${raw}" وحصلت على ${partsAr.join(' و ')}!`
               : `🎟️ Code "${raw}" redeemed! You received ${partsEn.join(' & ')}!`
           );
-          return;
+          return { ok: true, rewardCoins, rewardBucks, rewardFish };
         }
         showToast(
           state.lang === 'ar'
             ? `🎟️ الكود "${raw}" غير نشط حالياً — ترقبوا طرح الأكواد السرية قريباً!`
             : `🎟️ Code "${raw}" is not active yet — stay tuned for upcoming secret codes!`
         );
+        return { ok: false };
       } finally {
         _isRedeemingPromoCode = false;
         _redeemingPromoCodesInFlight.delete(raw);
       }
     }
+    window.redeemPromoCode = redeemPromoCode;
 
     async function openCeoPanelModal() {
       if (!state.currentUser || !state.currentUser.isOwner) return;
@@ -7087,19 +7102,21 @@
       const cEl = document.getElementById('ceo-new-code-name');
       const coinsEl = document.getElementById('ceo-new-code-coins');
       const bEl = document.getElementById('ceo-new-code-bucks');
+      const fEl = document.getElementById('ceo-new-code-fish');
       const code = (cEl ? cEl.value : '').trim().toUpperCase().replace(/\s+/g, '');
       const coins = Math.max(0, parseInt(coinsEl ? coinsEl.value : '0', 10) || 0);
       const bucks = Math.max(0, parseInt(bEl ? bEl.value : '0', 10) || 0);
+      const fish = Math.max(0, parseInt(fEl ? fEl.value : '0', 10) || 0);
 
       if (!code) {
         showToast(state.lang === 'ar' ? '😾 أدخل اسم الكود السري!' : '😾 Please enter a code name!');
         return;
       }
-      if (coins <= 0 && bucks <= 0) {
+      if (coins <= 0 && bucks <= 0 && fish <= 0) {
         showToast(
           state.lang === 'ar'
-            ? '😾 أدخل كمية من 🪙 عملات مياو أو 💵 Meow Bucks للكود!'
-            : '😾 Please enter a positive amount of 🪙 MeowCoins and/or 💵 Meow Bucks for the code!'
+            ? '😾 أدخل كمية من 🪙 عملات مياو أو 💵 Meow Bucks أو 🐟 سمك Hyper Meow Jump للكود!'
+            : '😾 Please enter a positive amount of 🪙 MeowCoins, 💵 Meow Bucks, and/or 🐟 HMJ Fish for the code!'
         );
         return;
       }
@@ -7109,6 +7126,7 @@
         code,
         meowCoins: coins,
         meowBucks: bucks,
+        hmjFish: fish,
         createdBy: 'abood',
         createdAt: new Date().toISOString()
       };
@@ -7123,6 +7141,10 @@
       if (bucks > 0) {
         rewardLabelsEn.push(`+${bucks} 💵 Meow Bucks`);
         rewardLabelsAr.push(`+${bucks} 💵 Meow Bucks`);
+      }
+      if (fish > 0) {
+        rewardLabelsEn.push(`+${fish} 🐟 HMJ Fish`);
+        rewardLabelsAr.push(`+${fish} 🐟 سمكة (Hyper Meow Jump)`);
       }
       showToast(
         state.lang === 'ar'
@@ -10287,31 +10309,37 @@
                 </div>
               </div>
 
-              <!-- 3. CREATE & MANAGE SECRET CODES FOR MEOWCOINS & MEOW BUCKS -->
+              <!-- 3. CREATE & MANAGE SECRET CODES FOR MEOWCOINS, MEOW BUCKS & HMJ FISH -->
               <div class="codes-card" style="margin-top:0;margin-bottom:14px">
                 <div style="font-weight:900;font-size:13px;color:var(--yarn-blue);margin-bottom:8px">
                   ${withMeowBucksIcons(L.ceoCodesManagerHeader, 16)}
                 </div>
-                <div style="display:grid;grid-template-columns:1fr 125px 125px;gap:8px;margin-bottom:8px">
+                <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(115px, 1fr));gap:8px;margin-bottom:8px">
                   <div>
                     <div style="font-size:11px;font-weight:700;color:var(--text-secondary);margin-bottom:3px">Secret Code Name</div>
-                    <input id="ceo-new-code-name" class="composer-input" style="width:100%;padding:9px 12px" placeholder="e.g. MEOWCOINS100" />
+                    <input id="ceo-new-code-name" class="composer-input" style="width:100%;padding:9px 10px" placeholder="e.g. FISH100" />
                   </div>
                   <div>
-                    <div style="font-size:11px;font-weight:700;color:var(--gold);margin-bottom:3px">🪙 MeowCoins</div>
-                    <input id="ceo-new-code-coins" type="number" min="0" class="composer-input" style="width:100%;padding:9px 12px" value="100" placeholder="🪙 Coins" />
+                    <div style="font-size:11px;font-weight:700;color:var(--gold);margin-bottom:3px">🪙 Coins</div>
+                    <input id="ceo-new-code-coins" type="number" min="0" class="composer-input" style="width:100%;padding:9px 10px" value="100" placeholder="Coins" />
                   </div>
                   <div>
-                    <div style="font-size:11px;font-weight:700;color:#10B981;margin-bottom:3px">${renderMeowBucksImg(14)} Meow Bucks</div>
-                    <input id="ceo-new-code-bucks" type="number" min="0" class="composer-input" style="width:100%;padding:9px 12px" value="0" placeholder="Bucks" />
+                    <div style="font-size:11px;font-weight:700;color:#10B981;margin-bottom:3px">${renderMeowBucksImg(14)} Bucks</div>
+                    <input id="ceo-new-code-bucks" type="number" min="0" class="composer-input" style="width:100%;padding:9px 10px" value="0" placeholder="Bucks" />
+                  </div>
+                  <div>
+                    <div style="font-size:11px;font-weight:700;color:#5CE1E6;margin-bottom:3px">🐟 HMJ Fish</div>
+                    <input id="ceo-new-code-fish" type="number" min="0" class="composer-input" style="width:100%;padding:9px 10px" value="0" placeholder="Fish" />
                   </div>
                 </div>
                 <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px">
                   <div style="display:flex;gap:5px;flex-wrap:wrap">
-                    <button class="btn-outline" style="padding:4px 8px;font-size:11px;color:var(--gold)" onclick="document.getElementById('ceo-new-code-coins').value='50';document.getElementById('ceo-new-code-bucks').value='0'">+50 🪙 Only</button>
-                    <button class="btn-outline" style="padding:4px 8px;font-size:11px;color:var(--gold)" onclick="document.getElementById('ceo-new-code-coins').value='150';document.getElementById('ceo-new-code-bucks').value='0'">+150 🪙 Only</button>
-                    <button class="btn-outline" style="padding:4px 8px;font-size:11px;color:#10B981" onclick="document.getElementById('ceo-new-code-coins').value='0';document.getElementById('ceo-new-code-bucks').value='50'">+50 ${renderMeowBucksImg(14)} Only</button>
-                    <button class="btn-outline" style="padding:4px 8px;font-size:11px;color:var(--mint)" onclick="document.getElementById('ceo-new-code-coins').value='100';document.getElementById('ceo-new-code-bucks').value='50'">+100 🪙 & +50 ${renderMeowBucksImg(14)}</button>
+                    <button class="btn-outline" style="padding:4px 8px;font-size:11px;color:var(--gold)" onclick="document.getElementById('ceo-new-code-coins').value='50';document.getElementById('ceo-new-code-bucks').value='0';document.getElementById('ceo-new-code-fish').value='0'">+50 🪙</button>
+                    <button class="btn-outline" style="padding:4px 8px;font-size:11px;color:var(--gold)" onclick="document.getElementById('ceo-new-code-coins').value='150';document.getElementById('ceo-new-code-bucks').value='0';document.getElementById('ceo-new-code-fish').value='0'">+150 🪙</button>
+                    <button class="btn-outline" style="padding:4px 8px;font-size:11px;color:#10B981" onclick="document.getElementById('ceo-new-code-coins').value='0';document.getElementById('ceo-new-code-bucks').value='50';document.getElementById('ceo-new-code-fish').value='0'">+50 ${renderMeowBucksImg(14)}</button>
+                    <button class="btn-outline" style="padding:4px 8px;font-size:11px;color:#5CE1E6;border-color:rgba(92,225,230,0.5)" onclick="document.getElementById('ceo-new-code-coins').value='0';document.getElementById('ceo-new-code-bucks').value='0';document.getElementById('ceo-new-code-fish').value='50'">+50 🐟 Fish</button>
+                    <button class="btn-outline" style="padding:4px 8px;font-size:11px;color:#5CE1E6;border-color:rgba(92,225,230,0.5)" onclick="document.getElementById('ceo-new-code-coins').value='0';document.getElementById('ceo-new-code-bucks').value='0';document.getElementById('ceo-new-code-fish').value='150'">+150 🐟 Fish</button>
+                    <button class="btn-outline" style="padding:4px 8px;font-size:11px;color:var(--mint)" onclick="document.getElementById('ceo-new-code-coins').value='100';document.getElementById('ceo-new-code-bucks').value='50';document.getElementById('ceo-new-code-fish').value='100'">All-in-1 🎁</button>
                   </div>
                   <button class="btn-primary" onclick="ceoCreatePromoCode()">
                     ${L.ceoCreateCodeBtn}
@@ -10326,6 +10354,7 @@
                           <span style="font-weight:900;font-size:13px;color:var(--gold)">🎟️ ${escapeHtml(pe.code)}</span>
                           ${pe.meowCoins > 0 ? `<span class="coin-pill" style="padding:2px 8px;font-size:11.5px">+${pe.meowCoins} 🪙</span>` : ''}
                           ${pe.meowBucks > 0 ? `<span class="bucks-pill" style="padding:2px 8px;font-size:11.5px">+${pe.meowBucks} ${renderMeowBucksImg(14)}</span>` : ''}
+                          ${pe.hmjFish > 0 ? `<span class="badge-tag" style="padding:2px 8px;font-size:11.5px;color:#5CE1E6;border-color:rgba(92,225,230,0.6);background:rgba(92,225,230,0.14);font-weight:900">+${pe.hmjFish} 🐟</span>` : ''}
                         </div>
                         <button class="btn-outline" style="color:var(--coral);padding:4px 9px;font-size:11px" onclick="ceoDeletePromoCode('${escapeHtml(pe.code)}')">
                           🗑️ Delete
@@ -10334,7 +10363,7 @@
                     `).join('')}
                   </div>
                 ` : `
-                  <div style="font-size:12px;color:var(--text-muted)">No active Secret Codes yet — create one above to reward 🪙 MeowCoins and/or ${renderMeowBucksImg(14)} Meow Bucks!</div>
+                  <div style="font-size:12px;color:var(--text-muted)">No active Secret Codes yet — create one above to reward 🪙 MeowCoins, ${renderMeowBucksImg(14)} Meow Bucks, and/or 🐟 Hyper Meow Jump Fish!</div>
                 `}
               </div>
 
