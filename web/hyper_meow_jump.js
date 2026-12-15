@@ -65,6 +65,25 @@
     }
   ];
 
+  const BALL_SKINS = [
+    {
+      id: 'default_ball',
+      name: 'Classic Rolling Cat',
+      icon: '🔴',
+      priceFish: 0,
+      unlockText: 'Free Default',
+      desc: 'Classic Geometry Dash-style spinning geared wheel matching your equipped Cat Cube.'
+    },
+    {
+      id: 'orange_smiling_cat',
+      name: 'Orange Smiling Rolling Cat',
+      icon: '🍊😸',
+      priceFish: 0,
+      unlockText: 'Complete the Starter Cat Pack List',
+      desc: 'Bright cheerful orange tabby rolling cat with cute triangle ears, rosy cheeks, whiskers, and a big happy smile!'
+    }
+  ];
+
   const TRAILS = [
     { id: 'classic_spark',   name: 'Classic Spark',       icon: '✨', priceFish: 0,   preview: 'linear-gradient(90deg,#FFD166,#FF9F68)', desc: 'Clean geometric glow matching your Cube color.' },
     { id: 'rainbow_ribbon',  name: 'Rainbow Ribbon',      icon: '🌈', priceFish: 25,  preview: 'linear-gradient(90deg,#FF5A5F,#FFD166,#43D9AD,#5CE1E6,#C77DFF)', desc: 'Vibrant cycling rainbow streak behind your cat!' },
@@ -767,6 +786,8 @@
         selectedSkin: 'classic_cat',
         unlockedFlyingSkins: ['default_jet'],
         selectedFlyingSkin: 'default_jet',
+        unlockedBallSkins: ['default_ball'],
+        selectedBallSkin: 'default_ball',
         unlockedTrails: ['classic_spark'],
         selectedTrail: 'classic_spark',
         customColor: '',
@@ -801,6 +822,16 @@
       p.unlockedFlyingSkins.push('flying_gamer_cat');
     }
     if (!p.selectedFlyingSkin) p.selectedFlyingSkin = 'default_jet';
+    if (!Array.isArray(p.unlockedBallSkins)) p.unlockedBallSkins = ['default_ball'];
+    if (!p.unlockedBallSkins.includes('default_ball')) p.unlockedBallSkins.unshift('default_ball');
+    const starterList = SEED_LISTS.find(l => l.id === 'list_starter_pack');
+    const starterIds = starterList ? (starterList.levelIds || []) : [];
+    if (starterIds.length > 0 && starterIds.every(lid => !!p.completedLevels[lid])) {
+      if (!p.unlockedBallSkins.includes('orange_smiling_cat')) {
+        p.unlockedBallSkins.push('orange_smiling_cat');
+      }
+    }
+    if (!p.selectedBallSkin) p.selectedBallSkin = 'default_ball';
     if (!Array.isArray(p.unlockedTrails)) p.unlockedTrails = ['classic_spark'];
     if (!p.unlockedTrails.includes('classic_spark')) p.unlockedTrails.unshift('classic_spark');
     if (!p.selectedTrail) p.selectedTrail = 'classic_spark';
@@ -1100,10 +1131,16 @@
     return FLYING_SKINS.find(f => f.id === p.selectedFlyingSkin) || FLYING_SKINS[0];
   }
 
+  function getBallSkinObj() {
+    const p = getProgress();
+    return BALL_SKINS.find(b => b.id === p.selectedBallSkin) || BALL_SKINS[0];
+  }
+
   function getResolvedPlayerStyle(nowSec = 0) {
     const p = getProgress();
     const skin = getSkinObj();
     const flyingSkin = getFlyingSkinObj();
+    const ballSkin = getBallSkinObj();
     const trail = getTrailObj();
     const bodyColor = (p.customColor && p.customColor.trim()) ? p.customColor.trim() : skin.body;
     const borderColor = (p.customColor && p.customColor.trim()) ? '#FFFFFF' : skin.border;
@@ -1116,6 +1153,7 @@
     return {
       skin,
       flyingSkin,
+      ballSkin,
       trail,
       emoji: skin.emoji,
       bodyColor,
@@ -1124,6 +1162,159 @@
       glowFrameEnabled: !!p.glowFrameEnabled,
       glowColor
     };
+  }
+
+  function drawOrangeSmilingRollingCat(ctx, r, style) {
+    const glowEnabled = !!style.glowFrameEnabled;
+    const rimCol = glowEnabled ? style.glowColor : '#C2410C';
+    const teeth = 8;
+
+    // 1. Notched orange-gold GD Ball gear rim
+    ctx.fillStyle = glowEnabled ? style.glowColor : '#EA580C';
+    ctx.beginPath();
+    for (let t = 0; t < teeth * 2; t++) {
+      const ang = (t * Math.PI) / teeth;
+      const rad = (t % 2 === 0) ? (r + 3.2) : (r - 1.2);
+      const tx = Math.cos(ang) * rad;
+      const ty = Math.sin(ang) * rad;
+      if (t === 0) ctx.moveTo(tx, ty);
+      else ctx.lineTo(tx, ty);
+    }
+    ctx.closePath();
+    ctx.fill();
+
+    // 2. Cute orange cat ears with pink inner triangles
+    ctx.shadowBlur = 0;
+    const drawEar = (side) => {
+      ctx.fillStyle = '#FB923C';
+      ctx.strokeStyle = rimCol;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(side * 9, -8);
+      ctx.lineTo(side * 12, -16.5);
+      ctx.lineTo(side * 2.5, -12.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#FBCFE8';
+      ctx.beginPath();
+      ctx.moveTo(side * 7.8, -9.5);
+      ctx.lineTo(side * 10.2, -14.2);
+      ctx.lineTo(side * 4.2, -11.8);
+      ctx.closePath();
+      ctx.fill();
+    };
+    drawEar(-1);
+    drawEar(1);
+
+    // 3. Cheerful bright-orange circular cat face
+    const faceGrad = ctx.createRadialGradient(-3, -4, 2, 0, 0, r);
+    faceGrad.addColorStop(0, '#FDBA74');
+    faceGrad.addColorStop(0.55, '#FB923C');
+    faceGrad.addColorStop(1, '#EA580C');
+    ctx.fillStyle = faceGrad;
+    ctx.strokeStyle = rimCol;
+    ctx.lineWidth = glowEnabled ? 2.8 : 2.1;
+    ctx.beginPath();
+    ctx.arc(0, 0, r - 1.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    if (glowEnabled) {
+      ctx.strokeStyle = style.glowColor;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, r + 5, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // 4. Orange tabby forehead stripes
+    ctx.strokeStyle = '#C2410C';
+    ctx.lineWidth = 1.7;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(0, -r + 3.5); ctx.lineTo(0, -r + 7.5);
+    ctx.moveTo(-4, -r + 4.3); ctx.lineTo(-3.2, -r + 7.5);
+    ctx.moveTo(4, -r + 4.3); ctx.lineTo(3.2, -r + 7.5);
+    ctx.stroke();
+
+    // 5. Rosy blushing cheeks
+    ctx.fillStyle = 'rgba(251, 113, 133, 0.55)';
+    ctx.beginPath();
+    ctx.ellipse(-7.2, 2.2, 2.7, 1.7, 0, 0, Math.PI * 2);
+    ctx.ellipse(7.2, 2.2, 2.7, 1.7, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 6. Happy smiling curved eyes (^  ^)
+    ctx.strokeStyle = '#1E1B2E';
+    ctx.lineWidth = 2.1;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(-5, -2, 2.6, Math.PI * 1.15, Math.PI * 1.85);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(5, -2, 2.6, Math.PI * 1.15, Math.PI * 1.85);
+    ctx.stroke();
+
+    // 7. Cute pink triangle nose
+    ctx.fillStyle = '#FB7185';
+    ctx.beginPath();
+    ctx.moveTo(-2, 0.5);
+    ctx.lineTo(2, 0.5);
+    ctx.lineTo(0, 2.8);
+    ctx.closePath();
+    ctx.fill();
+
+    // 8. Big happy smiling cat mouth!
+    ctx.strokeStyle = '#1E1B2E';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(0, 2.8);
+    ctx.quadraticCurveTo(-2.5, 6.2, -5.2, 3.8);
+    ctx.moveTo(0, 2.8);
+    ctx.quadraticCurveTo(2.5, 6.2, 5.2, 3.8);
+    ctx.stroke();
+
+    // 9. Cute cat whiskers
+    ctx.strokeStyle = 'rgba(67, 20, 7, 0.72)';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(-7.5, 0.8); ctx.lineTo(-12, 0);
+    ctx.moveTo(-7.5, 2.8); ctx.lineTo(-11.8, 3.5);
+    ctx.moveTo(7.5, 0.8); ctx.lineTo(12, 0);
+    ctx.moveTo(7.5, 2.8); ctx.lineTo(11.8, 3.5);
+    ctx.stroke();
+  }
+
+  function renderOrangeSmilingBallSvg(size = 58, glowCol = '#FB923C', glowOn = false) {
+    const rim = glowOn ? glowCol : '#C2410C';
+    const outer = glowOn ? glowCol : '#EA580C';
+    return `
+      <svg width="${size}" height="${size}" viewBox="-22 -22 44 44" style="overflow:visible;${glowOn ? `filter:drop-shadow(0 0 7px ${glowCol})` : ''}">
+        <defs>
+          <radialGradient id="hmjOrangeCatGrad" cx="38%" cy="34%" r="65%">
+            <stop offset="0%" stop-color="#FDBA74"/>
+            <stop offset="55%" stop-color="#FB923C"/>
+            <stop offset="100%" stop-color="#EA580C"/>
+          </radialGradient>
+        </defs>
+        <polygon points="19,0 13.7,5.7 13.4,13.4 5.7,13.7 0,19 -5.7,13.7 -13.4,13.4 -13.7,5.7 -19,0 -13.7,-5.7 -13.4,-13.4 -5.7,-13.7 0,-19 5.7,-13.7 13.4,-13.4 13.7,-5.7" fill="${outer}"/>
+        <polygon points="-9,-8 -12,-17 -2.5,-12.5" fill="#FB923C" stroke="${rim}" stroke-width="1.6"/>
+        <polygon points="-7.8,-9.5 -10.2,-14.5 -4.2,-11.8" fill="#FBCFE8"/>
+        <polygon points="9,-8 12,-17 2.5,-12.5" fill="#FB923C" stroke="${rim}" stroke-width="1.6"/>
+        <polygon points="7.8,-9.5 10.2,-14.5 4.2,-11.8" fill="#FBCFE8"/>
+        <circle cx="0" cy="0" r="14.8" fill="url(#hmjOrangeCatGrad)" stroke="${rim}" stroke-width="2.1"/>
+        <path d="M 0 -12.5 L 0 -8.5 M -4 -11.7 L -3.2 -8.5 M 4 -11.7 L 3.2 -8.5" stroke="#C2410C" stroke-width="1.7" stroke-linecap="round"/>
+        <ellipse cx="-7.2" cy="2.2" rx="2.7" ry="1.7" fill="rgba(251,113,133,0.58)"/>
+        <ellipse cx="7.2" cy="2.2" rx="2.7" ry="1.7" fill="rgba(251,113,133,0.58)"/>
+        <path d="M -7.3 -2.2 Q -5 -5.4 -2.7 -2.2" fill="none" stroke="#1E1B2E" stroke-width="2.1" stroke-linecap="round"/>
+        <path d="M 2.7 -2.2 Q 5 -5.4 7.3 -2.2" fill="none" stroke="#1E1B2E" stroke-width="2.1" stroke-linecap="round"/>
+        <polygon points="-2,0.5 2,0.5 0,2.8" fill="#FB7185"/>
+        <path d="M 0 2.8 Q -2.5 6.4 -5.4 3.8 M 0 2.8 Q 2.5 6.4 5.4 3.8" fill="none" stroke="#1E1B2E" stroke-width="1.9" stroke-linecap="round"/>
+        <path d="M -7.5 0.8 L -12 0 M -7.5 2.8 L -11.8 3.5 M 7.5 0.8 L 12 0 M 7.5 2.8 L 11.8 3.5" stroke="rgba(67,20,7,0.72)" stroke-width="1.1" stroke-linecap="round"/>
+      </svg>
+    `;
   }
 
   function drawFlyingGamerCat(ctx, style, play, now) {
@@ -1532,6 +1723,18 @@
 
       if (typeof window.incrementNewYearChallenge === 'function') {
         window.incrementNewYearChallenge('nyCompleteHmjLevel', 1);
+      }
+
+      // Check Starter Cat Pack List completion reward: Orange Smiling Rolling Cat skin!
+      const starterList = SEED_LISTS.find(l => l.id === 'list_starter_pack');
+      const starterIds = starterList ? (starterList.levelIds || []) : [];
+      if (starterIds.length > 0 && starterIds.every(lid => !!prog.completedLevels[lid])) {
+        if (!Array.isArray(prog.unlockedBallSkins)) prog.unlockedBallSkins = ['default_ball'];
+        if (!prog.unlockedBallSkins.includes('orange_smiling_cat')) {
+          prog.unlockedBallSkins.push('orange_smiling_cat');
+          prog.selectedBallSkin = 'orange_smiling_cat';
+          rewardMsg = (rewardMsg ? rewardMsg + ' ' : '') + '🍊😸 Starter Cat Pack Complete! Unlocked Orange Smiling Rolling Cat Skin!';
+        }
       }
 
       persistHost();
@@ -2092,67 +2295,71 @@
       } else if (p.mode === 'ball') {
         // Rolling Cat (Geometry Dash-style spinning geared cat ball!)
         const r = p.size / 2;
-        const borderCol = style.glowFrameEnabled ? style.glowColor : style.borderColor;
-        const teeth = 8;
-
-        // Rotating notched outer wheel (GD Ball silhouette)
-        ctx.fillStyle = borderCol;
-        ctx.beginPath();
-        for (let t = 0; t < teeth * 2; t++) {
-          const ang = (t * Math.PI) / teeth;
-          const rad = (t % 2 === 0) ? (r + 3.2) : (r - 1.2);
-          const tx = Math.cos(ang) * rad;
-          const ty = Math.sin(ang) * rad;
-          if (t === 0) ctx.moveTo(tx, ty);
-          else ctx.lineTo(tx, ty);
-        }
-        ctx.closePath();
-        ctx.fill();
-
-        // Main circular cat ball body
-        ctx.fillStyle = style.bodyColor;
-        ctx.strokeStyle = borderCol;
-        ctx.lineWidth = style.glowFrameEnabled ? 3 : 2.2;
-        ctx.beginPath();
-        ctx.arc(0, 0, r - 1.5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-
-        if (style.glowFrameEnabled) {
-          ctx.strokeStyle = style.glowColor;
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.arc(0, 0, r + 5, 0, Math.PI * 2);
-          ctx.stroke();
-        }
-
-        // Cute cat ears on the rolling ball ring
-        ctx.shadowBlur = 0;
-        ctx.fillStyle = style.bodyColor;
-        ctx.strokeStyle = borderCol;
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.moveTo(-9, -9); ctx.lineTo(-11, -16); ctx.lineTo(-3, -12); ctx.closePath();
-        ctx.fill(); ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(9, -9); ctx.lineTo(11, -16); ctx.lineTo(3, -12); ctx.closePath();
-        ctx.fill(); ctx.stroke();
-
-        // Inner circular frame + equipped cat skin
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(0, 0, r - 4, 0, Math.PI * 2);
-        ctx.clip();
-        const ballImg = getSkinImage(style.skin);
-        if (ballImg) {
-          ctx.drawImage(ballImg, -r + 3, -r + 3, (r - 3) * 2, (r - 3) * 2);
+        if (style.ballSkin && style.ballSkin.id === 'orange_smiling_cat') {
+          drawOrangeSmilingRollingCat(ctx, r, style);
         } else {
-          ctx.font = '18px sans-serif';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(style.emoji, 0, 1);
+          const borderCol = style.glowFrameEnabled ? style.glowColor : style.borderColor;
+          const teeth = 8;
+
+          // Rotating notched outer wheel (GD Ball silhouette)
+          ctx.fillStyle = borderCol;
+          ctx.beginPath();
+          for (let t = 0; t < teeth * 2; t++) {
+            const ang = (t * Math.PI) / teeth;
+            const rad = (t % 2 === 0) ? (r + 3.2) : (r - 1.2);
+            const tx = Math.cos(ang) * rad;
+            const ty = Math.sin(ang) * rad;
+            if (t === 0) ctx.moveTo(tx, ty);
+            else ctx.lineTo(tx, ty);
+          }
+          ctx.closePath();
+          ctx.fill();
+
+          // Main circular cat ball body
+          ctx.fillStyle = style.bodyColor;
+          ctx.strokeStyle = borderCol;
+          ctx.lineWidth = style.glowFrameEnabled ? 3 : 2.2;
+          ctx.beginPath();
+          ctx.arc(0, 0, r - 1.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          if (style.glowFrameEnabled) {
+            ctx.strokeStyle = style.glowColor;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(0, 0, r + 5, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+
+          // Cute cat ears on the rolling ball ring
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = style.bodyColor;
+          ctx.strokeStyle = borderCol;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(-9, -9); ctx.lineTo(-11, -16); ctx.lineTo(-3, -12); ctx.closePath();
+          ctx.fill(); ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(9, -9); ctx.lineTo(11, -16); ctx.lineTo(3, -12); ctx.closePath();
+          ctx.fill(); ctx.stroke();
+
+          // Inner circular frame + equipped cat skin
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(0, 0, r - 4, 0, Math.PI * 2);
+          ctx.clip();
+          const ballImg = getSkinImage(style.skin);
+          if (ballImg) {
+            ctx.drawImage(ballImg, -r + 3, -r + 3, (r - 3) * 2, (r - 3) * 2);
+          } else {
+            ctx.font = '18px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(style.emoji, 0, 1);
+          }
+          ctx.restore();
         }
-        ctx.restore();
       } else {
         // Geometric Neon Cat Cube!
         const half = p.size / 2;
@@ -3023,6 +3230,21 @@
       renderHmj();
     },
 
+    selectBallSkin(ballId) {
+      const prog = getProgress();
+      const bs = BALL_SKINS.find(b => b.id === ballId);
+      if (!bs) return;
+      if (!prog.unlockedBallSkins.includes(ballId)) {
+        toast(`🔒 Unlock ${bs.name}: ${bs.unlockText}!`);
+        return;
+      }
+      prog.selectedBallSkin = ballId;
+      persistHost();
+      SFX.coin();
+      toast(`🔴 Equipped ${bs.name} for Rolling Cat mode!`);
+      renderHmj();
+    },
+
     setCustomColor(hex) {
       const prog = getProgress();
       prog.customColor = String(hex || '').trim();
@@ -3746,10 +3968,16 @@
                       <span style="font-weight:900;font-size:15.5px">📋 ${esc(ls.name)}</span>
                       <span class="badge-tag" style="color:${diff.color};border-color:${diff.color}">${diff.emoji} ${diff.label}</span>
                       <span class="badge-tag">${doneCount}/${validIds.length} Completed</span>
+                      ${ls.id === 'list_starter_pack' ? `<span class="badge-tag" style="color:#FB923C;border-color:rgba(251,146,60,0.75);background:rgba(251,146,60,0.14);font-weight:900">🎁 Reward: 🍊😸 Orange Smiling Rolling Cat</span>` : ''}
                     </div>
                     <div style="font-size:11.5px;color:var(--text-secondary);margin-top:3px">by <strong>@${esc(ls.creator)}</strong> • ${esc(ls.description || '')}</div>
                   </div>
-                  <div style="display:flex;gap:6px">
+                  <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+                    ${ls.id === 'list_starter_pack' && doneCount === validIds.length && validIds.length > 0 ? `
+                      <button class="${prog.selectedBallSkin === 'orange_smiling_cat' ? 'btn-outline' : 'btn-gold'}" style="padding:6px 10px;font-size:12px" onclick="HMJ.selectBallSkin('orange_smiling_cat')">
+                        ${prog.selectedBallSkin === 'orange_smiling_cat' ? '✅ 🍊😸 Skin Equipped' : '🍊😸 Equip Rolling Skin'}
+                      </button>
+                    ` : ''}
                     <button class="btn-outline" style="padding:6px 10px;font-size:12px" onclick="HMJ.likeList('${ls.id}')">👍 ${ls.likes || 0}</button>
                     <button class="btn-primary" style="padding:6px 12px;font-size:12px" onclick="HMJ.openList('${ls.id}')">${expanded ? '▲ Hide Levels' : '▼ View Levels'}</button>
                   </div>
@@ -3875,7 +4103,7 @@
             <div>
               <div style="font-weight:900;font-size:18px">🐱 Icon Kit & 🐟 Fish Shop</div>
               <div style="font-size:12.5px;color:var(--text-secondary);margin-top:3px">
-                Cube: <strong>${esc(style.skin.name)}</strong> • Flying Cat: <strong>${esc(style.flyingSkin.name)}</strong> • Trail: <strong>${style.trail.icon} ${esc(style.trail.name)}</strong> • Glow: <strong>${style.glowFrameEnabled ? '🌟 ON' : 'OFF'}</strong>
+                Cube: <strong>${esc(style.skin.name)}</strong> • Flying Cat: <strong>${esc(style.flyingSkin.name)}</strong> • Rolling Cat: <strong>${esc(style.ballSkin.name)}</strong> • Trail: <strong>${style.trail.icon} ${esc(style.trail.name)}</strong> • Glow: <strong>${style.glowFrameEnabled ? '🌟 ON' : 'OFF'}</strong>
               </div>
               <div style="height:8px;width:190px;border-radius:999px;margin-top:8px;background:${style.trail.preview}"></div>
             </div>
@@ -3976,6 +4204,39 @@
                   <button class="${equipped ? 'btn-gold' : (owned ? 'btn-primary' : 'btn-outline')}" style="width:100%;justify-content:center;padding:7px;font-size:12px" onclick="HMJ.selectFlyingSkin('${fs.id}')">
                     ${equipped ? '✨ Equipped' : (owned ? 'Equip Flying Skin' : '🔒 Complete Console Story Quest')}
                   </button>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+
+        <!-- SECTION 2B: ROLLING CAT (BALL) GAMEMODE SKINS -->
+        <div>
+          <div style="font-weight:900;font-size:17px;margin-bottom:10px">🔴 Rolling Cat Skins (Rolling Cat / Ball Gamemode)</div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px">
+            ${BALL_SKINS.map(bs => {
+              const owned = prog.unlockedBallSkins.includes(bs.id);
+              const equipped = prog.selectedBallSkin === bs.id;
+              const isOrange = bs.id === 'orange_smiling_cat';
+              return `
+                <div class="quest-card" style="flex-direction:column;align-items:center;text-align:center;gap:10px;border-color:${equipped ? '#43D9AD' : (isOrange ? '#FB923C' : 'var(--border)')};opacity:${owned ? 1 : 0.82};background:${isOrange ? 'linear-gradient(145deg,#2A1408,#431E09)' : ''}">
+                  <div style="height:66px;display:flex;align-items:center;justify-content:center">
+                    ${isOrange
+                      ? renderOrangeSmilingBallSvg(60, previewBorder, style.glowFrameEnabled)
+                      : `<div style="width:50px;height:50px;border-radius:50%;background:${style.bodyColor};border:3px solid ${previewBorder};display:flex;align-items:center;justify-content:center;font-size:24px;box-shadow:0 0 12px ${previewBorder}66">${renderSkinGlyphHtml(style.skin, 34)}</div>`}
+                  </div>
+                  <div>
+                    <div style="font-weight:900;font-size:14.5px">${bs.icon} ${esc(bs.name)}</div>
+                    <div style="font-size:11.5px;color:var(--text-secondary);margin-top:2px">${owned ? '✅ Unlocked' : `🔒 ${esc(bs.unlockText)}`}</div>
+                    <div style="font-size:11px;color:var(--text-muted);margin-top:4px;line-height:1.35">${esc(bs.desc)}</div>
+                  </div>
+                  ${owned
+                    ? `<button class="${equipped ? 'btn-gold' : 'btn-primary'}" style="width:100%;justify-content:center;padding:7px;font-size:12px" onclick="HMJ.selectBallSkin('${bs.id}')">
+                        ${equipped ? '✨ Equipped' : 'Equip Rolling Cat Skin'}
+                      </button>`
+                    : `<button class="btn-outline" style="width:100%;justify-content:center;padding:7px;font-size:12px;color:#FB923C;border-color:rgba(251,146,60,0.65)" onclick="HMJ.setTab('lists')">
+                        📋 Go to Starter Cat Pack List
+                      </button>`}
                 </div>
               `;
             }).join('')}
