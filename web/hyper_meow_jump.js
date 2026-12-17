@@ -43,7 +43,10 @@
     { id: 'dragon_cat',  name: 'Dragon Cat',      emoji: '🐉', body: '#EF4444', border: '#FFD166', trail: '#FF6B6B', priceFish: 150, unlockText: '150 🐟 Fish' },
     { id: 'flame_paw',   name: 'Flame Paw',       emoji: '🦁', body: '#FF6B6B', border: '#FFD166', trail: '#FF9F68', priceFish: 0,   unlockText: 'Fire Paw Gauntlet' },
     { id: 'frost_cat',   name: 'Frost Whisker',   emoji: '❄️', body: '#74C0FC', border: '#E7F5FF', trail: '#A5D8FF', priceFish: 0,   unlockText: 'Frost Whisker Gauntlet' },
-    { id: 'cosmic_cat',  name: 'Galaxy Loaf',     emoji: '🌌', body: '#9D4EDD', border: '#5CE1E6', trail: '#C77DFF', priceFish: 0,   unlockText: 'Cosmic Cat Gauntlet' }
+    { id: 'cosmic_cat',  name: 'Galaxy Loaf',     emoji: '🌌', body: '#9D4EDD', border: '#5CE1E6', trail: '#C77DFF', priceFish: 0,   unlockText: 'Cosmic Cat Gauntlet' },
+    { id: 'smiling_cat_cube',    name: 'Smiling Cat',         emoji: '😸', body: '#FFD166', border: '#FFFFFF', trail: '#FFD166', priceFish: 0, priceDiamonds: 0,  basementExclusive: true, unlockText: "Rtzcatmeow's Basement Reward" },
+    { id: 'basement_shadow_cat', name: 'Basement Shadow Cat', emoji: '🐈‍⬛', body: '#1E1B2E', border: '#A855F7', trail: '#A855F7', priceFish: 0, priceDiamonds: 8,  basementShop: true, unlockText: '8 💎 (Basement Shop)' },
+    { id: 'diamond_crown_cat',   name: 'Diamond Crown Cat',   emoji: '💎', body: '#38BDF8', border: '#E0F2FE', trail: '#7DD3FC', priceFish: 0, priceDiamonds: 15, basementShop: true, unlockText: '15 💎 (Basement Shop)' }
   ];
 
   const FLYING_SKINS = [
@@ -91,8 +94,31 @@
     { id: 'hyper_lightning', name: 'Hyper Lightning',     icon: '⚡', priceFish: 45,  preview: 'linear-gradient(90deg,#06B6D4,#5CE1E6,#FFFFFF)', desc: 'Electric cyan-white high-voltage bolts!' },
     { id: 'sakura_petals',   name: 'Sakura Sparkles',     icon: '🌸', priceFish: 55,  preview: 'linear-gradient(90deg,#EC4899,#FF7EB6,#FBCFE8)', desc: 'Glowing pink diamond petals!' },
     { id: 'stardust_comet',  name: 'Stardust Comet',      icon: '🌌', priceFish: 80,  preview: 'linear-gradient(90deg,#7C3AED,#C77DFF,#5CE1E6)', desc: 'Deep galaxy purple & cyan comet tail!' },
-    { id: 'golden_fish',     name: 'Golden Fish Stream',  icon: '🐟', priceFish: 100, preview: 'linear-gradient(90deg,#F59E0B,#FFD166,#FEF08A)', desc: 'Shimmering golden stream with sparkling 🐟 glints!' }
+    { id: 'golden_fish',     name: 'Golden Fish Stream',  icon: '🐟', priceFish: 100, preview: 'linear-gradient(90deg,#F59E0B,#FFD166,#FEF08A)', desc: 'Shimmering golden stream with sparkling 🐟 glints!' },
+    { id: 'diamond_sparkle', name: 'Diamond Sparkle',     icon: '💎', priceFish: 0, priceDiamonds: 6,  basementShop: true, preview: 'linear-gradient(90deg,#0284C7,#38BDF8,#E0F2FE)', desc: 'Exclusive Basement trail of radiant icy-blue diamonds!' },
+    { id: 'void_basement',   name: 'Void Basement Aura',  icon: '🕳️', priceFish: 0, priceDiamonds: 12, basementShop: true, preview: 'linear-gradient(90deg,#1E1B2E,#7C3AED,#EC4899)', desc: 'Mysterious dark-neon aura straight from Rtzcatmeow\'s Basement!' }
   ];
+
+  const DAILY_QUEST_POOLS = {
+    easy: [
+      { id: 'dq_e_att2',   title: 'Warm-Up Paws',      desc: 'Play 2 attempts in any level.',               type: 'attempts', target: 2, rewardDiamonds: 1 },
+      { id: 'dq_e_win1',   title: 'Quick Victory',     desc: 'Beat 1 level in Normal Mode.',                type: 'wins',     target: 1, rewardDiamonds: 1 },
+      { id: 'dq_e_half1',  title: 'Halfway There',     desc: 'Reach 50%+ progress on any level.',           type: 'reach50',  target: 1, rewardDiamonds: 1 },
+      { id: 'dq_e_coin1',  title: 'Shiny Paw Coin',    desc: 'Collect 1 Secret Coin in Normal Mode.',       type: 'coins',    target: 1, rewardDiamonds: 1 }
+    ],
+    normal: [
+      { id: 'dq_n_win2',   title: 'Double Dash',       desc: 'Beat 2 levels in Normal Mode.',               type: 'wins',       target: 2, rewardDiamonds: 2 },
+      { id: 'dq_n_onl1',   title: 'Online Explorer',   desc: 'Beat 1 Online Community Level.',              type: 'onlineWins', target: 1, rewardDiamonds: 2 },
+      { id: 'dq_n_star4',  title: 'Star Collector',    desc: 'Earn 4 ⭐ Stars in Normal Mode.',             type: 'stars',      target: 4, rewardDiamonds: 2 },
+      { id: 'dq_n_att6',   title: 'Persistent Kitty',  desc: 'Play 6 attempts across any levels.',          type: 'attempts',   target: 6, rewardDiamonds: 2 }
+    ],
+    hard: [
+      { id: 'dq_h_hard1',  title: 'Fierce Jumper',     desc: 'Beat 1 Hard, Insane, or Extreme level.',      type: 'hardWins', target: 1, rewardDiamonds: 3 },
+      { id: 'dq_h_win4',   title: 'Unstoppable Cat',   desc: 'Beat 4 levels in Normal Mode.',               type: 'wins',     target: 4, rewardDiamonds: 3 },
+      { id: 'dq_h_star8',  title: 'Star Master',       desc: 'Earn 8 ⭐ Stars in Normal Mode.',             type: 'stars',    target: 8, rewardDiamonds: 3 },
+      { id: 'dq_h_coin3',  title: 'Coin Hunter',       desc: 'Collect 3 Secret Coins in Normal Mode.',      type: 'coins',    target: 3, rewardDiamonds: 3 }
+    ]
+  };
 
   const FREE_COLOR_PRESETS = [
     { id: 'default', label: 'Icon Default', hex: '' },
@@ -795,6 +821,12 @@
         glowFrameColor: 'match',
         fish: 0,
         fishUpdatedAt: null,
+        diamonds: 0,
+        diamondsUpdatedAt: null,
+        basementRewardClaimed: false,
+        claimedLists: [],
+        lastDailyDiamondClaimDate: null,
+        dailyQuests: null,
         uploadedLevels: [],
         uploadedLists: [],
         likedLevels: [],
@@ -839,6 +871,10 @@
     if (typeof p.glowFrameEnabled !== 'boolean') p.glowFrameEnabled = false;
     if (typeof p.glowFrameColor !== 'string' || !p.glowFrameColor) p.glowFrameColor = 'match';
     if (typeof p.fish !== 'number') p.fish = 0;
+    if (typeof p.diamonds !== 'number') p.diamonds = 0;
+    if (typeof p.basementRewardClaimed !== 'boolean') p.basementRewardClaimed = false;
+    if (!Array.isArray(p.claimedLists)) p.claimedLists = [];
+    if (p.lastDailyDiamondClaimDate === undefined) p.lastDailyDiamondClaimDate = null;
     if (!Array.isArray(p.uploadedLevels)) p.uploadedLevels = [];
     if (!Array.isArray(p.uploadedLists)) p.uploadedLists = [];
     if (!Array.isArray(p.likedLevels)) p.likedLevels = [];
@@ -856,6 +892,56 @@
     p.fish = Math.max(0, (p.fish || 0) + delta);
     p.fishUpdatedAt = new Date().toISOString();
     return p.fish;
+  }
+
+  function addDiamonds(delta) {
+    const p = getProgress();
+    p.diamonds = Math.max(0, (p.diamonds || 0) + delta);
+    p.diamondsUpdatedAt = new Date().toISOString();
+    return p.diamonds;
+  }
+
+  function getHmjTodayDateKey() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  function ensureDailyQuests(prog = getProgress()) {
+    const today = getHmjTodayDateKey();
+    if (prog.dailyQuests && prog.dailyQuests.dateKey === today && Array.isArray(prog.dailyQuests.quests) && prog.dailyQuests.quests.length === 3) {
+      return prog.dailyQuests;
+    }
+    const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+    const e = pick(DAILY_QUEST_POOLS.easy);
+    const n = pick(DAILY_QUEST_POOLS.normal);
+    const h = pick(DAILY_QUEST_POOLS.hard);
+    prog.dailyQuests = {
+      dateKey: today,
+      bonusClaimed: false,
+      quests: [
+        { ...e, rarity: 'easy',   progress: 0, claimed: false },
+        { ...n, rarity: 'normal', progress: 0, claimed: false },
+        { ...h, rarity: 'hard',   progress: 0, claimed: false }
+      ]
+    };
+    return prog.dailyQuests;
+  }
+
+  function incrementDailyQuestProgress(eventType, amount = 1) {
+    if (!amount || amount <= 0) return;
+    const prog = getProgress();
+    const dq = ensureDailyQuests(prog);
+    let changed = false;
+    for (const q of dq.quests) {
+      if (q.type === eventType && q.progress < q.target) {
+        q.progress = Math.min(q.target, (q.progress || 0) + amount);
+        changed = true;
+      }
+    }
+    if (changed) persistHost();
   }
 
   function persistHost() {
@@ -1239,14 +1325,7 @@
     ctx.moveTo(4, -r + 4.3); ctx.lineTo(3.2, -r + 7.5);
     ctx.stroke();
 
-    // 5. Rosy blushing cheeks
-    ctx.fillStyle = 'rgba(251, 113, 133, 0.55)';
-    ctx.beginPath();
-    ctx.ellipse(-7.2, 2.2, 2.7, 1.7, 0, 0, Math.PI * 2);
-    ctx.ellipse(7.2, 2.2, 2.7, 1.7, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // 6. Happy smiling curved eyes (^  ^)
+    // 5. Happy smiling curved eyes (^  ^)
     ctx.strokeStyle = '#1E1B2E';
     ctx.lineWidth = 2.1;
     ctx.lineCap = 'round';
@@ -1306,8 +1385,6 @@
         <polygon points="7.8,-9.5 10.2,-14.5 4.2,-11.8" fill="#FBCFE8"/>
         <circle cx="0" cy="0" r="14.8" fill="url(#hmjOrangeCatGrad)" stroke="${rim}" stroke-width="2.1"/>
         <path d="M 0 -12.5 L 0 -8.5 M -4 -11.7 L -3.2 -8.5 M 4 -11.7 L 3.2 -8.5" stroke="#C2410C" stroke-width="1.7" stroke-linecap="round"/>
-        <ellipse cx="-7.2" cy="2.2" rx="2.7" ry="1.7" fill="rgba(251,113,133,0.58)"/>
-        <ellipse cx="7.2" cy="2.2" rx="2.7" ry="1.7" fill="rgba(251,113,133,0.58)"/>
         <path d="M -7.3 -2.2 Q -5 -5.4 -2.7 -2.2" fill="none" stroke="#1E1B2E" stroke-width="2.1" stroke-linecap="round"/>
         <path d="M 2.7 -2.2 Q 5 -5.4 7.3 -2.2" fill="none" stroke="#1E1B2E" stroke-width="2.1" stroke-linecap="round"/>
         <polygon points="-2,0.5 2,0.5 0,2.8" fill="#FB7185"/>
@@ -1643,6 +1720,7 @@
     hmj.play.justPressed = false;
     hmj.play.ballFlipBufferTimer = 0;
     hmj.play.progressPct = 0;
+    incrementDailyQuestProgress('attempts', 1);
 
     // Increment online play count if community level
     if (context && context.type === 'online') {
@@ -1737,6 +1815,32 @@
         }
       }
 
+      // Check Meow Extreme Training List completion reward: +10 Diamonds!
+      const extremeList = SEED_LISTS.find(l => l.id === 'list_pro_training');
+      const extremeIds = extremeList ? (extremeList.levelIds || []) : [];
+      if (extremeIds.length > 0 && extremeIds.every(lid => !!prog.completedLevels[lid])) {
+        if (!Array.isArray(prog.claimedLists)) prog.claimedLists = [];
+        if (!prog.claimedLists.includes('list_pro_training')) {
+          prog.claimedLists.push('list_pro_training');
+          addDiamonds(10);
+          rewardMsg = (rewardMsg ? rewardMsg + ' ' : '') + '💎 Meow Extreme Training Complete! +10 💎 Diamonds!';
+        }
+      }
+
+      // Daily Quests progress tracking
+      incrementDailyQuestProgress('wins', 1);
+      incrementDailyQuestProgress('reach50', 1);
+      if (play.collectedCoins.size > 0) incrementDailyQuestProgress('coins', play.collectedCoins.size);
+      const isOnlineWin = ctx.type === 'online' || hmj.communityLevels.some(cl => cl.id === lv.id);
+      if (isOnlineWin) incrementDailyQuestProgress('onlineWins', 1);
+      if (lv.difficulty === 'hard' || lv.difficulty === 'insane' || lv.difficulty === 'extreme') {
+        incrementDailyQuestProgress('hardWins', 1);
+      }
+      if (!alreadyDone) {
+        const starGain = lv.stars || (lv.rated ? 3 : 1);
+        incrementDailyQuestProgress('stars', starGain);
+      }
+
       persistHost();
     } else {
       rewardMsg = 'Practice Complete! Try Normal Mode for Stars & 🐟 Fish!';
@@ -1767,6 +1871,7 @@
     if (!play.practiceMode && hmj.activeLevel) {
       const prog = getProgress();
       const pct = Math.min(99, Math.max(0, Math.floor(play.progressPct)));
+      if (pct >= 50) incrementDailyQuestProgress('reach50', 1);
       if (pct > (prog.bestPercent[hmj.activeLevel.id] || 0)) {
         prog.bestPercent[hmj.activeLevel.id] = pct;
         persistHost();
@@ -3230,6 +3335,141 @@
       renderHmj();
     },
 
+    claimDailyQuest(questId) {
+      const prog = getProgress();
+      const dq = ensureDailyQuests(prog);
+      const q = dq.quests.find(x => x.id === questId);
+      if (!q || q.claimed || (q.progress || 0) < q.target) return;
+      q.claimed = true;
+      addDiamonds(q.rewardDiamonds);
+      persistHost();
+      SFX.victory();
+      toast(`💎 Claimed +${q.rewardDiamonds} Diamond${q.rewardDiamonds > 1 ? 's' : ''} for "${q.title}"!`);
+      renderHmj();
+    },
+
+    claimDailyQuestsBonus() {
+      const prog = getProgress();
+      const dq = ensureDailyQuests(prog);
+      if (dq.bonusClaimed) return;
+      const allDone = dq.quests.every(q => (q.progress || 0) >= q.target);
+      if (!allDone) {
+        toast('🔒 Complete all 3 Daily Quests first to claim the +5 💎 Bonus!');
+        return;
+      }
+      dq.bonusClaimed = true;
+      addDiamonds(5);
+      persistHost();
+      SFX.victory();
+      toast('🎉💎 All Daily Quests Complete! Claimed +5 💎 Bonus Diamonds!');
+      renderHmj();
+    },
+
+    claimDailyShopDiamonds() {
+      const prog = getProgress();
+      const today = getHmjTodayDateKey();
+      if (prog.lastDailyDiamondClaimDate === today) {
+        toast('✅ You already claimed today\'s +2 💎 Daily Shop Reward! Come back tomorrow!');
+        return;
+      }
+      prog.lastDailyDiamondClaimDate = today;
+      addDiamonds(2);
+      persistHost();
+      SFX.victory();
+      toast('💎 Claimed +2 Daily Diamonds from the Fish Shop!');
+      renderHmj();
+    },
+
+    claimExtremeListReward() {
+      const prog = getProgress();
+      const extremeList = SEED_LISTS.find(l => l.id === 'list_pro_training');
+      const ids = extremeList ? (extremeList.levelIds || []) : [];
+      if (!ids.length || !ids.every(lid => !!prog.completedLevels[lid])) {
+        toast('🔒 Complete all levels in Meow Extreme Training first!');
+        return;
+      }
+      if (!Array.isArray(prog.claimedLists)) prog.claimedLists = [];
+      if (prog.claimedLists.includes('list_pro_training')) {
+        toast('✅ You already claimed the +10 💎 Meow Extreme Training reward!');
+        return;
+      }
+      prog.claimedLists.push('list_pro_training');
+      addDiamonds(10);
+      persistHost();
+      SFX.victory();
+      toast('🎉💎 Claimed +10 Diamonds for completing Meow Extreme Training!');
+      renderHmj();
+    },
+
+    claimBasementReward() {
+      const prog = getProgress();
+      if (!prog.challengeCompleted || (prog.diamonds || 0) < 20) {
+        toast('🔒 Beat THE CHALLENGE and collect 20 💎 Diamonds to enter Rtzcatmeow\'s Basement!');
+        return;
+      }
+      if (!prog.unlockedSkins.includes('smiling_cat_cube')) {
+        prog.unlockedSkins.push('smiling_cat_cube');
+      }
+      prog.basementRewardClaimed = true;
+      prog.selectedSkin = 'smiling_cat_cube';
+      persistHost();
+      SFX.victory();
+      toast('🎉😸 Claimed the exclusive Smiling Cat Cube Icon from Rtzcatmeow\'s Basement!');
+      renderHmj();
+    },
+
+    buyBasementSkin(skinId) {
+      const prog = getProgress();
+      const sk = CUBE_SKINS.find(s => s.id === skinId);
+      if (!sk) return;
+      if (prog.unlockedSkins.includes(skinId)) {
+        prog.selectedSkin = skinId;
+        persistHost();
+        SFX.coin();
+        toast(`😸 Equipped ${sk.name}!`);
+        renderHmj();
+        return;
+      }
+      const cost = sk.priceDiamonds || 0;
+      if ((prog.diamonds || 0) < cost) {
+        toast(`😾 Need ${cost} 💎 Diamonds! (You have ${prog.diamonds || 0} 💎)`);
+        return;
+      }
+      addDiamonds(-cost);
+      prog.unlockedSkins.push(skinId);
+      prog.selectedSkin = skinId;
+      persistHost();
+      SFX.victory();
+      toast(`💎 Unlocked & equipped ${sk.name} for ${cost} 💎 Diamonds!`);
+      renderHmj();
+    },
+
+    buyBasementTrail(trailId) {
+      const prog = getProgress();
+      const tr = TRAILS.find(t => t.id === trailId);
+      if (!tr) return;
+      if (prog.unlockedTrails.includes(trailId)) {
+        prog.selectedTrail = trailId;
+        persistHost();
+        SFX.coin();
+        toast(`✨ Equipped ${tr.name} trail!`);
+        renderHmj();
+        return;
+      }
+      const cost = tr.priceDiamonds || 0;
+      if ((prog.diamonds || 0) < cost) {
+        toast(`😾 Need ${cost} 💎 Diamonds! (You have ${prog.diamonds || 0} 💎)`);
+        return;
+      }
+      addDiamonds(-cost);
+      prog.unlockedTrails.push(trailId);
+      prog.selectedTrail = trailId;
+      persistHost();
+      SFX.victory();
+      toast(`💎 Unlocked & equipped ${tr.name} trail for ${cost} 💎 Diamonds!`);
+      renderHmj();
+    },
+
     selectBallSkin(ballId) {
       const prog = getProgress();
       const bs = BALL_SKINS.find(b => b.id === ballId);
@@ -3310,6 +3550,103 @@
     adminResetStars() {
       if (!isOwnerUser()) return;
       adminModifyStars('reset');
+    },
+
+    async adminGiveCurrency(currencyType, explicitAmount = null) {
+      if (!isOwnerUser()) return;
+      const uEl = document.getElementById('hmj-admin-target');
+      const rawU = ((uEl ? uEl.value : hmj.admin.targetUser) || '').trim().toLowerCase().replace(/^@/, '').replace(/\s+/g, '_');
+      if (!rawU) {
+        toast('😾 Select or enter a player username first!');
+        return;
+      }
+      const targetUsername = (rawU === 'captain_purr' || rawU === 'owner') ? 'abood' : rawU;
+      const amtEl = document.getElementById(currencyType === 'diamonds' ? 'hmj-admin-give-diamonds' : 'hmj-admin-give-fish');
+      const amount = explicitAmount !== null
+        ? Math.max(0, parseInt(explicitAmount, 10) || 0)
+        : Math.max(0, parseInt(amtEl ? amtEl.value : '10', 10) || 0);
+      if (amount <= 0) {
+        toast(`😾 Enter a positive amount of ${currencyType === 'diamonds' ? '💎 Diamonds' : '🐟 Fish'}!`);
+        return;
+      }
+      const myU = currentUsername().toLowerCase();
+      const nowIso = new Date().toISOString();
+      const label = currencyType === 'diamonds' ? '💎 Diamonds' : '🐟 Fish';
+
+      if (targetUsername === myU) {
+        if (currencyType === 'diamonds') addDiamonds(amount);
+        else addFish(amount);
+        persistHost();
+        const pRow = hmj.admin.players.find(p => p.username === myU);
+        if (pRow) {
+          if (currencyType === 'diamonds') pRow.diamonds = getProgress().diamonds;
+          else pRow.fish = getProgress().fish;
+        }
+        SFX.victory();
+        toast(`🎁 Gave yourself (@${myU}) +${amount} ${label}!`);
+        renderHmj();
+        return;
+      }
+
+      let accounts = {};
+      try {
+        if (typeof window.syncAccountsFromCloud === 'function') {
+          accounts = (await window.syncAccountsFromCloud()) || {};
+        }
+      } catch (e) {}
+      let cloudSnap = null;
+      try {
+        if (typeof window.fetchCloudUserSnapshot === 'function') {
+          cloudSnap = await window.fetchCloudUserSnapshot(targetUsername);
+        }
+      } catch (e) {}
+      const acc = accounts[targetUsername];
+      const baseSnap = (typeof window.chooseBestSnapshot === 'function')
+        ? window.chooseBestSnapshot(acc && acc.snapshot, cloudSnap)
+        : (cloudSnap || (acc && acc.snapshot) || null);
+      if (!acc && !baseSnap) {
+        toast(`😾 Player @${targetUsername} not found!`);
+        return;
+      }
+      const updatedSnap = baseSnap ? { ...baseSnap } : { version: 5, currentUser: { username: targetUsername, displayName: targetUsername } };
+      updatedSnap.savedAt = nowIso;
+      const curU = updatedSnap.currentUser || { username: targetUsername };
+      const curHmj = (curU.hmjProgress && typeof curU.hmjProgress === 'object') ? { ...curU.hmjProgress } : {};
+      if (currencyType === 'diamonds') {
+        curHmj.diamonds = Math.max(0, (curHmj.diamonds || 0) + amount);
+        curHmj.diamondsUpdatedAt = nowIso;
+      } else {
+        curHmj.fish = Math.max(0, (curHmj.fish || 0) + amount);
+        curHmj.fishUpdatedAt = nowIso;
+      }
+      updatedSnap.currentUser = { ...curU, hmjProgress: curHmj };
+      try { localStorage.setItem(`catmsg_saved_state_v1__${targetUsername}`, JSON.stringify(updatedSnap)); } catch (e) {}
+      accounts[targetUsername] = {
+        ...(acc || {}),
+        username: targetUsername,
+        displayName: updatedSnap.currentUser.displayName || targetUsername,
+        avatarEmoji: updatedSnap.currentUser.avatarEmoji || '🐱',
+        lastSavedAt: nowIso,
+        snapshot: updatedSnap
+      };
+      try {
+        if (typeof window.saveStoredAccounts === 'function') window.saveStoredAccounts(accounts);
+      } catch (e) {}
+      try {
+        await fetch(`/api/userdata?key=${encodeURIComponent(targetUsername)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(updatedSnap)
+        });
+      } catch (e) {}
+      const pRow = hmj.admin.players.find(p => p.username === targetUsername);
+      if (pRow) {
+        pRow.diamonds = curHmj.diamonds || 0;
+        pRow.fish = curHmj.fish || 0;
+      }
+      SFX.victory();
+      toast(`🎁 Gave @${targetUsername} +${amount} ${label}!`);
+      renderHmj();
     },
 
     adminQuickDecrease(username, amount) {
@@ -3552,13 +3889,15 @@
     const prog = getProgress();
     const tabs = [
       { id: 'main',      label: '▶ Main Levels' },
+      { id: 'daily',     label: '💎 Daily Quests' },
       { id: 'story',     label: '🎮 Console Story' },
       { id: 'gauntlets', label: '🛡️ Gauntlets' },
       { id: 'challenge', label: '⚡ The Challenge' },
+      { id: 'basement',  label: "🚪 Rtzcatmeow's Basement" },
       { id: 'online',    label: '🌐 Online & Rate' },
       { id: 'lists',     label: '📋 Lists' },
       { id: 'editor',    label: '🛠️ Level Editor' },
-      { id: 'skins',     label: '🐱 Icons & Trails' }
+      { id: 'skins',     label: '🐱 Icons & Fish Shop' }
     ];
     if (isOwnerUser()) {
       tabs.push({ id: 'admin', label: '🛡️ Admin Panel', isAdmin: true });
@@ -3570,7 +3909,7 @@
           <div style="width:36px;height:36px;border-radius:11px;background:linear-gradient(135deg,#FF9F68,#FFD166);display:flex;align-items:center;justify-content:center;font-size:21px;box-shadow:0 4px 12px rgba(255,159,104,0.35)">🐱</div>
           <div>
             <div style="font-weight:900;font-size:15.5px;letter-spacing:0.3px">Hyper Meow Jump</div>
-            <div style="font-size:11px;color:var(--text-secondary)">⭐ ${prog.stars} Stars • 🔨 ${prog.creatorPoints} CP • <strong style="color:#5CE1E6">🐟 ${prog.fish || 0} Fish</strong></div>
+            <div style="font-size:11px;color:var(--text-secondary)">⭐ ${prog.stars} Stars • 🔨 ${prog.creatorPoints} CP • <strong style="color:#5CE1E6">🐟 ${prog.fish || 0} Fish</strong> • <strong style="color:#38BDF8">💎 ${prog.diamonds || 0} Diamonds</strong></div>
           </div>
         </div>
         <div style="flex:1"></div>
@@ -3581,6 +3920,186 @@
         ${tabs.map(t => `
           <button class="${hmj.tab === t.id ? 'btn-primary' : 'btn-outline'}" style="padding:6px 11px;font-size:12px;${t.isAdmin ? (hmj.tab === t.id ? 'background:linear-gradient(135deg,#EF4444,#F59E0B);border-color:#EF4444;color:#FFFFFF' : 'color:#FF6B6B;border-color:rgba(255,107,107,0.55)') : ''}" onclick="HMJ.setTab('${t.id}')">${t.label}</button>
         `).join('')}
+      </div>
+    `;
+  }
+
+  function renderDailyQuestsTab() {
+    const prog = getProgress();
+    const dq = ensureDailyQuests(prog);
+    const allDone = dq.quests.every(q => (q.progress || 0) >= q.target);
+    const rarityMeta = {
+      easy:   { label: 'EASY',   color: '#43D9AD', bg: 'rgba(67,217,173,0.14)' },
+      normal: { label: 'NORMAL', color: '#38BDF8', bg: 'rgba(56,189,248,0.14)' },
+      hard:   { label: 'HARD',   color: '#F472B6', bg: 'rgba(244,114,182,0.14)' }
+    };
+
+    return `
+      <div style="padding:18px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:14px">
+        <div class="quest-card" style="justify-content:space-between;flex-wrap:wrap;gap:12px;border-color:#38BDF8;background:linear-gradient(135deg,#0B1A33,#1B143D)">
+          <div>
+            <div style="font-weight:900;font-size:19px;color:#7DD3FC">💎 Daily Quests (${dq.dateKey})</div>
+            <div style="font-size:12.5px;color:var(--text-secondary);margin-top:3px">
+              3 random quests every day — <strong>1 Easy (+1 💎)</strong>, <strong>1 Normal (+2 💎)</strong>, and <strong>1 Hard (+3 💎)</strong>, plus a <strong>+5 💎 Bonus</strong> for completing all 3!
+            </div>
+          </div>
+          <div style="padding:10px 16px;border-radius:14px;background:rgba(56,189,248,0.14);border:2px solid #38BDF8;text-align:center">
+            <div style="font-size:10px;font-weight:900;color:#7DD3FC;letter-spacing:0.8px">YOUR DIAMONDS</div>
+            <div style="font-size:21px;font-weight:900">💎 ${prog.diamonds || 0}</div>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:10px">
+          ${dq.quests.map(q => {
+            const rm = rarityMeta[q.rarity] || rarityMeta.easy;
+            const cur = Math.min(q.target, q.progress || 0);
+            const pct = Math.min(100, Math.round((cur / Math.max(1, q.target)) * 100));
+            const done = cur >= q.target;
+            return `
+              <div class="quest-card" style="justify-content:space-between;flex-wrap:wrap;gap:12px;border-color:${q.claimed ? '#43D9AD' : rm.color}">
+                <div style="flex:1;min-width:220px">
+                  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                    <span class="badge-tag" style="color:${rm.color};border-color:${rm.color};background:${rm.bg};font-weight:900;font-size:10.5px">${rm.label}</span>
+                    <span style="font-weight:900;font-size:15px">${esc(q.title)}</span>
+                    <span class="badge-tag" style="color:#7DD3FC;border-color:rgba(56,189,248,0.6);font-weight:900">+${q.rewardDiamonds} 💎</span>
+                  </div>
+                  <div style="font-size:12px;color:var(--text-secondary);margin-top:4px">${esc(q.desc)}</div>
+                  <div style="margin-top:8px;display:flex;align-items:center;gap:8px">
+                    <div style="flex:1;height:8px;background:rgba(0,0,0,0.45);border-radius:999px;overflow:hidden">
+                      <div style="height:100%;width:${pct}%;background:${rm.color}"></div>
+                    </div>
+                    <span style="font-size:11.5px;font-weight:800;color:${rm.color}">${cur}/${q.target}</span>
+                  </div>
+                </div>
+                <button class="${q.claimed ? 'btn-outline' : (done ? 'btn-gold' : 'btn-outline')}" style="min-width:130px;justify-content:center" onclick="HMJ.claimDailyQuest('${q.id}')" ${!done || q.claimed ? 'disabled' : ''}>
+                  ${q.claimed ? '✅ Claimed' : (done ? `💎 Claim +${q.rewardDiamonds}` : 'In Progress')}
+                </button>
+              </div>
+            `;
+          }).join('')}
+        </div>
+
+        <div class="quest-card" style="justify-content:space-between;flex-wrap:wrap;gap:12px;border-color:#FFD166;background:linear-gradient(135deg,rgba(255,209,102,0.16),rgba(56,189,248,0.14))">
+          <div>
+            <div style="font-weight:900;font-size:16px;color:#FFD166">🎁 All 3 Daily Quests Completion Bonus</div>
+            <div style="font-size:12px;color:var(--text-secondary);margin-top:3px">Finish all 3 quests today (Easy, Normal, and Hard) to claim <strong>+5 💎 Bonus Diamonds</strong>!</div>
+          </div>
+          <button class="${dq.bonusClaimed ? 'btn-outline' : (allDone ? 'btn-gold' : 'btn-outline')}" style="padding:9px 16px;font-weight:900" onclick="HMJ.claimDailyQuestsBonus()" ${!allDone || dq.bonusClaimed ? 'disabled' : ''}>
+            ${dq.bonusClaimed ? '✅ +5 💎 Claimed Today' : (allDone ? '🎁 Claim +5 💎 Bonus' : '🔒 Complete All 3 Quests')}
+          </button>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderBasementTab() {
+    const prog = getProgress();
+    const hasChallenge = !!prog.challengeCompleted;
+    const hasDiamonds = (prog.diamonds || 0) >= 20;
+    const canEnter = hasChallenge && hasDiamonds;
+
+    if (!canEnter) {
+      return `
+        <div style="padding:24px;overflow-y:auto;flex:1;display:flex;align-items:center;justify-content:center">
+          <div class="quest-card" style="max-width:560px;width:100%;flex-direction:column;align-items:center;text-align:center;gap:14px;padding:24px;border-color:#A855F7;background:linear-gradient(145deg,#120A24,#24103B)">
+            <div style="font-size:52px">🚪🔒</div>
+            <div style="font-weight:900;font-size:22px;color:#E9D5FF">Rtzcatmeow's Basement</div>
+            <div style="font-size:13px;color:var(--text-secondary);line-height:1.5">
+              A secret underground vault hiding an exclusive <strong>😸 Smiling Cat Cube Icon</strong> and rare <strong>💎 Basement Shops</strong>! Only elite players may enter:
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;width:100%;text-align:start">
+              <div style="padding:10px 14px;border-radius:12px;background:rgba(0,0,0,0.35);border:1.5px solid ${hasChallenge ? '#43D9AD' : 'rgba(255,107,107,0.55)'};display:flex;justify-content:space-between;align-items:center">
+                <span style="font-weight:800;font-size:13px">⚡ Complete THE CHALLENGE</span>
+                <span style="font-weight:900;color:${hasChallenge ? '#43D9AD' : '#FF6B6B'}">${hasChallenge ? '✅ Completed' : '🔒 Locked'}</span>
+              </div>
+              <div style="padding:10px 14px;border-radius:12px;background:rgba(0,0,0,0.35);border:1.5px solid ${hasDiamonds ? '#43D9AD' : 'rgba(56,189,248,0.55)'};display:flex;justify-content:space-between;align-items:center">
+                <span style="font-weight:800;font-size:13px">💎 Collect 20 Diamonds</span>
+                <span style="font-weight:900;color:${hasDiamonds ? '#43D9AD' : '#7DD3FC'}">${prog.diamonds || 0} / 20 💎</span>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:4px">
+              ${!hasChallenge ? `<button class="btn-primary" onclick="HMJ.setTab('challenge')">⚡ Go to The Challenge</button>` : ''}
+              ${!hasDiamonds ? `<button class="btn-gold" onclick="HMJ.setTab('daily')">💎 Earn Diamonds in Daily Quests</button>` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    const rewardOwned = prog.unlockedSkins.includes('smiling_cat_cube');
+    const rewardEquipped = prog.selectedSkin === 'smiling_cat_cube';
+    const basementSkins = CUBE_SKINS.filter(s => s.basementShop);
+    const basementTrails = TRAILS.filter(t => t.basementShop);
+
+    return `
+      <div style="padding:18px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:18px">
+        <div class="quest-card" style="justify-content:space-between;flex-wrap:wrap;gap:12px;border-color:#A855F7;background:linear-gradient(135deg,#120A24,#2B124C)">
+          <div>
+            <div style="font-weight:900;font-size:20px;color:#E9D5FF">🚪✨ Welcome to Rtzcatmeow's Basement!</div>
+            <div style="font-size:12.5px;color:var(--text-secondary);margin-top:3px">You conquered THE CHALLENGE and gathered 20+ 💎 Diamonds! Claim your exclusive reward and browse the secret Basement Shops!</div>
+          </div>
+          <div style="padding:10px 16px;border-radius:14px;background:rgba(56,189,248,0.14);border:2px solid #38BDF8;text-align:center">
+            <div style="font-size:10px;font-weight:900;color:#7DD3FC;letter-spacing:0.8px">YOUR DIAMONDS</div>
+            <div style="font-size:21px;font-weight:900">💎 ${prog.diamonds || 0}</div>
+          </div>
+        </div>
+
+        <!-- EXCLUSIVE BASEMENT REWARD: SMILING CAT CUBE ICON -->
+        <div class="quest-card" style="justify-content:space-between;flex-wrap:wrap;gap:14px;border-color:#FFD166;background:linear-gradient(135deg,rgba(255,209,102,0.18),rgba(168,85,247,0.16))">
+          <div style="display:flex;align-items:center;gap:14px">
+            <div style="width:62px;height:62px;border-radius:12px;background:#FFD166;border:3px solid #FFFFFF;display:flex;align-items:center;justify-content:center;font-size:34px;box-shadow:0 0 18px rgba(255,209,102,0.55)">😸</div>
+            <div>
+              <div style="font-weight:900;font-size:16.5px;color:#FFD166">🎁 Exclusive Basement Reward: Smiling Cat Cube Icon</div>
+              <div style="font-size:12px;color:var(--text-secondary);margin-top:3px">An exclusive cheerful Smiling Cat icon for the Cube gamemode — waiting right here for Basement explorers!</div>
+            </div>
+          </div>
+          <button class="${rewardEquipped ? 'btn-outline' : 'btn-gold'}" style="padding:10px 18px;font-weight:900" onclick="HMJ.claimBasementReward()">
+            ${rewardEquipped ? '✨ Equipped' : (rewardOwned ? '😸 Equip Smiling Cat' : '🎁 Claim Free Reward!')}
+          </button>
+        </div>
+
+        <!-- BASEMENT SHOPS: EXCLUSIVE DIAMOND SKINS & TRAILS -->
+        <div>
+          <div style="font-weight:900;font-size:16px;color:#E9D5FF;margin-bottom:10px">🛍️ Basement Icon Shop (Spend 💎 Diamonds)</div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px">
+            ${basementSkins.map(sk => {
+              const owned = prog.unlockedSkins.includes(sk.id);
+              const eq = prog.selectedSkin === sk.id;
+              return `
+                <div class="quest-card" style="flex-direction:column;align-items:center;text-align:center;gap:9px;border-color:${eq ? '#43D9AD' : '#A855F7'}">
+                  <div style="width:56px;height:56px;border-radius:10px;background:${sk.body};border:3px solid ${sk.border};display:flex;align-items:center;justify-content:center;font-size:29px;box-shadow:0 0 14px ${sk.trail}77">${sk.emoji}</div>
+                  <div>
+                    <div style="font-weight:900;font-size:14.5px">${esc(sk.name)}</div>
+                    <div style="font-size:11.5px;color:var(--text-secondary);margin-top:2px">${owned ? '✅ Owned' : `💎 ${sk.priceDiamonds} Diamonds`}</div>
+                  </div>
+                  <button class="${eq ? 'btn-gold' : 'btn-primary'}" style="width:100%;justify-content:center;padding:7px;font-size:12px" onclick="HMJ.buyBasementSkin('${sk.id}')">
+                    ${eq ? '✨ Equipped' : (owned ? 'Equip Icon' : `💎 Buy (${sk.priceDiamonds})`)}
+                  </button>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+
+        <div>
+          <div style="font-weight:900;font-size:16px;color:#7DD3FC;margin-bottom:10px">✨ Basement Trail Shop (Spend 💎 Diamonds)</div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px">
+            ${basementTrails.map(tr => {
+              const owned = prog.unlockedTrails.includes(tr.id);
+              const eq = prog.selectedTrail === tr.id;
+              return `
+                <div class="quest-card" style="flex-direction:column;align-items:stretch;gap:9px;border-color:${eq ? '#43D9AD' : '#38BDF8'}">
+                  <div style="font-weight:900;font-size:14.5px">${tr.icon} ${esc(tr.name)}</div>
+                  <div style="height:10px;border-radius:999px;background:${tr.preview}"></div>
+                  <div style="font-size:11.5px;color:var(--text-secondary)">${esc(tr.desc)}</div>
+                  <button class="${eq ? 'btn-gold' : 'btn-primary'}" style="width:100%;justify-content:center;padding:7px;font-size:12px" onclick="HMJ.buyBasementTrail('${tr.id}')">
+                    ${eq ? '✨ Equipped' : (owned ? 'Equip Trail' : `💎 Buy (${tr.priceDiamonds})`)}
+                  </button>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
       </div>
     `;
   }
@@ -3969,6 +4488,7 @@
                       <span class="badge-tag" style="color:${diff.color};border-color:${diff.color}">${diff.emoji} ${diff.label}</span>
                       <span class="badge-tag">${doneCount}/${validIds.length} Completed</span>
                       ${ls.id === 'list_starter_pack' ? `<span class="badge-tag" style="color:#FB923C;border-color:rgba(251,146,60,0.75);background:rgba(251,146,60,0.14);font-weight:900">🎁 Reward: 🍊😸 Orange Smiling Rolling Cat</span>` : ''}
+                      ${ls.id === 'list_pro_training' ? `<span class="badge-tag" style="color:#38BDF8;border-color:rgba(56,189,248,0.75);background:rgba(56,189,248,0.14);font-weight:900">🎁 Reward: +10 💎 Diamonds</span>` : ''}
                     </div>
                     <div style="font-size:11.5px;color:var(--text-secondary);margin-top:3px">by <strong>@${esc(ls.creator)}</strong> • ${esc(ls.description || '')}</div>
                   </div>
@@ -3976,6 +4496,11 @@
                     ${ls.id === 'list_starter_pack' && doneCount === validIds.length && validIds.length > 0 ? `
                       <button class="${prog.selectedBallSkin === 'orange_smiling_cat' ? 'btn-outline' : 'btn-gold'}" style="padding:6px 10px;font-size:12px" onclick="HMJ.selectBallSkin('orange_smiling_cat')">
                         ${prog.selectedBallSkin === 'orange_smiling_cat' ? '✅ 🍊😸 Skin Equipped' : '🍊😸 Equip Rolling Skin'}
+                      </button>
+                    ` : ''}
+                    ${ls.id === 'list_pro_training' && doneCount === validIds.length && validIds.length > 0 ? `
+                      <button class="${(prog.claimedLists || []).includes('list_pro_training') ? 'btn-outline' : 'btn-gold'}" style="padding:6px 10px;font-size:12px" onclick="HMJ.claimExtremeListReward()">
+                        ${(prog.claimedLists || []).includes('list_pro_training') ? '✅ +10 💎 Claimed' : '💎 Claim +10 Diamonds'}
                       </button>
                     ` : ''}
                     <button class="btn-outline" style="padding:6px 10px;font-size:12px" onclick="HMJ.likeList('${ls.id}')">👍 ${ls.likes || 0}</button>
@@ -4114,6 +4639,23 @@
           </div>
         </div>
 
+        <!-- DAILY 2-DIAMOND SHOP REWARD (MANUALLY CLAIMABLE) -->
+        ${(() => {
+          const todayKey = getHmjTodayDateKey();
+          const claimedToday = prog.lastDailyDiamondClaimDate === todayKey;
+          return `
+            <div class="quest-card" style="justify-content:space-between;flex-wrap:wrap;gap:10px;border-color:#38BDF8;background:linear-gradient(135deg,rgba(56,189,248,0.16),rgba(168,85,247,0.12))">
+              <div>
+                <div style="font-weight:900;font-size:15px;color:#7DD3FC">💎 Daily Fish Shop Reward (+2 Diamonds)</div>
+                <div style="font-size:11.5px;color:var(--text-secondary)">Claim <strong>+2 💎 Diamonds</strong> every day right here in the Fish Shop!</div>
+              </div>
+              <button class="${claimedToday ? 'btn-outline' : 'btn-gold'}" style="padding:8px 16px;font-weight:900" onclick="HMJ.claimDailyShopDiamonds()" ${claimedToday ? 'disabled' : ''}>
+                ${claimedToday ? '✅ Claimed Today' : '💎 Claim +2 Diamonds'}
+              </button>
+            </div>
+          `;
+        })()}
+
         <!-- REDEEM SECRET FISH CODE BAR -->
         <div class="quest-card" style="justify-content:space-between;flex-wrap:wrap;gap:10px;border-color:rgba(92,225,230,0.55);background:linear-gradient(135deg,rgba(92,225,230,0.10),rgba(157,123,255,0.10))">
           <div style="min-width:190px">
@@ -4247,7 +4789,7 @@
         <div>
           <div style="font-weight:900;font-size:17px;margin-bottom:10px">🐱 Cat Icons (Buy with 🐟 Fish or Unlock!)</div>
           <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(195px,1fr));gap:12px">
-            ${CUBE_SKINS.map(sk => {
+            ${CUBE_SKINS.filter(sk => (!sk.basementExclusive && !sk.basementShop) || prog.unlockedSkins.includes(sk.id)).map(sk => {
               const owned = prog.unlockedSkins.includes(sk.id);
               const equipped = prog.selectedSkin === sk.id;
               const canBuy = !owned && sk.priceFish > 0;
@@ -4273,7 +4815,7 @@
         <div>
           <div style="font-weight:900;font-size:17px;margin-bottom:10px">✨ Trails (Buy with 🐟 Fish!)</div>
           <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(225px,1fr));gap:12px">
-            ${TRAILS.map(tr => {
+            ${TRAILS.filter(tr => !tr.basementShop || prog.unlockedTrails.includes(tr.id)).map(tr => {
               const owned = prog.unlockedTrails.includes(tr.id);
               const equipped = prog.selectedTrail === tr.id;
               return `
@@ -4419,6 +4961,33 @@
           </div>
         </div>
 
+        <!-- GIVE DIAMONDS & FISH TO ANY PLAYER (OWNER ONLY) -->
+        <div class="quest-card" style="flex-direction:column;align-items:stretch;gap:12px;border-color:#38BDF8;background:linear-gradient(135deg,rgba(56,189,248,0.12),rgba(16,185,129,0.10))">
+          <div style="font-weight:900;font-size:15px;color:#7DD3FC">🎁 Give 💎 Diamonds & 🐟 Fish to Selected Player</div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">
+            <div style="display:flex;flex-direction:column;gap:6px">
+              <div style="font-size:11.5px;font-weight:800;color:#7DD3FC">💎 Diamonds Amount</div>
+              <div style="display:flex;gap:6px">
+                <input id="hmj-admin-give-diamonds" type="number" min="1" class="composer-input" style="flex:1;padding:8px 10px" value="20" />
+                <button class="btn-primary" style="background:linear-gradient(135deg,#0284C7,#38BDF8);color:#0F172A;font-weight:900;padding:8px 14px" onclick="HMJ.adminGiveCurrency('diamonds')">+ Give 💎</button>
+              </div>
+              <div style="display:flex;gap:5px;flex-wrap:wrap">
+                ${[5, 10, 20, 50].map(n => `<button class="btn-outline" style="padding:3px 8px;font-size:11px;color:#7DD3FC" onclick="HMJ.adminGiveCurrency('diamonds', ${n})">+${n} 💎</button>`).join('')}
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:6px">
+              <div style="font-size:11.5px;font-weight:800;color:#5CE1E6">🐟 Fish Amount</div>
+              <div style="display:flex;gap:6px">
+                <input id="hmj-admin-give-fish" type="number" min="1" class="composer-input" style="flex:1;padding:8px 10px" value="50" />
+                <button class="btn-primary" style="background:linear-gradient(135deg,#0891B2,#5CE1E6);color:#0F172A;font-weight:900;padding:8px 14px" onclick="HMJ.adminGiveCurrency('fish')">+ Give 🐟</button>
+              </div>
+              <div style="display:flex;gap:5px;flex-wrap:wrap">
+                ${[25, 50, 100, 250].map(n => `<button class="btn-outline" style="padding:3px 8px;font-size:11px;color:#5CE1E6" onclick="HMJ.adminGiveCurrency('fish', ${n})">+${n} 🐟</button>`).join('')}
+              </div>
+            </div>
+          </div>
+        </div>
+
         <!-- PLAYER LEADERBOARD & QUICK-PUNISH TABLE -->
         <div class="quest-card" style="flex-direction:column;align-items:stretch;gap:10px">
           <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
@@ -4482,9 +5051,11 @@
 
     let body = '';
     if (hmj.tab === 'play') body = renderPlayTab();
+    else if (hmj.tab === 'daily') body = renderDailyQuestsTab();
     else if (hmj.tab === 'story') body = renderStoryTab();
     else if (hmj.tab === 'gauntlets') body = renderGauntletsTab();
     else if (hmj.tab === 'challenge') body = renderChallengeTab();
+    else if (hmj.tab === 'basement') body = renderBasementTab();
     else if (hmj.tab === 'online') body = renderOnlineTab();
     else if (hmj.tab === 'lists') body = renderListsTab();
     else if (hmj.tab === 'editor') body = renderEditorTab();
