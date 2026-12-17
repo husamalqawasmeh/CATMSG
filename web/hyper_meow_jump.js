@@ -741,6 +741,11 @@
     selectedListId: null,
     showCreateListForm: false,
     vaultInput: '',
+    leaderboard: {
+      sortBy: 'stars', // 'stars' | 'diamonds' | 'fish' | 'creatorPoints'
+      loading: false,
+      players: []
+    },
     // Owner-only Anti-Cheat Admin Panel state
     admin: {
       targetUser: 'abood',
@@ -2809,6 +2814,7 @@
       hmj.tab = tab;
       hmj.ratingTargetId = null;
       if (tab === 'online' || tab === 'lists') syncCloudGameData();
+      if (tab === 'leaderboard') loadLeaderboardPlayers();
       if (tab === 'admin') loadAdminPlayersList();
       renderHmj();
     },
@@ -3547,6 +3553,15 @@
       adminModifyStars('set');
     },
 
+    setLeaderboardSort(sortBy) {
+      hmj.leaderboard.sortBy = sortBy || 'stars';
+      renderHmj();
+    },
+
+    refreshLeaderboard() {
+      loadLeaderboardPlayers();
+    },
+
     adminResetStars() {
       if (!isOwnerUser()) return;
       adminModifyStars('reset');
@@ -3885,6 +3900,170 @@
   window.HMJ = api;
 
   // --- UI RENDERER ---
+  async function loadLeaderboardPlayers() {
+    hmj.leaderboard.loading = true;
+    if (hmj.tab === 'leaderboard') renderHmj();
+
+    let accounts = {};
+    try {
+      if (typeof window.syncAccountsFromCloud === 'function') {
+        accounts = (await window.syncAccountsFromCloud()) || {};
+      } else if (typeof window.getStoredAccounts === 'function') {
+        accounts = window.getStoredAccounts() || {};
+      }
+    } catch (e) {}
+
+    const map = new Map();
+    const myU = currentUsername().toLowerCase();
+    const myProg = getProgress();
+    const myCur = (window.state && window.state.currentUser) || {};
+    map.set(myU, {
+      username: myU,
+      displayName: myCur.displayName || myU,
+      avatarEmoji: myCur.avatarEmoji || '🐱',
+      stars: myProg.stars || 0,
+      diamonds: myProg.diamonds || 0,
+      fish: myProg.fish || 0,
+      creatorPoints: myProg.creatorPoints || 0,
+      completedCount: Object.keys(myProg.completedLevels || {}).length,
+      isSelf: true
+    });
+
+    for (const [rawKey, acc] of Object.entries(accounts)) {
+      if (!acc || typeof acc !== 'object') continue;
+      const clean = String(acc.username || rawKey || '').toLowerCase().trim();
+      if (!clean || clean === 'savedatserver' || clean === 'meow_ai') continue;
+      const uKey = (clean === 'captain_purr' || clean === 'owner') ? 'abood' : clean;
+      if (uKey === myU) continue;
+      const snapU = (acc.snapshot && acc.snapshot.currentUser) || {};
+      const hmjP = (snapU && snapU.hmjProgress && typeof snapU.hmjProgress === 'object') ? snapU.hmjProgress : {};
+      const entry = {
+        username: uKey,
+        displayName: snapU.displayName || acc.displayName || uKey,
+        avatarEmoji: snapU.avatarEmoji || acc.avatarEmoji || '🐱',
+        stars: typeof hmjP.stars === 'number' ? hmjP.stars : 0,
+        diamonds: typeof hmjP.diamonds === 'number' ? hmjP.diamonds : 0,
+        fish: typeof hmjP.fish === 'number' ? hmjP.fish : 0,
+        creatorPoints: typeof hmjP.creatorPoints === 'number' ? hmjP.creatorPoints : 0,
+        completedCount: Object.keys(hmjP.completedLevels || {}).length,
+        isSelf: false
+      };
+      const prev = map.get(uKey);
+      if (!prev || entry.stars > prev.stars || entry.diamonds > prev.diamonds) {
+        map.set(uKey, entry);
+      }
+    }
+
+    hmj.leaderboard.players = Array.from(map.values());
+    hmj.leaderboard.loading = false;
+    if (hmj.tab === 'leaderboard') renderHmj();
+  }
+
+  function renderLeaderboardTab() {
+    const lb = hmj.leaderboard;
+    const sortBy = lb.sortBy || 'stars';
+    const players = (lb.players || []).slice().sort((a, b) => {
+      const diff = (b[sortBy] || 0) - (a[sortBy] || 0);
+      if (diff !== 0) return diff;
+      const starDiff = (b.stars || 0) - (a.stars || 0);
+      if (starDiff !== 0) return starDiff;
+      return a.username.localeCompare(b.username);
+    });
+    const myIdx = players.findIndex(p => p.isSelf);
+    const myRank = myIdx >= 0 ? (myIdx + 1) : '-';
+    const myRow = myIdx >= 0 ? players[myIdx] : null;
+    const top3 = players.slice(0, 3);
+    const medals = [
+      { icon: '🥇', color: '#FFD166', bg: 'linear-gradient(145deg,#2E2106,#4A350A)' },
+      { icon: '🥈', color: '#E2E8F0', bg: 'linear-gradient(145deg,#1E2433,#334155)' },
+      { icon: '🥉', color: '#FB923C', bg: 'linear-gradient(145deg,#2B160A,#4A2411)' }
+    ];
+    const sortTabs = [
+      { id: 'stars',         label: '⭐ Stars' },
+      { id: 'diamonds',      label: '💎 Diamonds' },
+      { id: 'fish',          label: '🐟 Fish' },
+      { id: 'creatorPoints', label: '🔨 Creator Points' }
+    ];
+
+    return `
+      <div style="padding:18px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:14px">
+        <div class="quest-card" style="justify-content:space-between;flex-wrap:wrap;gap:12px;border-color:#FFD166;background:linear-gradient(135deg,#1E1636,#33204D)">
+          <div>
+            <div style="font-weight:900;font-size:20px;color:#FFD166">🏆 Hyper Meow Jump Leaderboard</div>
+            <div style="font-size:12.5px;color:var(--text-secondary);margin-top:3px">
+              Global player rankings across CatMsg! Climb to #1 in Stars, Diamonds, Fish, or Creator Points!
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            ${myRow ? `
+              <div style="padding:8px 14px;border-radius:12px;background:rgba(255,209,102,0.14);border:1.5px solid #FFD166;text-align:center">
+                <div style="font-size:10px;font-weight:900;color:#FFD166">YOUR RANK</div>
+                <div style="font-size:18px;font-weight:900">#${myRank}</div>
+              </div>
+            ` : ''}
+            <button class="btn-outline" style="padding:8px 12px;font-size:12px" onclick="HMJ.refreshLeaderboard()">🔄 Refresh</button>
+          </div>
+        </div>
+
+        <!-- SORT TABS -->
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          ${sortTabs.map(st => `
+            <button class="${sortBy === st.id ? 'btn-gold' : 'btn-outline'}" style="padding:6px 12px;font-size:12px;font-weight:800" onclick="HMJ.setLeaderboardSort('${st.id}')">${st.label}</button>
+          `).join('')}
+        </div>
+
+        <!-- TOP 3 PODIUM -->
+        ${top3.length > 0 ? `
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px">
+            ${top3.map((p, i) => {
+              const m = medals[i];
+              return `
+                <div class="quest-card" style="flex-direction:column;align-items:center;text-align:center;gap:6px;border-color:${m.color};background:${m.bg}">
+                  <div style="font-size:28px">${m.icon}</div>
+                  <div style="font-size:28px">${esc(p.avatarEmoji || '🐱')}</div>
+                  <div style="font-weight:900;font-size:15px;color:${m.color}">@${esc(p.username)} ${p.isSelf ? '(You)' : ''}</div>
+                  <div style="font-size:13px;font-weight:900;color:#FFFFFF">
+                    ${sortBy === 'stars' ? `⭐ ${p.stars} Stars` : (sortBy === 'diamonds' ? `💎 ${p.diamonds} Diamonds` : (sortBy === 'fish' ? `🐟 ${p.fish} Fish` : `🔨 ${p.creatorPoints} CP`))}
+                  </div>
+                  <div style="font-size:11px;color:var(--text-secondary)">⭐ ${p.stars} • 💎 ${p.diamonds} • 🐟 ${p.fish} • 🔨 ${p.creatorPoints}</div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        ` : ''}
+
+        <!-- FULL RANKINGS TABLE -->
+        <div class="quest-card" style="flex-direction:column;align-items:stretch;gap:8px">
+          <div style="font-weight:900;font-size:14.5px">👥 Global Rankings (${players.length} Players)</div>
+          ${lb.loading && players.length === 0 ? `
+            <div style="font-size:12.5px;color:var(--text-muted);padding:10px 0">⏳ Loading global rankings from cloud...</div>
+          ` : `
+            <div style="display:flex;flex-direction:column;gap:6px">
+              ${players.map((p, idx) => `
+                <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:9px 12px;border-radius:11px;background:${p.isSelf ? 'rgba(255,209,102,0.14)' : 'var(--rail-bg)'};border:1.5px solid ${p.isSelf ? 'rgba(255,209,102,0.65)' : 'var(--border)'}">
+                  <div style="display:flex;align-items:center;gap:10px;min-width:160px">
+                    <span style="font-weight:900;font-size:13px;color:${idx < 3 ? medals[idx].color : 'var(--text-muted)'};width:28px">#${idx + 1}</span>
+                    <span style="font-size:20px">${esc(p.avatarEmoji || '🐱')}</span>
+                    <div>
+                      <div style="font-weight:900;font-size:13.5px">@${esc(p.username)} ${p.isSelf ? `<span class="badge-tag" style="color:var(--gold);border-color:rgba(255,209,102,0.55);font-size:10px">You</span>` : ''}</div>
+                      <div style="font-size:11px;color:var(--text-muted)">${p.completedCount} levels beaten</div>
+                    </div>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;font-weight:800">
+                    <span style="color:#FFD166">⭐ ${p.stars}</span>
+                    <span style="color:#7DD3FC">💎 ${p.diamonds}</span>
+                    <span style="color:#5CE1E6">🐟 ${p.fish}</span>
+                    <span style="color:#C4B5FD">🔨 ${p.creatorPoints}</span>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          `}
+        </div>
+      </div>
+    `;
+  }
+
   function renderTopHeader() {
     const prog = getProgress();
     const tabs = [
@@ -3895,8 +4074,9 @@
       { id: 'challenge', label: '⚡ The Challenge' },
       { id: 'basement',  label: "🚪 Rtzcatmeow's Basement" },
       { id: 'online',    label: '🌐 Online & Rate' },
-      { id: 'lists',     label: '📋 Lists' },
-      { id: 'editor',    label: '🛠️ Level Editor' },
+      { id: 'lists',       label: '📋 Lists' },
+      { id: 'leaderboard', label: '🏆 Leaderboard' },
+      { id: 'editor',      label: '🛠️ Level Editor' },
       { id: 'skins',     label: '🐱 Icons & Fish Shop' }
     ];
     if (isOwnerUser()) {
@@ -5058,6 +5238,7 @@
     else if (hmj.tab === 'basement') body = renderBasementTab();
     else if (hmj.tab === 'online') body = renderOnlineTab();
     else if (hmj.tab === 'lists') body = renderListsTab();
+    else if (hmj.tab === 'leaderboard') body = renderLeaderboardTab();
     else if (hmj.tab === 'editor') body = renderEditorTab();
     else if (hmj.tab === 'skins') body = renderSkinsTab();
     else if (hmj.tab === 'admin' && isOwnerUser()) body = renderAdminTab();
