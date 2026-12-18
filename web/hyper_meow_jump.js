@@ -5224,10 +5224,29 @@
     `;
   }
 
+  let _lastHmjRenderedTab = null;
+
   function renderHmj() {
     const root = hmj.rootEl || document.getElementById('hmj-root');
     if (!root) return;
     hmj.rootEl = root;
+
+    // Preserve scroll positions when re-rendering the same tab (e.g. buying/equipping in Shop, claiming quests, editing)
+    const sameTab = (_lastHmjRenderedTab === hmj.tab);
+    const savedScrolls = [];
+    if (sameTab) {
+      const prevContainer = root.firstElementChild;
+      if (prevContainer) {
+        const allPrev = [prevContainer, ...prevContainer.querySelectorAll('*')];
+        for (let i = 0; i < allPrev.length; i++) {
+          const el = allPrev[i];
+          if (el.scrollTop > 0) {
+            savedScrolls.push({ id: el.id || null, idx: i, top: el.scrollTop });
+          }
+        }
+      }
+    }
+    _lastHmjRenderedTab = hmj.tab;
 
     let body = '';
     if (hmj.tab === 'play') body = renderPlayTab();
@@ -5250,6 +5269,18 @@
         ${body}
       </div>
     `;
+
+    // Restore scroll positions synchronously so clicking buttons never jumps back to top
+    if (sameTab && savedScrolls.length > 0) {
+      const nextContainer = root.firstElementChild;
+      if (nextContainer) {
+        const allNext = [nextContainer, ...nextContainer.querySelectorAll('*')];
+        for (const s of savedScrolls) {
+          const target = (s.id ? document.getElementById(s.id) : null) || allNext[s.idx];
+          if (target) target.scrollTop = s.top;
+        }
+      }
+    }
 
     if (hmj.tab === 'editor') {
       const edCanvas = document.getElementById('hmj-editor-canvas');
