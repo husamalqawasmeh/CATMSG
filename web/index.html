@@ -3653,6 +3653,9 @@
       referralsRegistry: { claimedBy: {}, byReferrer: {} },
       meowsCustomPosts: [],
       meowsDeletedIds: [],
+      catHouseSettingsTab: 'overview',
+      catHouseSettingsById: {},
+      lastServerMsgTimeByServer: {},
       pendingReferralCode: capturePendingReferralFromUrl(),
       ceoTargetUser: 'abood',
       ceoBucksAmount: '100',
@@ -6399,6 +6402,546 @@
       return state.servers.find(s => s.id === state.selectedServerId) || state.servers[0];
     }
 
+    // --- ADVANCED CAT HOUSE SETTINGS ENGINE ---
+    const CAT_HOUSE_SETTINGS_STORAGE_KEY = 'catmsg_cat_house_settings_v1';
+
+    function getDefaultCatHouseSettings(srv) {
+      const s = srv || {};
+      return {
+        id: s.id || 'server_castle',
+        name: s.name || 'Cat House',
+        iconEmoji: s.iconEmoji || '🏰',
+        iconImageDataUrl: s.iconImageDataUrl || '',
+        description: s.description || 'A cozy CatMsg community server for feline friends!',
+        bannerColor: s.bannerColor || '#FF7EB6',
+        onboarding: {
+          enabled: false,
+          welcomeMessage: 'Welcome to our Cat House! Pick a fun role below to introduce yourself 🐾',
+          promptQuestion: 'What kind of cat are you?',
+          selfRoles: ['🎮 Gamer Cat', '🎨 Artist Cat', '🎵 Music Cat', '😹 Memer Cat'],
+          completedBy: []
+        },
+        communityApp: {
+          enabled: false,
+          prompt: 'Why would you like to join this Cat House? Tell the Owner about yourself!',
+          pending: [],
+          approvedMembers: ['abood'],
+          rejectedMembers: []
+        },
+        permissions: {
+          allowStickers: true,
+          allowReactions: true,
+          allowCreateChannels: false,
+          allowLinks: true,
+          requireVerifiedToChat: false
+        },
+        roles: [
+          {
+            id: 'role_mod',
+            name: 'Cat Moderator',
+            color: '#38BDF8',
+            icon: '🛡️',
+            perms: { sendMessages: true, pinMessages: true, createChannels: true, manageRoles: false, muteMembers: true, approveApps: true, manageBots: true }
+          },
+          {
+            id: 'role_vip',
+            name: 'VIP Kitty',
+            color: '#FFD166',
+            icon: '🌟',
+            perms: { sendMessages: true, pinMessages: true, createChannels: false, manageRoles: false, muteMembers: false, approveApps: false, manageBots: false }
+          }
+        ],
+        memberRoles: {},
+        bots: {
+          dice8ball: true,
+          catMemes: false,
+          musicDj: false,
+          catTrivia: false
+        },
+        moderation: {
+          autoModEnabled: false,
+          blockedWords: ['spam', 'scam'],
+          slowModeSec: 0,
+          antiCaps: false,
+          mutedUsers: [],
+          auditLog: []
+        }
+      };
+    }
+
+    function getCatHouseSettings(srvOrId) {
+      const srv = typeof srvOrId === 'string'
+        ? (state.servers.find(x => x.id === srvOrId) || getCurrentServer())
+        : (srvOrId || getCurrentServer());
+      const sid = (srv && srv.id) || 'server_castle';
+      const def = getDefaultCatHouseSettings(srv);
+      const saved = (state.catHouseSettingsById && state.catHouseSettingsById[sid]) || {};
+      const merged = {
+        ...def,
+        ...saved,
+        id: sid,
+        name: saved.name || (srv && srv.name) || def.name,
+        iconEmoji: saved.iconEmoji || (srv && srv.iconEmoji) || def.iconEmoji,
+        iconImageDataUrl: typeof saved.iconImageDataUrl === 'string' ? saved.iconImageDataUrl : ((srv && srv.iconImageDataUrl) || ''),
+        onboarding: { ...def.onboarding, ...(saved.onboarding || {}) },
+        communityApp: { ...def.communityApp, ...(saved.communityApp || {}) },
+        permissions: { ...def.permissions, ...(saved.permissions || {}) },
+        roles: Array.isArray(saved.roles) ? saved.roles : def.roles,
+        memberRoles: (saved.memberRoles && typeof saved.memberRoles === 'object') ? saved.memberRoles : {},
+        bots: { ...def.bots, ...(saved.bots || {}) },
+        moderation: { ...def.moderation, ...(saved.moderation || {}) }
+      };
+      if (!state.catHouseSettingsById) state.catHouseSettingsById = {};
+      state.catHouseSettingsById[sid] = merged;
+      if (srv) {
+        srv.name = merged.name;
+        srv.iconEmoji = merged.iconEmoji;
+        srv.iconImageDataUrl = merged.iconImageDataUrl;
+      }
+      return merged;
+    }
+
+    function addCatHouseAudit(cfg, actionText) {
+      if (!cfg.moderation) cfg.moderation = {};
+      if (!Array.isArray(cfg.moderation.auditLog)) cfg.moderation.auditLog = [];
+      const actor = (state.currentUser && state.currentUser.username) || 'abood';
+      cfg.moderation.auditLog.unshift({
+        actor,
+        action: actionText,
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      });
+      if (cfg.moderation.auditLog.length > 20) cfg.moderation.auditLog.pop();
+    }
+
+    function canManageCatHouse(srvOrId) {
+      if (state.currentUser && state.currentUser.isOwner) return true;
+      const cfg = getCatHouseSettings(srvOrId);
+      const myU = normalizeCanonicalUsername(state.currentUser && state.currentUser.username);
+      const myRoleIds = Array.isArray(cfg.memberRoles[myU]) ? cfg.memberRoles[myU] : [];
+      return myRoleIds.some(rid => {
+        const r = (cfg.roles || []).find(x => x.id === rid);
+        return r && r.perms && (r.perms.manageRoles || r.perms.approveApps || r.perms.muteMembers);
+      });
+    }
+
+    function renderServerIconHtml(srv, sizePx = 44) {
+      const cfg = getCatHouseSettings(srv);
+      if (cfg.iconImageDataUrl) {
+        return `<img src="${cfg.iconImageDataUrl}" alt="${escapeHtml(cfg.name)}" style="width:${sizePx}px;height:${sizePx}px;border-radius:inherit;object-fit:cover;display:block" />`;
+      }
+      return escapeHtml(cfg.iconEmoji || '🏰');
+    }
+
+    async function syncCatHouseSettingsFromCloud() {
+      try {
+        const rawLocal = localStorage.getItem(CAT_HOUSE_SETTINGS_STORAGE_KEY);
+        if (rawLocal) {
+          const parsed = JSON.parse(rawLocal);
+          if (parsed && typeof parsed === 'object') {
+            state.catHouseSettingsById = { ...parsed, ...(state.catHouseSettingsById || {}) };
+          }
+        }
+      } catch (e) {}
+      try {
+        const res = await fetch('/api/userdata?key=__cat_houses_settings__', { cache: 'no-store' });
+        const data = await res.json();
+        if (data && data.found && data.snapshot && typeof data.snapshot === 'object') {
+          const next = {};
+          for (const [k, v] of Object.entries(data.snapshot)) {
+            if (k !== 'savedAtServer' && v && typeof v === 'object') next[k] = v;
+          }
+          state.catHouseSettingsById = { ...(state.catHouseSettingsById || {}), ...next };
+          localStorage.setItem(CAT_HOUSE_SETTINGS_STORAGE_KEY, JSON.stringify(state.catHouseSettingsById));
+          for (const s of (state.servers || [])) {
+            getCatHouseSettings(s);
+          }
+        }
+      } catch (e) {}
+      return state.catHouseSettingsById;
+    }
+
+    async function saveCatHouseSettingsToCloud() {
+      try {
+        localStorage.setItem(CAT_HOUSE_SETTINGS_STORAGE_KEY, JSON.stringify(state.catHouseSettingsById || {}));
+        autoPersistIfEnabled();
+        await fetch('/api/userdata?key=__cat_houses_settings__', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(state.catHouseSettingsById || {})
+        });
+      } catch (e) {}
+    }
+
+    async function openCatHouseSettingsModal(tab = 'overview') {
+      state.catHouseSettingsTab = tab || 'overview';
+      state.modal = 'catHouseSettings';
+      render();
+      await Promise.all([syncCatHouseSettingsFromCloud(), syncAccountsFromCloud()]);
+      if (state.modal === 'catHouseSettings') render();
+    }
+
+    function handleServerIconImageUpload(ev) {
+      const file = ev && ev.target && ev.target.files && ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const sz = 128;
+          canvas.width = sz;
+          canvas.height = sz;
+          const ctx = canvas.getContext('2d');
+          const minSide = Math.min(img.width, img.height);
+          const sx = (img.width - minSide) / 2;
+          const sy = (img.height - minSide) / 2;
+          ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, sz, sz);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+          const srv = getCurrentServer();
+          const cfg = getCatHouseSettings(srv);
+          cfg.iconImageDataUrl = dataUrl;
+          if (srv) srv.iconImageDataUrl = dataUrl;
+          addCatHouseAudit(cfg, 'Updated Cat House picture');
+          saveCatHouseSettingsToCloud();
+          render();
+          showToast('🖼️ Updated Cat House picture!');
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function removeServerIconImage() {
+      const srv = getCurrentServer();
+      const cfg = getCatHouseSettings(srv);
+      cfg.iconImageDataUrl = '';
+      if (srv) srv.iconImageDataUrl = '';
+      addCatHouseAudit(cfg, 'Reset Cat House picture to emoji');
+      saveCatHouseSettingsToCloud();
+      render();
+      showToast('✨ Reset Cat House picture to emoji!');
+    }
+
+    function saveCatHouseOverview() {
+      const srv = getCurrentServer();
+      const cfg = getCatHouseSettings(srv);
+      const nameEl = document.getElementById('chs-name');
+      const emojiEl = document.getElementById('chs-emoji');
+      const descEl = document.getElementById('chs-desc');
+      const colEl = document.getElementById('chs-banner-color');
+      const nextName = (nameEl ? nameEl.value : '').trim();
+      const nextEmoji = (emojiEl ? emojiEl.value : '').trim() || '🏰';
+      const nextDesc = (descEl ? descEl.value : '').trim();
+      if (nextName) {
+        cfg.name = nextName;
+        if (srv) srv.name = nextName;
+      }
+      cfg.iconEmoji = nextEmoji;
+      if (srv) srv.iconEmoji = nextEmoji;
+      cfg.description = nextDesc;
+      if (colEl && colEl.value) cfg.bannerColor = colEl.value;
+      addCatHouseAudit(cfg, `Updated server overview ("${cfg.name}")`);
+      saveCatHouseSettingsToCloud();
+      render();
+      showToast(`✅ Saved Cat House "${cfg.name}" settings!`);
+    }
+
+    function toggleCatHouseOnboarding() {
+      const cfg = getCatHouseSettings();
+      cfg.onboarding.enabled = !cfg.onboarding.enabled;
+      addCatHouseAudit(cfg, `${cfg.onboarding.enabled ? 'Enabled' : 'Disabled'} Onboarding`);
+      saveCatHouseSettingsToCloud();
+      render();
+    }
+
+    function saveCatHouseOnboarding() {
+      const cfg = getCatHouseSettings();
+      const wEl = document.getElementById('chs-onb-welcome');
+      const qEl = document.getElementById('chs-onb-question');
+      const rEl = document.getElementById('chs-onb-roles');
+      if (wEl) cfg.onboarding.welcomeMessage = wEl.value.trim();
+      if (qEl) cfg.onboarding.promptQuestion = qEl.value.trim();
+      if (rEl) {
+        cfg.onboarding.selfRoles = rEl.value.split(',').map(x => x.trim()).filter(Boolean);
+      }
+      addCatHouseAudit(cfg, 'Updated Onboarding welcome & self-roles');
+      saveCatHouseSettingsToCloud();
+      render();
+      showToast('👋 Saved Onboarding settings!');
+    }
+
+    function completeUserOnboarding(srvId, chosenRole) {
+      const cfg = getCatHouseSettings(srvId);
+      const myU = normalizeCanonicalUsername(state.currentUser && state.currentUser.username);
+      if (!Array.isArray(cfg.onboarding.completedBy)) cfg.onboarding.completedBy = [];
+      if (myU && !cfg.onboarding.completedBy.includes(myU)) cfg.onboarding.completedBy.push(myU);
+      if (chosenRole && state.currentUser) {
+        state.currentUser.customStatus = `${chosenRole} in ${cfg.name}`;
+      }
+      saveCatHouseSettingsToCloud();
+      state.modal = null;
+      render();
+      showToast(`👋 Welcome to ${cfg.name}! ${chosenRole ? `Picked ${chosenRole}!` : ''}`);
+    }
+
+    function toggleCommunityApps() {
+      const cfg = getCatHouseSettings();
+      cfg.communityApp.enabled = !cfg.communityApp.enabled;
+      addCatHouseAudit(cfg, `${cfg.communityApp.enabled ? 'Enabled' : 'Disabled'} Community Server Applications`);
+      saveCatHouseSettingsToCloud();
+      render();
+    }
+
+    function saveCommunityAppPrompt() {
+      const cfg = getCatHouseSettings();
+      const pEl = document.getElementById('chs-app-prompt');
+      if (pEl) cfg.communityApp.prompt = pEl.value.trim();
+      addCatHouseAudit(cfg, 'Updated Community Server Application prompt');
+      saveCatHouseSettingsToCloud();
+      render();
+      showToast('📋 Saved Application prompt!');
+    }
+
+    async function submitCatHouseApplication(srvId) {
+      const cfg = getCatHouseSettings(srvId);
+      const myU = normalizeCanonicalUsername(state.currentUser && state.currentUser.username);
+      const ansEl = document.getElementById('chs-user-app-answer');
+      const answer = (ansEl ? ansEl.value : '').trim();
+      if (!answer) {
+        showToast('😾 Please write a short answer for your application!');
+        return;
+      }
+      if (!Array.isArray(cfg.communityApp.pending)) cfg.communityApp.pending = [];
+      cfg.communityApp.pending = cfg.communityApp.pending.filter(a => a.username !== myU);
+      cfg.communityApp.pending.push({
+        username: myU,
+        displayName: state.currentUser.displayName || myU,
+        avatarEmoji: state.currentUser.avatarEmoji || '🐱',
+        answer,
+        submittedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      });
+      await saveCatHouseSettingsToCloud();
+      if (ansEl) ansEl.value = '';
+      render();
+      showToast(`📋 Application submitted for "${cfg.name}"! Waiting for Owner confirmation.`);
+    }
+
+    async function reviewCatHouseApplication(srvId, applicantUsername, decision) {
+      if (!canManageCatHouse(srvId)) return;
+      const cfg = getCatHouseSettings(srvId);
+      const u = normalizeCanonicalUsername(applicantUsername);
+      cfg.communityApp.pending = (cfg.communityApp.pending || []).filter(a => a.username !== u);
+      if (!Array.isArray(cfg.communityApp.approvedMembers)) cfg.communityApp.approvedMembers = ['abood'];
+      if (!Array.isArray(cfg.communityApp.rejectedMembers)) cfg.communityApp.rejectedMembers = [];
+      if (decision === 'approve') {
+        if (!cfg.communityApp.approvedMembers.includes(u)) cfg.communityApp.approvedMembers.push(u);
+        cfg.communityApp.rejectedMembers = cfg.communityApp.rejectedMembers.filter(x => x !== u);
+        addCatHouseAudit(cfg, `Approved application from @${u}`);
+        showToast(`✅ Confirmed & approved @${u} into "${cfg.name}"!`);
+      } else {
+        if (!cfg.communityApp.rejectedMembers.includes(u)) cfg.communityApp.rejectedMembers.push(u);
+        cfg.communityApp.approvedMembers = cfg.communityApp.approvedMembers.filter(x => x !== u);
+        addCatHouseAudit(cfg, `Rejected application from @${u}`);
+        showToast(`❌ Rejected application from @${u}.`);
+      }
+      await saveCatHouseSettingsToCloud();
+      render();
+    }
+
+    function createCatHouseRole() {
+      const cfg = getCatHouseSettings();
+      const nEl = document.getElementById('chs-new-role-name');
+      const iEl = document.getElementById('chs-new-role-icon');
+      const cEl = document.getElementById('chs-new-role-color');
+      const name = (nEl ? nEl.value : '').trim();
+      if (!name) { showToast('😾 Enter a role name!'); return; }
+      const role = {
+        id: 'role_' + Date.now(),
+        name,
+        icon: (iEl && iEl.value.trim()) || '🐾',
+        color: (cEl && cEl.value) || '#A855F7',
+        perms: { sendMessages: true, pinMessages: false, createChannels: false, manageRoles: false, muteMembers: false, approveApps: false, manageBots: false }
+      };
+      cfg.roles.push(role);
+      addCatHouseAudit(cfg, `Created role "${role.icon} ${role.name}"`);
+      saveCatHouseSettingsToCloud();
+      render();
+      showToast(`🏷️ Created role "${role.icon} ${role.name}"!`);
+    }
+
+    function deleteCatHouseRole(roleId) {
+      const cfg = getCatHouseSettings();
+      cfg.roles = (cfg.roles || []).filter(r => r.id !== roleId);
+      for (const u of Object.keys(cfg.memberRoles || {})) {
+        cfg.memberRoles[u] = (cfg.memberRoles[u] || []).filter(id => id !== roleId);
+      }
+      addCatHouseAudit(cfg, `Deleted role ${roleId}`);
+      saveCatHouseSettingsToCloud();
+      render();
+    }
+
+    function toggleCatHouseRolePerm(roleId, permKey) {
+      const cfg = getCatHouseSettings();
+      const r = (cfg.roles || []).find(x => x.id === roleId);
+      if (!r) return;
+      if (!r.perms) r.perms = {};
+      r.perms[permKey] = !r.perms[permKey];
+      addCatHouseAudit(cfg, `Toggled ${permKey} on role "${r.name}"`);
+      saveCatHouseSettingsToCloud();
+      render();
+    }
+
+    function assignCatHouseRoleToMember() {
+      const cfg = getCatHouseSettings();
+      const uEl = document.getElementById('chs-assign-user');
+      const rEl = document.getElementById('chs-assign-role');
+      const u = normalizeCanonicalUsername(uEl ? uEl.value : '');
+      const rid = rEl ? rEl.value : '';
+      if (!u || !rid) { showToast('😾 Enter a username and pick a role!'); return; }
+      if (!Array.isArray(cfg.memberRoles[u])) cfg.memberRoles[u] = [];
+      if (cfg.memberRoles[u].includes(rid)) {
+        cfg.memberRoles[u] = cfg.memberRoles[u].filter(x => x !== rid);
+        addCatHouseAudit(cfg, `Removed role from @${u}`);
+        showToast(`🗑️ Removed role from @${u}.`);
+      } else {
+        cfg.memberRoles[u].push(rid);
+        addCatHouseAudit(cfg, `Assigned role to @${u}`);
+        showToast(`🏷️ Assigned role to @${u}!`);
+      }
+      saveCatHouseSettingsToCloud();
+      render();
+    }
+
+    function toggleCatHouseDefaultPerm(permKey) {
+      const cfg = getCatHouseSettings();
+      cfg.permissions[permKey] = !cfg.permissions[permKey];
+      addCatHouseAudit(cfg, `Toggled member permission: ${permKey}`);
+      saveCatHouseSettingsToCloud();
+      render();
+    }
+
+    function toggleCatHouseBot(botKey) {
+      const cfg = getCatHouseSettings();
+      cfg.bots[botKey] = !cfg.bots[botKey];
+      addCatHouseAudit(cfg, `${cfg.bots[botKey] ? 'Enabled' : 'Disabled'} Fun Bot: ${botKey}`);
+      saveCatHouseSettingsToCloud();
+      render();
+      showToast(`🤖 ${cfg.bots[botKey] ? 'Enabled' : 'Disabled'} bot!`);
+    }
+
+    function toggleCatHouseModeration(key) {
+      const cfg = getCatHouseSettings();
+      cfg.moderation[key] = !cfg.moderation[key];
+      addCatHouseAudit(cfg, `Toggled moderation: ${key}`);
+      saveCatHouseSettingsToCloud();
+      render();
+    }
+
+    function setCatHouseSlowMode(sec) {
+      const cfg = getCatHouseSettings();
+      cfg.moderation.slowModeSec = Math.max(0, parseInt(sec, 10) || 0);
+      addCatHouseAudit(cfg, `Set Slow Mode to ${cfg.moderation.slowModeSec}s`);
+      saveCatHouseSettingsToCloud();
+      render();
+    }
+
+    function saveCatHouseBlockedWords() {
+      const cfg = getCatHouseSettings();
+      const el = document.getElementById('chs-blocked-words');
+      if (el) {
+        cfg.moderation.blockedWords = el.value.split(',').map(w => w.trim().toLowerCase()).filter(Boolean);
+      }
+      addCatHouseAudit(cfg, 'Updated Auto-Mod blocked words');
+      saveCatHouseSettingsToCloud();
+      render();
+      showToast('🛡️ Saved Auto-Mod blocked words!');
+    }
+
+    function muteOrUnmuteCatHouseUser(action) {
+      const cfg = getCatHouseSettings();
+      const el = document.getElementById('chs-mute-user');
+      const u = normalizeCanonicalUsername(el ? el.value : '');
+      if (!u || u === 'abood') { showToast('😾 Enter a valid non-owner username!'); return; }
+      if (!Array.isArray(cfg.moderation.mutedUsers)) cfg.moderation.mutedUsers = [];
+      if (action === 'mute') {
+        if (!cfg.moderation.mutedUsers.includes(u)) cfg.moderation.mutedUsers.push(u);
+        addCatHouseAudit(cfg, `Muted @${u}`);
+        showToast(`🔇 Muted @${u} in "${cfg.name}".`);
+      } else {
+        cfg.moderation.mutedUsers = cfg.moderation.mutedUsers.filter(x => x !== u);
+        addCatHouseAudit(cfg, `Unmuted @${u}`);
+        showToast(`🔊 Unmuted @${u} in "${cfg.name}".`);
+      }
+      saveCatHouseSettingsToCloud();
+      render();
+    }
+
+    function handleCatHouseBotCommand(srv, chKey, trimmed) {
+      if (!trimmed || !trimmed.startsWith('/')) return;
+      const cfg = getCatHouseSettings(srv);
+      const low = trimmed.toLowerCase();
+      let botName = '';
+      let botAvatar = '🤖';
+      let reply = '';
+
+      if (cfg.bots.dice8ball && (low === '/roll' || low.startsWith('/roll '))) {
+        botName = 'Dice & 8-Ball Bot';
+        botAvatar = '🎲';
+        const n = 1 + Math.floor(Math.random() * 100);
+        reply = `🎲 Rolled a **${n}** (1–100) for @${state.currentUser.username}!`;
+      } else if (cfg.bots.dice8ball && low.startsWith('/8ball')) {
+        botName = 'Dice & 8-Ball Bot';
+        botAvatar = '🎱';
+        const answers = ['Purr-fectly yes! 😸', 'Ask again after a catnip nap 😴', 'Definitely! 🐾', 'My whiskers say no 😾', '100% meow-tastic! ✨'];
+        reply = `🎱 Magic 8-Ball says: ${answers[Math.floor(Math.random() * answers.length)]}`;
+      } else if (cfg.bots.catMemes && (low === '/catfact' || low === '/meme')) {
+        botName = 'Cat Fun Bot';
+        botAvatar = '😹';
+        const facts = [
+          '🐱 Fun Cat Fact: Cats spend 70% of their lives sleeping — true professionals!',
+          '🐾 Fun Cat Fact: A group of cats is called a clowder!',
+          '😹 Cat Meme: "If I fits, I sits — even if the box is 3 sizes too small!"'
+        ];
+        reply = facts[Math.floor(Math.random() * facts.length)];
+      } else if (cfg.bots.musicDj && low.startsWith('/play')) {
+        botName = 'Purr Music DJ';
+        botAvatar = '🎵';
+        const song = trimmed.slice(5).trim() || 'Lo-Fi Catnip Beats';
+        reply = `🎵 Now spinning "${song}" in ${cfg.name}! 🎧🐱`;
+      } else if (cfg.bots.catTrivia && low === '/trivia') {
+        botName = 'Cat Trivia Bot';
+        botAvatar = '🧠';
+        const qs = [
+          '🧠 Cat Trivia: How many whiskers does a cat usually have? (Answer: ~24!)',
+          '🧠 Cat Trivia: Which part of a cat is as unique as a human fingerprint? (Answer: Their nose!)'
+        ];
+        reply = qs[Math.floor(Math.random() * qs.length)];
+      }
+
+      if (!reply) return;
+      const botMsg = {
+        id: 'bot_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        createdAt: Date.now(),
+        senderId: 'bot_cathouse',
+        senderName: botName,
+        senderAvatar: botAvatar,
+        senderRoleColor: '#38BDF8',
+        senderBadge: '🤖 Fun Bot',
+        content: reply,
+        reactions: {},
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        isPinned: false
+      };
+      if (!state.messagesByChannel[chKey]) state.messagesByChannel[chKey] = [];
+      state.messagesByChannel[chKey].push(botMsg);
+      fetch(`/api/messages?channelId=${encodeURIComponent(chKey)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(botMsg)
+      }).catch(() => {});
+      render();
+    }
+
     function getCurrentChannel() {
       const srv = getCurrentServer();
       for (const cat of srv.categories) {
@@ -8328,6 +8871,56 @@
       const myUsername = normalizeCanonicalUsername(state.currentUser.username);
       const partnerUsername = isHumanDm ? getPartnerCanonicalUsername(partner) : null;
       const nowMs = Date.now();
+
+      // Cat House Moderation, Permissions & Community Application checks (server channels only)
+      if (!isDm) {
+        const srv = getCurrentServer();
+        const cfg = getCatHouseSettings(srv);
+        const isOwner = !!(state.currentUser && state.currentUser.isOwner);
+        if (!isOwner) {
+          if (cfg.communityApp && cfg.communityApp.enabled) {
+            const approved = Array.isArray(cfg.communityApp.approvedMembers) ? cfg.communityApp.approvedMembers : [];
+            if (!approved.includes(myUsername)) {
+              openCatHouseSettingsModal('applications');
+              showToast(`📋 "${cfg.name}" requires an approved application to chat! Apply here and wait for Owner confirmation.`);
+              return;
+            }
+          }
+          if (cfg.moderation && Array.isArray(cfg.moderation.mutedUsers) && cfg.moderation.mutedUsers.includes(myUsername)) {
+            showToast(`🔇 You are currently muted in "${cfg.name}".`);
+            return;
+          }
+          if (cfg.permissions && cfg.permissions.requireVerifiedToChat) {
+            const ub = Array.isArray(state.currentUser.unlockedBadges) ? state.currentUser.unlockedBadges : [];
+            if (!ub.includes(VERIFIED_BADGE) || isBadgeExplicitlyRevoked(state.currentUser, VERIFIED_BADGE)) {
+              showToast('🔒 This Cat House requires the ✅ Verified role to chat!');
+              return;
+            }
+          }
+          if (stickerId && cfg.permissions && cfg.permissions.allowStickers === false) {
+            showToast('🚫 Stickers are disabled in this Cat House.');
+            return;
+          }
+          if (cfg.moderation && cfg.moderation.autoModEnabled && trimmed) {
+            const lowText = trimmed.toLowerCase();
+            const badWord = (cfg.moderation.blockedWords || []).find(w => w && lowText.includes(w));
+            if (badWord) {
+              showToast(`🛡️ Auto-Mod blocked your message (contains restricted word).`);
+              return;
+            }
+          }
+          if (cfg.moderation && cfg.moderation.slowModeSec > 0) {
+            const lastT = (state.lastServerMsgTimeByServer && state.lastServerMsgTimeByServer[cfg.id]) || 0;
+            const waitMs = cfg.moderation.slowModeSec * 1000 - (nowMs - lastT);
+            if (waitMs > 0) {
+              showToast(`⏱️ Slow Mode is active! Wait ${Math.ceil(waitMs / 1000)}s before sending another meow.`);
+              return;
+            }
+            if (!state.lastServerMsgTimeByServer) state.lastServerMsgTimeByServer = {};
+            state.lastServerMsgTimeByServer[cfg.id] = nowMs;
+          }
+        }
+      }
       const canBusinessAnnounce = getUserPremiumTier() === 'business';
       const newMsg = {
         id: 'm_' + nowMs + '_' + Math.random().toString(36).slice(2, 7),
@@ -8381,6 +8974,11 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(newMsg)
         }).catch(() => {});
+
+        // Fun Bots command hook (only responds when user explicitly runs a /command in a Cat House with that bot enabled!)
+        if (!isDm && trimmed.startsWith('/')) {
+          handleCatHouseBotCommand(getCurrentServer(), key, trimmed);
+        }
 
         // Notify the recipient's DM inbox so the message shows up on their side even if they haven't opened the DM or added you yet
         if (isHumanDm && partnerUsername && partnerUsername !== myUsername) {
@@ -8900,9 +9498,9 @@
             <div class="rail-divider"></div>
 
             ${state.servers.map(s => `
-              <div class="rail-btn-wrap ${state.navMode === 'server' && state.selectedServerId === s.id ? 'active' : ''}" onclick="selectServer('${s.id}')" title="${escapeHtml(s.name)}">
+              <div class="rail-btn-wrap ${state.navMode === 'server' && state.selectedServerId === s.id ? 'active' : ''}" onclick="selectServer('${s.id}')" title="${escapeHtml(getCatHouseSettings(s).name)}">
                 <div class="rail-pill"></div>
-                <div class="rail-btn">${s.iconEmoji}</div>
+                <div class="rail-btn" style="overflow:hidden">${renderServerIconHtml(s, 46)}</div>
               </div>
             `).join('')}
 
@@ -8921,8 +9519,11 @@
           <div class="channel-sidebar ${state.mobileSidebarOpen ? 'mobile-open' : ''}">
             <div class="sidebar-header">
               ${state.navMode === 'server'
-                ? `<span>${srv.iconEmoji} ${escapeHtml(srv.name)}</span>
-                   <button class="icon-btn" title="${L.createChannelTitle}" onclick="state.modal='createChannel';render()">＋</button>`
+                ? `<span style="display:inline-flex;align-items:center;gap:6px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${renderServerIconHtml(srv, 20)} <span>${escapeHtml(getCatHouseSettings(srv).name)}</span></span>
+                   <div style="display:flex;align-items:center;gap:2px;flex-shrink:0">
+                     <button class="icon-btn" title="⚙️ Advanced Cat House Settings" onclick="openCatHouseSettingsModal('overview')">⚙️</button>
+                     <button class="icon-btn" title="${L.createChannelTitle}" onclick="state.modal='createChannel';render()">＋</button>
+                   </div>`
                 : `<span>${L.dmsAndHub}</span>`}
             </div>
 
@@ -11273,6 +11874,304 @@
                 ` : `<div></div>`}
                 <button class="btn-primary" onclick="state.modal=null;render()">${L.closeBtn}</button>
               </div>
+            </div>
+          </div>
+        `;
+      }
+      if (state.modal === 'catHouseSettings') {
+        const srv = getCurrentServer();
+        const cfg = getCatHouseSettings(srv);
+        const tab = state.catHouseSettingsTab || 'overview';
+        const isMgr = canManageCatHouse(srv);
+        const myU = normalizeCanonicalUsername(state.currentUser && state.currentUser.username);
+        const pendingApps = Array.isArray(cfg.communityApp.pending) ? cfg.communityApp.pending : [];
+        const approvedList = Array.isArray(cfg.communityApp.approvedMembers) ? cfg.communityApp.approvedMembers : ['abood'];
+        const isApproved = isMgr || approvedList.includes(myU);
+        const myPendingApp = pendingApps.find(a => a.username === myU);
+        const chsTabs = [
+          { id: 'overview',     label: '🏠 Overview & Picture' },
+          { id: 'onboarding',   label: '👋 Onboarding' },
+          { id: 'applications', label: `📋 Applications${pendingApps.length > 0 && isMgr ? ` (${pendingApps.length})` : ''}` },
+          { id: 'roles',        label: '🏷️ Roles & Perms' },
+          { id: 'bots',         label: '🤖 Fun Bots' },
+          { id: 'moderation',   label: '🛡️ Moderation' }
+        ];
+        const permMeta = [
+          { k: 'sendMessages',   label: 'Send Messages' },
+          { k: 'pinMessages',    label: 'Pin Messages' },
+          { k: 'createChannels', label: 'Create Channels' },
+          { k: 'manageRoles',    label: 'Manage Roles' },
+          { k: 'muteMembers',    label: 'Mute Members' },
+          { k: 'approveApps',    label: 'Confirm Applications' },
+          { k: 'manageBots',     label: 'Manage Fun Bots' }
+        ];
+
+        return `
+          <div class="modal-backdrop" onclick="if(event.target===this){state.modal=null;render()}">
+            <div class="modal-card" style="max-width:720px;max-height:88vh;overflow-y:auto">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px">
+                <div style="display:flex;align-items:center;gap:10px">
+                  <div style="width:42px;height:42px;border-radius:12px;background:${cfg.bannerColor || '#FF7EB6'};display:flex;align-items:center;justify-content:center;font-size:22px;overflow:hidden">
+                    ${renderServerIconHtml(srv, 42)}
+                  </div>
+                  <div>
+                    <div style="font-weight:900;font-size:18px">⚙️ ${escapeHtml(cfg.name)} — Cat House Settings</div>
+                    <div style="font-size:11.5px;color:var(--text-secondary)">${isMgr ? '👑 Server Manager Access (Full Control)' : '🐾 Member View (Apply, Onboarding & Bot Commands)'}</div>
+                  </div>
+                </div>
+                <button class="icon-btn" onclick="state.modal=null;render()">✕</button>
+              </div>
+
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--border)">
+                ${chsTabs.map(t => `
+                  <button class="${tab === t.id ? 'btn-primary' : 'btn-outline'}" style="padding:6px 10px;font-size:11.5px" onclick="state.catHouseSettingsTab='${t.id}';render()">${t.label}</button>
+                `).join('')}
+              </div>
+
+              ${tab === 'overview' ? `
+                <div style="display:flex;flex-direction:column;gap:12px">
+                  <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:12px;border-radius:12px;background:var(--rail-bg);border:1px solid var(--border)">
+                    <div style="width:64px;height:64px;border-radius:16px;background:${cfg.bannerColor || '#FF7EB6'};display:flex;align-items:center;justify-content:center;font-size:32px;overflow:hidden;flex-shrink:0">
+                      ${renderServerIconHtml(srv, 64)}
+                    </div>
+                    <div style="flex:1;min-width:180px">
+                      <div style="font-weight:800;font-size:13.5px">Cat House Picture & Icon</div>
+                      <div style="font-size:11.5px;color:var(--text-secondary);margin-top:2px">Upload any custom image or pick a fun emoji for this Cat House!</div>
+                      ${isMgr ? `
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+                          <label class="btn-primary" style="padding:6px 12px;font-size:11.5px;cursor:pointer">
+                            📤 Upload Server Picture
+                            <input type="file" accept="image/*" style="display:none" onchange="handleServerIconImageUpload(event)" />
+                          </label>
+                          ${cfg.iconImageDataUrl ? `<button class="btn-outline" style="padding:6px 10px;font-size:11.5px;color:var(--coral)" onclick="removeServerIconImage()">✕ Use Emoji Instead</button>` : ''}
+                        </div>
+                      ` : ''}
+                    </div>
+                  </div>
+                  <div style="display:grid;grid-template-columns:1fr 110px 90px;gap:8px">
+                    <div>
+                      <div style="font-size:11.5px;font-weight:800;color:var(--text-secondary);margin-bottom:4px">Cat House Name</div>
+                      <input id="chs-name" class="composer-input" style="width:100%" value="${escapeHtml(cfg.name)}" ${!isMgr ? 'disabled' : ''} />
+                    </div>
+                    <div>
+                      <div style="font-size:11.5px;font-weight:800;color:var(--text-secondary);margin-bottom:4px">Icon Emoji</div>
+                      <input id="chs-emoji" class="composer-input" style="width:100%" value="${escapeHtml(cfg.iconEmoji)}" ${!isMgr ? 'disabled' : ''} />
+                    </div>
+                    <div>
+                      <div style="font-size:11.5px;font-weight:800;color:var(--text-secondary);margin-bottom:4px">Theme Color</div>
+                      <input id="chs-banner-color" type="color" value="${escapeHtml(cfg.bannerColor || '#FF7EB6')}" style="width:100%;height:38px;border:none;border-radius:8px;cursor:pointer" ${!isMgr ? 'disabled' : ''} />
+                    </div>
+                  </div>
+                  <div>
+                    <div style="font-size:11.5px;font-weight:800;color:var(--text-secondary);margin-bottom:4px">Server Description</div>
+                    <input id="chs-desc" class="composer-input" style="width:100%" value="${escapeHtml(cfg.description || '')}" ${!isMgr ? 'disabled' : ''} />
+                  </div>
+                  ${isMgr ? `<button class="btn-primary" style="align-self:flex-start" onclick="saveCatHouseOverview()">💾 Save Overview & Picture</button>` : ''}
+                </div>
+              ` : tab === 'onboarding' ? `
+                <div style="display:flex;flex-direction:column;gap:12px">
+                  <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:12px;background:var(--rail-bg);border:1px solid var(--border)">
+                    <div>
+                      <div style="font-weight:900;font-size:13.5px">👋 Enable Cat House Onboarding</div>
+                      <div style="font-size:11.5px;color:var(--text-secondary)">Greet new members with a welcome message and self-assignable interest roles!</div>
+                    </div>
+                    ${isMgr ? `<button class="${cfg.onboarding.enabled ? 'btn-gold' : 'btn-outline'}" onclick="toggleCatHouseOnboarding()">${cfg.onboarding.enabled ? '✅ Enabled' : 'Off — Enable'}</button>` : `<span class="badge-tag">${cfg.onboarding.enabled ? '✅ Active' : 'Off'}</span>`}
+                  </div>
+                  <div>
+                    <div style="font-size:11.5px;font-weight:800;color:var(--text-secondary);margin-bottom:4px">Welcome Message</div>
+                    <input id="chs-onb-welcome" class="composer-input" style="width:100%" value="${escapeHtml(cfg.onboarding.welcomeMessage)}" ${!isMgr ? 'disabled' : ''} />
+                  </div>
+                  <div>
+                    <div style="font-size:11.5px;font-weight:800;color:var(--text-secondary);margin-bottom:4px">Onboarding Question</div>
+                    <input id="chs-onb-question" class="composer-input" style="width:100%" value="${escapeHtml(cfg.onboarding.promptQuestion)}" ${!isMgr ? 'disabled' : ''} />
+                  </div>
+                  <div>
+                    <div style="font-size:11.5px;font-weight:800;color:var(--text-secondary);margin-bottom:4px">Self-Assign Roles (comma-separated)</div>
+                    <input id="chs-onb-roles" class="composer-input" style="width:100%" value="${escapeHtml((cfg.onboarding.selfRoles || []).join(', '))}" ${!isMgr ? 'disabled' : ''} />
+                  </div>
+                  <div style="display:flex;gap:8px;flex-wrap:wrap">
+                    ${isMgr ? `<button class="btn-primary" onclick="saveCatHouseOnboarding()">💾 Save Onboarding</button>` : ''}
+                    <button class="btn-gold" onclick="state.modal='onboardingPreview';render()">👀 Preview / Complete Onboarding</button>
+                  </div>
+                </div>
+              ` : tab === 'applications' ? `
+                <div style="display:flex;flex-direction:column;gap:12px">
+                  <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:12px;background:var(--rail-bg);border:1px solid var(--border)">
+                    <div>
+                      <div style="font-weight:900;font-size:13.5px">📋 Community Server Applications (Owner Confirmation)</div>
+                      <div style="font-size:11.5px;color:var(--text-secondary)">When enabled, users must apply and wait for you to confirm/approve them before chatting here!</div>
+                    </div>
+                    ${isMgr ? `<button class="${cfg.communityApp.enabled ? 'btn-gold' : 'btn-outline'}" onclick="toggleCommunityApps()">${cfg.communityApp.enabled ? '✅ Required' : 'Open — Require App'}</button>` : `<span class="badge-tag">${cfg.communityApp.enabled ? '📋 Required' : 'Open'}</span>`}
+                  </div>
+                  ${isMgr ? `
+                    <div>
+                      <div style="font-size:11.5px;font-weight:800;color:var(--text-secondary);margin-bottom:4px">Application Question / Prompt</div>
+                      <div style="display:flex;gap:8px">
+                        <input id="chs-app-prompt" class="composer-input" style="flex:1" value="${escapeHtml(cfg.communityApp.prompt || '')}" />
+                        <button class="btn-primary" onclick="saveCommunityAppPrompt()">💾 Save</button>
+                      </div>
+                    </div>
+                    <div style="font-weight:900;font-size:13px;color:var(--gold)">⏳ Pending Applications (${pendingApps.length})</div>
+                    ${pendingApps.length === 0 ? `<div style="font-size:12px;color:var(--text-muted)">No pending applications right now.</div>` : pendingApps.map(app => `
+                      <div style="padding:10px 12px;border-radius:12px;background:var(--rail-bg);border:1px solid rgba(255,209,102,0.5);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+                        <div style="flex:1;min-width:180px">
+                          <div style="font-weight:900;font-size:13px">${escapeHtml(app.avatarEmoji || '🐱')} @${escapeHtml(app.username)} <span style="font-size:11px;color:var(--text-muted)">(${escapeHtml(app.submittedAt || '')})</span></div>
+                          <div style="font-size:12px;color:var(--text-secondary);margin-top:3px">"${escapeHtml(app.answer)}"</div>
+                        </div>
+                        <div style="display:flex;gap:6px">
+                          <button class="btn-primary" style="padding:6px 10px;font-size:11.5px" onclick="reviewCatHouseApplication('${cfg.id}','${escapeHtml(app.username)}','approve')">✅ Confirm</button>
+                          <button class="btn-outline" style="padding:6px 10px;font-size:11.5px;color:var(--coral)" onclick="reviewCatHouseApplication('${cfg.id}','${escapeHtml(app.username)}','reject')">❌ Reject</button>
+                        </div>
+                      </div>
+                    `).join('')}
+                    <div style="font-size:11.5px;color:var(--text-secondary)">✅ Approved Members (${approvedList.length}): ${approvedList.map(u => `@${escapeHtml(u)}`).join(', ')}</div>
+                  ` : `
+                    ${isApproved
+                      ? `<div style="padding:12px;border-radius:12px;background:rgba(67,217,173,0.14);border:1px solid #43D9AD;font-weight:800;color:#43D9AD">✅ You are an approved member of "${escapeHtml(cfg.name)}"!</div>`
+                      : myPendingApp
+                        ? `<div style="padding:12px;border-radius:12px;background:rgba(255,209,102,0.14);border:1px solid #FFD166;font-weight:800;color:#FFD166">⏳ Your application is pending Owner confirmation!</div>`
+                        : `<div style="padding:12px;border-radius:12px;background:var(--rail-bg);border:1px solid var(--border);display:flex;flex-direction:column;gap:8px">
+                             <div style="font-weight:800;font-size:13px">${escapeHtml(cfg.communityApp.prompt)}</div>
+                             <textarea id="chs-user-app-answer" class="composer-input" rows="3" style="width:100%" placeholder="Write your application here..."></textarea>
+                             <button class="btn-gold" style="align-self:flex-start" onclick="submitCatHouseApplication('${cfg.id}')">📋 Submit Application</button>
+                           </div>`}
+                  `}
+                </div>
+              ` : tab === 'roles' ? `
+                <div style="display:flex;flex-direction:column;gap:12px">
+                  <div style="padding:10px 12px;border-radius:12px;background:var(--rail-bg);border:1px solid var(--border)">
+                    <div style="font-weight:900;font-size:13px;margin-bottom:8px">🔐 Default Member Permissions</div>
+                    <div style="display:flex;flex-wrap:wrap;gap:6px">
+                      ${[
+                        { k: 'allowStickers', label: '🏷️ Allow Stickers' },
+                        { k: 'allowReactions', label: '🐾 Allow Reactions' },
+                        { k: 'allowCreateChannels', label: '➕ Create Channels' },
+                        { k: 'allowLinks', label: '🔗 Allow Links' },
+                        { k: 'requireVerifiedToChat', label: '✅ Require Verified Role' }
+                      ].map(pm => `
+                        <button class="${cfg.permissions[pm.k] ? 'btn-gold' : 'btn-outline'}" style="padding:5px 10px;font-size:11.5px" onclick="${isMgr ? `toggleCatHouseDefaultPerm('${pm.k}')` : ''}" ${!isMgr ? 'disabled' : ''}>
+                          ${cfg.permissions[pm.k] ? '✅ ' : '⬜ '}${pm.label}
+                        </button>
+                      `).join('')}
+                    </div>
+                  </div>
+                  ${isMgr ? `
+                    <div style="display:grid;grid-template-columns:1fr 70px 60px auto;gap:6px">
+                      <input id="chs-new-role-name" class="composer-input" placeholder="New role name (e.g. Helper Cat)" />
+                      <input id="chs-new-role-icon" class="composer-input" value="🐾" placeholder="Emoji" />
+                      <input id="chs-new-role-color" type="color" value="#A855F7" style="width:100%;height:38px;border:none;border-radius:8px" />
+                      <button class="btn-primary" onclick="createCatHouseRole()">+ Role</button>
+                    </div>
+                    <div style="display:flex;gap:6px;flex-wrap:wrap">
+                      <input id="chs-assign-user" class="composer-input" style="flex:1;min-width:140px" placeholder="Assign/remove role for @username..." />
+                      <select id="chs-assign-role" class="composer-input" style="width:auto">
+                        ${(cfg.roles || []).map(r => `<option value="${r.id}">${escapeHtml(r.icon)} ${escapeHtml(r.name)}</option>`).join('')}
+                      </select>
+                      <button class="btn-gold" onclick="assignCatHouseRoleToMember()">🏷️ Toggle Role</button>
+                    </div>
+                  ` : ''}
+                  <div style="display:flex;flex-direction:column;gap:8px">
+                    ${(cfg.roles || []).map(r => `
+                      <div style="padding:10px 12px;border-radius:12px;background:var(--rail-bg);border:1px solid ${r.color || 'var(--border)'}">
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+                          <span style="font-weight:900;font-size:13.5px;color:${r.color}">${escapeHtml(r.icon)} ${escapeHtml(r.name)}</span>
+                          ${isMgr ? `<button class="btn-outline" style="padding:3px 8px;font-size:11px;color:var(--coral)" onclick="deleteCatHouseRole('${r.id}')">🗑️ Delete</button>` : ''}
+                        </div>
+                        <div style="display:flex;flex-wrap:wrap;gap:5px">
+                          ${permMeta.map(pm => `
+                            <button class="${r.perms && r.perms[pm.k] ? 'btn-primary' : 'btn-outline'}" style="padding:3px 8px;font-size:10.5px" onclick="${isMgr ? `toggleCatHouseRolePerm('${r.id}','${pm.k}')` : ''}" ${!isMgr ? 'disabled' : ''}>
+                              ${r.perms && r.perms[pm.k] ? '✓ ' : ''}${pm.label}
+                            </button>
+                          `).join('')}
+                        </div>
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>
+              ` : tab === 'bots' ? `
+                <div style="display:flex;flex-direction:column;gap:10px">
+                  <div style="font-size:12px;color:var(--text-secondary)">Enable Fun Bots for this Cat House! Members can type their slash commands right in chat:</div>
+                  ${[
+                    { k: 'dice8ball', icon: '🎲', name: 'Dice & Magic 8-Ball Bot', cmds: '/roll , /8ball <question>' },
+                    { k: 'catMemes',  icon: '😹', name: 'Cat Facts & Memes Bot',   cmds: '/catfact , /meme' },
+                    { k: 'musicDj',   icon: '🎵', name: 'Purr Music DJ Bot',       cmds: '/play <song name>' },
+                    { k: 'catTrivia', icon: '🧠', name: 'Cat Trivia Bot',          cmds: '/trivia' }
+                  ].map(b => `
+                    <div style="padding:10px 12px;border-radius:12px;background:var(--rail-bg);border:1px solid ${cfg.bots[b.k] ? '#43D9AD' : 'var(--border)'};display:flex;justify-content:space-between;align-items:center;gap:10px">
+                      <div>
+                        <div style="font-weight:900;font-size:13.5px">${b.icon} ${b.name}</div>
+                        <div style="font-size:11.5px;color:var(--text-secondary)">Commands: <code>${b.cmds}</code></div>
+                      </div>
+                      ${isMgr ? `<button class="${cfg.bots[b.k] ? 'btn-gold' : 'btn-outline'}" onclick="toggleCatHouseBot('${b.k}')">${cfg.bots[b.k] ? '✅ Active' : 'Enable Bot'}</button>` : `<span class="badge-tag">${cfg.bots[b.k] ? '✅ Active' : 'Off'}</span>`}
+                    </div>
+                  `).join('')}
+                </div>
+              ` : `
+                <div style="display:flex;flex-direction:column;gap:12px">
+                  <div style="display:flex;gap:8px;flex-wrap:wrap">
+                    <button class="${cfg.moderation.autoModEnabled ? 'btn-gold' : 'btn-outline'}" onclick="${isMgr ? `toggleCatHouseModeration('autoModEnabled')` : ''}" ${!isMgr ? 'disabled' : ''}>
+                      🛡️ Auto-Mod Filter: ${cfg.moderation.autoModEnabled ? 'ON' : 'OFF'}
+                    </button>
+                    <button class="${cfg.moderation.antiCaps ? 'btn-gold' : 'btn-outline'}" onclick="${isMgr ? `toggleCatHouseModeration('antiCaps')` : ''}" ${!isMgr ? 'disabled' : ''}>
+                      🔠 Anti-Caps: ${cfg.moderation.antiCaps ? 'ON' : 'OFF'}
+                    </button>
+                  </div>
+                  <div>
+                    <div style="font-size:11.5px;font-weight:800;color:var(--text-secondary);margin-bottom:4px">⏱️ Slow Mode Cooldown</div>
+                    <div style="display:flex;gap:6px;flex-wrap:wrap">
+                      ${[0, 3, 5, 10, 30].map(sec => `
+                        <button class="${(cfg.moderation.slowModeSec || 0) === sec ? 'btn-primary' : 'btn-outline'}" style="padding:5px 10px;font-size:11.5px" onclick="${isMgr ? `setCatHouseSlowMode(${sec})` : ''}" ${!isMgr ? 'disabled' : ''}>${sec === 0 ? 'Off' : `${sec}s`}</button>
+                      `).join('')}
+                    </div>
+                  </div>
+                  ${isMgr ? `
+                    <div>
+                      <div style="font-size:11.5px;font-weight:800;color:var(--text-secondary);margin-bottom:4px">🚫 Auto-Mod Blocked Words (comma-separated)</div>
+                      <div style="display:flex;gap:6px">
+                        <input id="chs-blocked-words" class="composer-input" style="flex:1" value="${escapeHtml((cfg.moderation.blockedWords || []).join(', '))}" />
+                        <button class="btn-primary" onclick="saveCatHouseBlockedWords()">💾 Save</button>
+                      </div>
+                    </div>
+                    <div>
+                      <div style="font-size:11.5px;font-weight:800;color:var(--text-secondary);margin-bottom:4px">🔇 Mute / Unmute Member in this Cat House</div>
+                      <div style="display:flex;gap:6px">
+                        <input id="chs-mute-user" class="composer-input" style="flex:1" placeholder="Enter @username..." />
+                        <button class="btn-outline" style="color:var(--coral)" onclick="muteOrUnmuteCatHouseUser('mute')">🔇 Mute</button>
+                        <button class="btn-outline" style="color:var(--mint)" onclick="muteOrUnmuteCatHouseUser('unmute')">🔊 Unmute</button>
+                      </div>
+                      ${(cfg.moderation.mutedUsers || []).length > 0 ? `<div style="font-size:11.5px;color:var(--coral);margin-top:4px">Muted: ${(cfg.moderation.mutedUsers || []).map(u => `@${escapeHtml(u)}`).join(', ')}</div>` : ''}
+                    </div>
+                  ` : ''}
+                  <div style="padding:10px 12px;border-radius:12px;background:var(--rail-bg);border:1px solid var(--border)">
+                    <div style="font-weight:900;font-size:12.5px;margin-bottom:6px">📜 Recent Moderation & Settings Audit Log</div>
+                    ${(cfg.moderation.auditLog || []).length === 0
+                      ? `<div style="font-size:11.5px;color:var(--text-muted)">No recent actions yet.</div>`
+                      : (cfg.moderation.auditLog || []).slice(0, 6).map(a => `<div style="font-size:11.5px;color:var(--text-secondary)">• <strong>@${escapeHtml(a.actor)}</strong> ${escapeHtml(a.action)} <span style="color:var(--text-muted)">(${escapeHtml(a.time)})</span></div>`).join('')}
+                  </div>
+                </div>
+              `}
+            </div>
+          </div>
+        `;
+      }
+      if (state.modal === 'onboardingPreview') {
+        const srv = getCurrentServer();
+        const cfg = getCatHouseSettings(srv);
+        return `
+          <div class="modal-backdrop" onclick="if(event.target===this){state.modal=null;render()}">
+            <div class="modal-card" style="max-width:480px;text-align:center">
+              <div style="width:64px;height:64px;border-radius:18px;background:${cfg.bannerColor || '#FF7EB6'};display:flex;align-items:center;justify-content:center;font-size:32px;margin:0 auto 10px;overflow:hidden">
+                ${renderServerIconHtml(srv, 64)}
+              </div>
+              <div style="font-weight:900;font-size:20px">👋 Welcome to ${escapeHtml(cfg.name)}!</div>
+              <div style="font-size:13px;color:var(--text-secondary);margin-top:6px;line-height:1.45">${escapeHtml(cfg.onboarding.welcomeMessage)}</div>
+              <div style="font-weight:800;font-size:13.5px;margin-top:16px;margin-bottom:8px;color:var(--gold)">${escapeHtml(cfg.onboarding.promptQuestion)}</div>
+              <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:16px">
+                ${(cfg.onboarding.selfRoles || []).map(r => `
+                  <button class="btn-outline" style="padding:8px 14px;font-size:12.5px" onclick="completeUserOnboarding('${cfg.id}','${escapeHtml(r)}')">${escapeHtml(r)}</button>
+                `).join('')}
+              </div>
+              <button class="btn-primary" style="width:100%;justify-content:center" onclick="completeUserOnboarding('${cfg.id}','')">✅ Enter Cat House</button>
             </div>
           </div>
         `;
