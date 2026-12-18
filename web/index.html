@@ -8757,18 +8757,37 @@
       // Capture existing scroll offsets before replacing innerHTML so buying items / claiming quests / toasts never jump the screen to the top
       const currentViewKey = getCurrentViewScrollKey();
       const sameView = (currentViewKey === _lastRenderedViewKey);
+      const prevServerRailEl = app ? app.querySelector('.server-rail') : null;
       const prevMainScrollEl = app ? app.querySelector('.main-view .messages-scroll') : null;
       const prevChanScrollEl = app ? app.querySelector('.channel-sidebar .sidebar-scroll') : null;
       const prevMemberScrollEl = app ? app.querySelector('.member-sidebar .sidebar-scroll') : null;
       const prevStickerStripEl = app ? app.querySelector('.sticker-strip') : null;
       const prevModalCardEl = app ? app.querySelector('.modal-card') : null;
+      const prevModalOverlayEl = app ? app.querySelector('.modal-overlay') : null;
 
+      const savedServerRailScrollTop = prevServerRailEl ? prevServerRailEl.scrollTop : 0;
       const savedMainScrollTop = prevMainScrollEl ? prevMainScrollEl.scrollTop : 0;
       const savedChanScrollTop = prevChanScrollEl ? prevChanScrollEl.scrollTop : 0;
       const savedMemberScrollTop = prevMemberScrollEl ? prevMemberScrollEl.scrollTop : 0;
       const savedStickerScrollLeft = prevStickerStripEl ? prevStickerStripEl.scrollLeft : 0;
       const savedModalScrollTop = prevModalCardEl ? prevModalCardEl.scrollTop : 0;
+      const savedModalOverlayScrollTop = prevModalOverlayEl ? prevModalOverlayEl.scrollTop : 0;
       const savedWindowScrollY = window.scrollY || 0;
+
+      // Also capture any other scrolled containers inside .main-view (Quests, Shop, New Year, News, Puzzle, Hyper Meow Jump, etc.)
+      const savedMainExtraScrolls = [];
+      if (sameView && app) {
+        const prevMainView = app.querySelector('.main-view');
+        if (prevMainView) {
+          const allMainPrev = [prevMainView, ...prevMainView.querySelectorAll('*')];
+          for (let i = 0; i < allMainPrev.length; i++) {
+            const el = allMainPrev[i];
+            if (el !== prevMainScrollEl && el.scrollTop > 0) {
+              savedMainExtraScrolls.push({ id: el.id || null, idx: i, top: el.scrollTop });
+            }
+          }
+        }
+      }
 
       // Preserve active input draft & caret across live message polling re-renders
       const activeEl = document.activeElement;
@@ -8982,10 +9001,24 @@
       `;
 
       // Restore scroll positions synchronously so the screen never jumps to top
+      const nextServerRailEl = app.querySelector('.server-rail');
+      if (nextServerRailEl && savedServerRailScrollTop > 0) {
+        nextServerRailEl.scrollTop = savedServerRailScrollTop;
+      }
       if (sameView) {
         const nextMainScrollEl = app.querySelector('.main-view .messages-scroll');
         if (nextMainScrollEl && savedMainScrollTop > 0) {
           nextMainScrollEl.scrollTop = savedMainScrollTop;
+        }
+        if (savedMainExtraScrolls.length > 0) {
+          const nextMainView = app.querySelector('.main-view');
+          if (nextMainView) {
+            const allMainNext = [nextMainView, ...nextMainView.querySelectorAll('*')];
+            for (const s of savedMainExtraScrolls) {
+              const target = (s.id ? document.getElementById(s.id) : null) || allMainNext[s.idx];
+              if (target) target.scrollTop = s.top;
+            }
+          }
         }
       }
       const nextChanScrollEl = app.querySelector('.channel-sidebar .sidebar-scroll');
@@ -9003,6 +9036,10 @@
       const nextModalCardEl = app.querySelector('.modal-card');
       if (nextModalCardEl && savedModalScrollTop > 0) {
         nextModalCardEl.scrollTop = savedModalScrollTop;
+      }
+      const nextModalOverlayEl = app.querySelector('.modal-overlay');
+      if (nextModalOverlayEl && savedModalOverlayScrollTop > 0) {
+        nextModalOverlayEl.scrollTop = savedModalOverlayScrollTop;
       }
       if (savedWindowScrollY > 0) {
         window.scrollTo(0, savedWindowScrollY);
