@@ -2814,41 +2814,46 @@
       return `<span class="badge-tag">${escapeHtml(bTitle)}</span>`;
     }
 
+    function isBadgeUnequipped(userOrSender, badgeTitle) {
+      if (!userOrSender || !Array.isArray(userOrSender.unequippedBadges)) return false;
+      return userOrSender.unequippedBadges.includes(badgeTitle);
+    }
+
     function getEquippedBadgesList(userOrSender) {
       if (!userOrSender) return [];
       const list = [];
       const unlocked = Array.isArray(userOrSender.unlockedBadges) ? userOrSender.unlockedBadges : [];
       const isOwner = !!(userOrSender.isOwner || userOrSender.senderIsOwner || userOrSender.username === 'abood' || userOrSender.id === 'user_captain');
 
-      // 1. Verified badge: never replaced if owned
-      if ((unlocked.includes(VERIFIED_BADGE) || userOrSender.senderBadge === VERIFIED_BADGE) && !isBadgeExplicitlyRevoked(userOrSender, VERIFIED_BADGE)) {
+      // 1. Verified badge: never replaced if owned (unless manually unequipped)
+      if ((unlocked.includes(VERIFIED_BADGE) || userOrSender.senderBadge === VERIFIED_BADGE) && !isBadgeExplicitlyRevoked(userOrSender, VERIFIED_BADGE) && !isBadgeUnequipped(userOrSender, VERIFIED_BADGE)) {
         list.push(VERIFIED_BADGE);
       }
 
-      // 1B. Event Winner badge (Owner-only award): never replaced if owned
-      if ((unlocked.includes(EVENT_WINNER_BADGE) || userOrSender.senderBadge === EVENT_WINNER_BADGE) && !isBadgeExplicitlyRevoked(userOrSender, EVENT_WINNER_BADGE)) {
+      // 1B. Event Winner badge (Owner-only award): never replaced if owned (unless manually unequipped)
+      if ((unlocked.includes(EVENT_WINNER_BADGE) || userOrSender.senderBadge === EVENT_WINNER_BADGE) && !isBadgeExplicitlyRevoked(userOrSender, EVENT_WINNER_BADGE) && !isBadgeUnequipped(userOrSender, EVENT_WINNER_BADGE)) {
         list.push(EVENT_WINNER_BADGE);
       }
 
-      // 2. Supreme Loaf badge: only available to premium subscribers and website owner
+      // 2. Supreme Loaf badge: only available to premium subscribers and website owner (unless manually unequipped)
       const isPremium = !!(userOrSender.isPremium || (userOrSender.subscriptionTier && userOrSender.subscriptionTier !== 'free') || (userOrSender.subscriptionExpiresAt && userOrSender.subscriptionExpiresAt > Date.now()));
-      if ((isOwner || isPremium) && (unlocked.includes('👑 Supreme Loaf') || isOwner || userOrSender.senderBadge === '👑 Supreme Loaf')) {
+      if ((isOwner || isPremium) && (unlocked.includes('👑 Supreme Loaf') || isOwner || userOrSender.senderBadge === '👑 Supreme Loaf') && !isBadgeUnequipped(userOrSender, '👑 Supreme Loaf')) {
         list.push('👑 Supreme Loaf');
       }
 
-      // 3. Meow Bucks badge: never replaced if owned
-      if (unlocked.includes('Meow Bucks') || unlocked.includes('💵 Meow Bucks') || isMeowBucksBadge(userOrSender.senderBadge)) {
+      // 3. Meow Bucks badge: never replaced if owned (unless manually unequipped)
+      if ((unlocked.includes('Meow Bucks') || unlocked.includes('💵 Meow Bucks') || isMeowBucksBadge(userOrSender.senderBadge)) && !isBadgeUnequipped(userOrSender, 'Meow Bucks') && !isBadgeUnequipped(userOrSender, '💵 Meow Bucks')) {
         list.push('Meow Bucks');
       }
 
-      // 4. Early Supporter badge: permanent limited-edition badge, never replaced if owned
-      if ((unlocked.includes(EARLY_SUPPORTER_BADGE) || userOrSender.senderBadge === EARLY_SUPPORTER_BADGE) && !isBadgeExplicitlyRevoked(userOrSender, EARLY_SUPPORTER_BADGE)) {
+      // 4. Early Supporter badge: permanent limited-edition badge, never replaced if owned (unless manually unequipped)
+      if ((unlocked.includes(EARLY_SUPPORTER_BADGE) || userOrSender.senderBadge === EARLY_SUPPORTER_BADGE) && !isBadgeExplicitlyRevoked(userOrSender, EARLY_SUPPORTER_BADGE) && !isBadgeUnequipped(userOrSender, EARLY_SUPPORTER_BADGE)) {
         list.push(EARLY_SUPPORTER_BADGE);
       }
 
       // 5. Other equipped badge
       const eq = userOrSender.equippedBadge || userOrSender.senderBadge;
-      if (eq && eq !== '👑 Supreme Loaf' && eq !== EARLY_SUPPORTER_BADGE && eq !== VERIFIED_BADGE && eq !== EVENT_WINNER_BADGE && !isMeowBucksBadge(eq) && !list.includes(eq)) {
+      if (eq && !isBadgeUnequipped(userOrSender, eq) && eq !== '👑 Supreme Loaf' && eq !== EARLY_SUPPORTER_BADGE && eq !== VERIFIED_BADGE && eq !== EVENT_WINNER_BADGE && !isMeowBucksBadge(eq) && !list.includes(eq)) {
         list.push(eq);
       }
 
@@ -9283,9 +9288,25 @@
       showToast(`🎉 Unlocked "${state.lang === 'ar' ? sticker.nameAr : sticker.name}" for ${effectiveCost} 🪙!`);
     }
 
+    function unequipBadge(badgeTitle) {
+      if (!Array.isArray(state.currentUser.unequippedBadges)) state.currentUser.unequippedBadges = [];
+      if (!state.currentUser.unequippedBadges.includes(badgeTitle)) {
+        state.currentUser.unequippedBadges.push(badgeTitle);
+      }
+      if (state.currentUser.equippedBadge === badgeTitle) {
+        state.currentUser.equippedBadge = '';
+      }
+      autoPersistIfEnabled();
+      render();
+      showToast(state.lang === 'ar' ? `❌ تم إلغاء تفعيل الشارة: ${badgeTitle}` : `❌ Unequipped ${badgeTitle}`);
+    }
+
     function buyOrEquipBadge(badgeTitle, priceCoins = 0, priceBucks = 0) {
       const owned = state.currentUser.unlockedBadges.includes(badgeTitle);
       if (owned) {
+        if (Array.isArray(state.currentUser.unequippedBadges)) {
+          state.currentUser.unequippedBadges = state.currentUser.unequippedBadges.filter(b => b !== badgeTitle);
+        }
         state.currentUser.equippedBadge = badgeTitle;
         autoPersistIfEnabled();
         render();
@@ -11114,10 +11135,10 @@
           ${(() => {
             const shopTitles = new Set(BADGES.map(x => x.badgeTitle));
             const specialOwned = (Array.isArray(state.currentUser.unlockedBadges) ? state.currentUser.unlockedBadges : [])
-              .filter(t => t && !shopTitles.has(t) && t !== '👑 Supreme Loaf' && t !== '🐾 Day One Paws' && t !== '🐾 New Kitty' && t !== '💎 Lifetime Premium');
+              .filter(t => t && !shopTitles.has(t) && t !== '🐾 Day One Paws' && t !== '🐾 New Kitty' && t !== '💎 Lifetime Premium');
             return specialOwned.map(title => {
-              const isPermanent = title === EARLY_SUPPORTER_BADGE || title === VERIFIED_BADGE || title === EVENT_WINNER_BADGE;
-              const isEq = isPermanent ? true : (state.currentUser.equippedBadge === title);
+              const isPermanent = title === EARLY_SUPPORTER_BADGE || title === VERIFIED_BADGE || title === EVENT_WINNER_BADGE || title === '👑 Supreme Loaf';
+              const isEq = !isBadgeUnequipped(state.currentUser, title) && (isPermanent ? true : (state.currentUser.equippedBadge === title));
               return `
                 <div class="quest-card" style="justify-content:space-between;border-color:${title === VERIFIED_BADGE ? 'rgba(56,189,248,0.55)' : (title === EVENT_WINNER_BADGE ? 'rgba(255,209,102,0.85)' : 'rgba(255,209,102,0.45)')}">
                   <div>
@@ -11125,11 +11146,13 @@
                       ${renderBadgeTag(title)}
                       <span class="badge-tag" style="color:${title === EVENT_WINNER_BADGE ? '#FDE68A' : 'var(--mint)'};border-color:${title === EVENT_WINNER_BADGE ? 'rgba(255,209,102,0.65)' : 'rgba(67,217,173,0.45)'};font-size:10.5px">${title === EVENT_WINNER_BADGE ? '🏆 Exclusive Owner-Awarded Event Champion' : (title === VERIFIED_BADGE ? '✅ Official Verified Account' : (title === EARLY_SUPPORTER_BADGE ? '🌟 Permanent Limited-Edition Badge' : '✨ Event / Milestone Unlock'))}</span>
                     </div>
-                    <div style="color:var(--text-secondary);font-size:12.5px;margin-top:6px">${title === EVENT_WINNER_BADGE ? 'Prestigious Event Winner trophy badge — only awarded by the CatMsg Owner to official event champions, permanently displayed next to your name!' : (title === VERIFIED_BADGE ? 'Official Verified badge — permanently displayed next to your name!' : (title === EARLY_SUPPORTER_BADGE ? 'Exclusive Early Supporter badge — permanently equipped and never replaced by other badges!' : 'Exclusive unlocked profile badge — equip it to display next to your name in chat!'))}</div>
+                    <div style="color:var(--text-secondary);font-size:12.5px;margin-top:6px">${title === EVENT_WINNER_BADGE ? 'Prestigious Event Winner trophy badge — only awarded by the CatMsg Owner to official event champions!' : (title === VERIFIED_BADGE ? 'Official Verified badge — display next to your name!' : (title === EARLY_SUPPORTER_BADGE ? 'Exclusive Early Supporter badge — display next to your name!' : 'Exclusive unlocked profile badge — equip or unequip it anytime!'))}</div>
                   </div>
-                  <button class="btn-gold" onclick="buyOrEquipBadge('${escapeHtml(title)}', 0, 0)">
-                    ${isEq ? L.equippedWord : L.equipBadgeBtn}
-                  </button>
+                  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                    ${isEq
+                      ? `<button class="btn-outline" style="border-color:rgba(255,107,107,0.65);color:#FF8787" onclick="unequipBadge('${escapeHtml(title)}')">${state.lang === 'ar' ? 'إلغاء التفعيل' : 'Unequip'}</button>`
+                      : `<button class="btn-gold" onclick="buyOrEquipBadge('${escapeHtml(title)}', 0, 0)">${L.equipBadgeBtn}</button>`}
+                  </div>
                 </div>
               `;
             }).join('');
@@ -11139,11 +11162,11 @@
             const owned = state.currentUser.unlockedBadges.includes(b.badgeTitle);
             const isLoaf = b.badgeTitle === '👑 Supreme Loaf';
             const isBucks = b.badgeTitle === 'Meow Bucks' || b.isMeowBucksBadge;
-            const equipped = isLoaf
+            const equipped = !isBadgeUnequipped(state.currentUser, b.badgeTitle) && (isLoaf
               ? (owned || state.currentUser.equippedBadge === b.badgeTitle)
               : (isBucks
                   ? (owned || state.currentUser.equippedBadge === b.badgeTitle)
-                  : state.currentUser.equippedBadge === b.badgeTitle);
+                  : state.currentUser.equippedBadge === b.badgeTitle));
             const bDesc = state.lang === 'ar' ? b.descriptionAr : b.description;
             const effBadgePrice = getEffectiveCoinPrice(b.priceCoins || 0);
             const hasDisc = getUserPremiumDiscountPercent() > 0 && effBadgePrice < (b.priceCoins || 0);
@@ -11161,9 +11184,13 @@
                     : `<span class="badge-tag" style="font-size:13px;padding:4px 10px">${escapeHtml(b.badgeTitle)}</span>`}
                   <div style="color:var(--text-secondary);font-size:13px;margin-top:8px">${escapeHtml(bDesc)}</div>
                 </div>
-                <button class="btn-gold" onclick="buyOrEquipBadge('${b.badgeTitle}', ${b.priceCoins || 0}, ${b.priceBucks || 0})">
-                  ${equipped ? L.equippedWord : (owned ? L.equipBadgeBtn : (b.priceBucks > 0 ? `${renderMeowBucksImg(15)} 5 ${L.meowBucks}` : `${L.buyBadgeBtn(effBadgePrice)}${hasDisc ? ` (was ${b.priceCoins})` : ''}`))}
-                </button>
+                <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                  ${equipped
+                    ? `<button class="btn-outline" style="border-color:rgba(255,107,107,0.65);color:#FF8787" onclick="unequipBadge('${escapeHtml(b.badgeTitle)}')">${state.lang === 'ar' ? 'إلغاء التفعيل' : 'Unequip'}</button>`
+                    : `<button class="btn-gold" onclick="buyOrEquipBadge('${b.badgeTitle}', ${b.priceCoins || 0}, ${b.priceBucks || 0})">
+                        ${owned ? L.equipBadgeBtn : (b.priceBucks > 0 ? `${renderMeowBucksImg(15)} 5 ${L.meowBucks}` : `${L.buyBadgeBtn(effBadgePrice)}${hasDisc ? ` (was ${b.priceCoins})` : ''}`)}
+                      </button>`}
+                </div>
               </div>
             `;
           }).join('')}
