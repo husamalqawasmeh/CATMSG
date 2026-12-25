@@ -8856,6 +8856,154 @@
       setTimeout(initWhiteboardCanvas, 20);
     }
 
+    function generateMeowAiReply(rawText, lang, displayName) {
+      const q = String(rawText || '').trim();
+      const low = q.toLowerCase();
+      const isAr = lang === 'ar' || /[\u0600-\u06FF]/.test(q);
+      const name = displayName || 'friend';
+
+      const catJokesEn = [
+        'Why was the cat sitting on the computer? To keep an eye on the mouse! 😹',
+        'What do you call a pile of kittens? A meow-ntain! 🐾',
+        'Why don\'t cats play poker in the jungle? Too many cheetahs! 😸',
+        'What is a cat\'s favorite color? Purr-ple! 💜',
+        'How do cats end a fight? They hiss and make up! 🐱',
+        'Why did the cat join the Red Cross? She wanted to be a first-aid kit! 😹'
+      ];
+      const catJokesAr = [
+        'ليش القطة تجلس على الكمبيوتر؟ عشان تراقب الماوس! 😹',
+        'شو أكل القطة المفضل؟ فئران البطاطس! 🐾',
+        'مياو-بيب! *Meow AI يعمل بتردد خرخرة 45 هرتز* 🐱',
+        'شو لون القطة المفضل؟ البير-بل (البنفسجي)! 💜'
+      ];
+      const pickJoke = () => {
+        const list = isAr ? catJokesAr : catJokesEn;
+        return list[Math.floor(Math.random() * list.length)];
+      };
+
+      // Math evaluator (safe: digits and basic operators only)
+      const mathMatch = q.match(/(?:what(?:'s| is)\s+|calculate\s+|كم\s*يساوي\s*)?(-?\d+(?:\.\d+)?)\s*([+\-*/x×÷])\s*(-?\d+(?:\.\d+)?)/i);
+      if (mathMatch) {
+        const a = parseFloat(mathMatch[1]);
+        const op = mathMatch[2].toLowerCase();
+        const b = parseFloat(mathMatch[3]);
+        let ans = null;
+        if (op === '+') ans = a + b;
+        else if (op === '-') ans = a - b;
+        else if (op === '*' || op === 'x' || op === '×') ans = a * b;
+        else if (op === '/' || op === '÷') ans = b !== 0 ? +(a / b).toFixed(4) : 'cannot divide by 0';
+        if (ans !== null) {
+          return isAr
+            ? `🤖🧮 الجواب هو **${ans}**! وحتى القطط تعرف تحسب لو كان الموضوع فيه سمك! 🐟`
+            : `🤖🧮 That equals **${ans}**! Even my cat-culator says that's purr-fect! 🐾`;
+        }
+      }
+
+      // Website / CatMsg Knowledge Base
+      const kb = [
+        {
+          re: /(basement|rtzcatmeow|smiling cat)/i,
+          en: `🚪 **Rtzcatmeow's Basement** is a secret room in **Hyper Meow Jump**! To enter, beat **⚡ THE CHALLENGE** and collect **20 💎 Diamonds**. Inside you'll unlock the exclusive **😸 Smiling Cat Cube Icon** and rare **Diamond Shops**!`,
+          ar: `🚪 **قبو Rtzcatmeow** غرفة سرية داخل **Hyper Meow Jump**! للدخول تحتاج إكمال **⚡ THE CHALLENGE** وجمع **20 💎 ماسة**. بالداخل ستجد أيقونة **😸 القطة المبتسمة** الحصرية ومتاجر الماس!`
+        },
+        {
+          re: /(hyper\s*meow|hmj|geometry|rolling cat|ball mode|flying gamer|fish shop|leaderboard)/i,
+          en: `🐱 **Hyper Meow Jump** is inside **🧩 Apps & Activities**! It has Main Levels, Console Story, Gauntlets, The Challenge, Online Levels, Lists, Level Editor, a global **🏆 Leaderboard**, **💎 Daily Quests** (+1 Easy, +2 Normal, +3 Hard, +5 Bonus), and **🐱 Icons & Fish Shop** (with a daily +2 💎 reward!).`,
+          ar: `🐱 لعبة **Hyper Meow Jump** موجودة في قسم **🧩 التطبيقات**! فيها مراحل رئيسية، قصة الكونسول، قفازات، التحدي، مراحل أونلاين، قوائم، محرر مراحل، **🏆 لوحة متصدرين عالمية**، **💎 مهام يومية**، و**متجر السمك** (+2 💎 يومياً!).`
+        },
+        {
+          re: /(diamond|daily quest|extreme training)/i,
+          en: `💎 Earn **Diamonds** in Hyper Meow Jump from: **Daily Quests** (1 Easy=+1, 1 Normal=+2, 1 Hard=+3, All 3 Bonus=+5 💎), **Daily Fish Shop Reward** (+2 💎/day), and completing the **Meow Extreme Training** list (+10 💎)!`,
+          ar: `💎 احصل على **الماس** في Hyper Meow Jump من: **المهام اليومية** (سهل +1، عادي +2، صعب +3، ومكافأة إكمال الكل +5 💎)، **مكافأة متجر السمك اليومية** (+2 💎)، وإكمال قائمة **Meow Extreme Training** (+10 💎)!`
+        },
+        {
+          re: /(coin|quest|shop|meowbucks|meow bucks|fish code|promo|redeem|secret code)/i,
+          en: `🪙 Open **Quests & MeowCoin Shop** from the left rail to earn MeowCoins, claim **Discord (+20 🪙)** & **YouTube (+20 🪙)** rewards, play the **Daily Kitten Puzzle (+5 🪙)**, buy **Profile Banners, Frames, Badges & Whiteboard Markers**, and **Redeem Secret Codes** (for 🪙 Coins, 💵 Meow Bucks, or 🐟 HMJ Fish)!`,
+          ar: `🪙 افتح **المهام ومتجر عملات مياو** من القائمة اليسرى لكسب العملات، استلام مكافآت **Discord و YouTube (+20 🪙)**، لعب **لغز القطة اليومي (+5 🪙)**، شراء **الإطارات والبنرات والشارات**، و**استخدام الأكواد السرية**!`
+        },
+        {
+          re: /(cat house|server setting|onboarding|application|role|permission|fun bot|moderation|slow mode|mute)/i,
+          en: `⚙️ Click the **⚙️ gear icon** next to any Cat House name to open **Advanced Cat House Settings**! You can change the **Server Name & Picture**, set up **Onboarding**, enable **Community Server Applications** (Owner confirms members), manage **Roles & Permissions**, toggle **Fun Bots** (\`/roll\`, \`/8ball\`, \`/catfact\`, \`/play\`, \`/trivia\`), and use **Moderation** (Auto-Mod, Slow Mode, Mute, Audit Log)!`,
+          ar: `⚙️ اضغط على أيقونة **⚙️** بجانب اسم أي بيت قطط لفتح **الإعدادات المتقدمة**! يمكنك تغيير **الاسم والصورة**، تفعيل **الترحيب (Onboarding)**، **طلبات الانضمام**، **الرتب والصلاحيات**، **البوتات الترفيهية**، و**الإشراف (Auto-Mod و Slow Mode والكتم)**!`
+        },
+        {
+          re: /(referral|invite|meow-[a-z0-9])/i,
+          en: `🤝 Your unique **Referral Code** uses the format \`MEOW-USERNAME-XXXX\` (with your permanent random 4-digit PIN)! Share it from **Quests & MeowCoin Shop → Referral Program** so both you and your friend earn bonus 🪙 MeowCoins!`,
+          ar: `🤝 كود الدعوة الخاص بك يكون بصيغة \`MEOW-USERNAME-XXXX\` مع 4 أرقام ثابتة! شاركه من **برنامج الإحالة** ليحصل الجميع على عملات مياو مجانية 🪙!`
+        },
+        {
+          re: /(badge|verified|early supporter|event winner|supreme loaf|frame|banner)/i,
+          en: `🏅 Special stackable badges include **✅ Verified** (from passing the Human Verification check or Owner), **🌟 Early Supporter**, **🏆 Event Winner** (exclusively awarded by Owner @abood), **👑 Supreme Loaf**, and **Meow Bucks**! You can also buy clean glowing **Profile Frames** & **Banners** in the Shop!`,
+          ar: `🏅 الشارات المميزة تشمل **✅ Verified**، **🌟 Early Supporter**، **🏆 Event Winner** (حصرية من المالك @abood)، **👑 Supreme Loaf**، وشارة **Meow Bucks**! ويمكنك شراء **إطارات وبنرات البروفايل** من المتجر!`
+        },
+        {
+          re: /(sign out|logout|log out|settings|language|arabic|russian|chinese|privacy|phone)/i,
+          en: `⚙️ Open **Account Settings** (the gear icon on the bottom-left rail or user dock) to change your name, avatar, banner, frame, language (English/Arabic/Chinese/Russian), private phone number (visible **only to Owner @abood**), or **🚪 Sign Out**!`,
+          ar: `⚙️ افتح **إعدادات الحساب (⚙️)** لتعديل الاسم، الصورة، البنر، الإطار، اللغة، رقم الهاتف (مرئي **للمالك @abood فقط**)، أو **🚪 تسجيل الخروج**!`
+        },
+        {
+          re: /(puzzle|kitten puzzle|whiteboard|draw|discord|youtube|meows|news)/i,
+          en: `🧩 Check out the **Daily Kitten Puzzle** (+5 🪙/day) in Quests, draw for fun on the **🎨 Cat Whiteboard** in Apps, read official updates in **📰 Meows**, and grab +20 🪙 each for visiting the **Discord** & **YouTube** links!`,
+          ar: `🧩 جرّب **لغز القطة اليومي** (+5 🪙)، ارسم في **🎨 السبورة** داخل التطبيقات، اقرأ التحديثات في **📰 Meows**، واحصل على +20 🪙 من روابط **Discord و YouTube**!`
+        },
+        {
+          re: /(owner|who made|creator|abood|rtz)/i,
+          en: `👑 CatMsg was created by **@abood** (the Supreme Castle Owner & CEO)! You can spot him with his 👑 Owner tag and Cat CEO Panel!`,
+          ar: `👑 تم إنشاء CatMsg بواسطة المالك **@abood** (قائد قلعة القطط والمدير التنفيذي)!`
+        }
+      ];
+
+      for (const item of kb) {
+        if (item.re.test(q)) {
+          return `${isAr ? item.ar : item.en}\n${pickJoke()}`;
+        }
+      }
+
+      if (/(joke|funny|laugh|نكتة|اضحك)/i.test(low)) {
+        return `🤖😹 ${pickJoke()}`;
+      }
+      if (/(who are you|what are you|من أنت|من انت)/i.test(low)) {
+        return isAr
+          ? `🤖 أنا **Meow AI**، المساعد الذكي الرسمي في **CatMsg**! اسألني أي شيء عن الموقع أو دردش معي. ${pickJoke()}`
+          : `🤖 I'm **Meow AI**, the official AI assistant of **CatMsg**! Ask me anything about the website, Hyper Meow Jump, badges, codes, or just chat. ${pickJoke()}`;
+      }
+      if (/(time|date|today|الوقت|التاريخ)/i.test(low)) {
+        const now = new Date();
+        return isAr
+          ? `🤖🕒 الوقت الآن ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} — وقت مثالي لأخذ قيلولة قطط! ${pickJoke()}`
+          : `🤖🕒 It's currently **${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}** on ${now.toLocaleDateString()} — prime time for a cat nap! ${pickJoke()}`;
+      }
+      if (/^(hi|hello|hey|yo|sup|meow|مرحبا|هلا|سلام)/i.test(low)) {
+        return isAr
+          ? `مياو-أهلاً يا @${name}! 🤖🐾 كيف أقدر أساعدك اليوم في CatMsg؟ اسألني عن أي ميزة أو نكتة! ${pickJoke()}`
+          : `Meow-hello @${name}! 🤖🐾 What can I help you with today? Ask me anything about CatMsg (Hyper Meow Jump, Diamonds, Basement, Codes, Settings) or just chat! ${pickJoke()}`;
+      }
+      if (/(thank|thx|tysm|شكر)/i.test(low)) {
+        return isAr
+          ? `العفو يا @${name}! 😻🐾 دائماً في الخدمة مع كثير من الخرخرة! ${pickJoke()}`
+          : `You're purr-fectly welcome, @${name}! 😻🐾 Always happy to help! ${pickJoke()}`;
+      }
+      if (/(help|how|what|where|why|can i|ساعد|كيف|ما هو|أين|ليش|هل)/i.test(low)) {
+        return isAr
+          ? `🤖🐾 سؤال رائع يا @${name}! جرب تسألني عن **Hyper Meow Jump**، **الماس**، **قبو Rtzcatmeow**، **الأكواد السرية**، **إعدادات بيت القطط**، **الإحالة**، أو **الشارات**! ${pickJoke()}`
+          : `🤖🐾 Great question, @${name}! I heard "${q.slice(0, 60)}" — for website info, try asking me about **Hyper Meow Jump**, **Diamonds**, **Rtzcatmeow's Basement**, **Secret Codes**, **Cat House Settings**, **Badges**, or **Referrals**! ${pickJoke()}`;
+      }
+
+      const fallbackEn = [
+        `Meow AI here! 🤖🐾 Pawsitively interesting thought, @${name}! "${q.slice(0, 60)}" — ${pickJoke()}`,
+        `Beep-purr! 🤖🎶 *Meow AI vibrates at 45Hz purr frequency* Ask me anything about CatMsg anytime! ${pickJoke()}`,
+        `Meow AI scan complete: 100% certified awesome message, @${name}! 🐟🤖 ${pickJoke()}`,
+        `10/10 take, @${name}! Awarding you maximum purrs! 🍞👑 ${pickJoke()}`
+      ];
+      const fallbackAr = [
+        `معك Meow AI! 🤖🐾 كلام رائع يا @${name}! ${pickJoke()}`,
+        `مياو-بيب! 🤖🎶 *Meow AI يعمل بتردد خرخرة 45 هرتز* اسألني عن أي شيء في الموقع! ${pickJoke()}`,
+        `اكتمل فحص Meow AI: رسالة رائعة 100% يا @${name}! 🐟🤖 ${pickJoke()}`
+      ];
+      const pool = isAr ? fallbackAr : fallbackEn;
+      return pool[Math.floor(Math.random() * pool.length)];
+    }
+
     function sendMessage(contentText, stickerId = null, singleEmoji = null) {
       const trimmed = (contentText || '').trim();
       if (!trimmed && !stickerId && !singleEmoji) return;
@@ -9021,20 +9169,8 @@
           const responder = getDefaultMeowAiUser();
           if (!responder) return;
 
-          const repliesEn = [
-            `Meow AI here! 🤖🐾 Pawsitively agreed, @${state.currentUser.displayName}! Let's celebrate with extra tuna!`,
-            `Beep-purr! 🤖🎶 *Meow AI vibrates at 45Hz purr frequency* How can I help you in the Castle today?`,
-            `Meow AI scan complete: 100% certified awesome cat message! 🐟🤖`,
-            `10/10 take, @${state.currentUser.displayName}! Awarding you maximum purrs from Meow AI 🍞👑`
-          ];
-          const repliesAr = [
-            `معك Meow AI! 🤖🐾 أتفق معك تماماً @${state.currentUser.displayName}! لنحتفل بوجبة تونة فاخرة!`,
-            `مياو-بيب! 🤖🎶 *Meow AI يعمل بتردد خرخرة 45 هرتز* كيف يمكنني مساعدتك في القلعة اليوم؟`,
-            `اكتمل فحص Meow AI: رسالة قطة رائعة بنسبة 100%! 🐟🤖`,
-            `كلام حكيم 10/10 يا @${state.currentUser.displayName}! تحياتي من Meow AI 🍞👑`
-          ];
-          const pool = state.lang === 'ar' ? repliesAr : repliesEn;
           const botNow = Date.now();
+          const replyContent = generateMeowAiReply(trimmed, state.lang, state.currentUser.displayName);
 
           const botMsg = {
             id: 'm_bot_' + botNow + '_' + Math.random().toString(36).slice(2, 6),
@@ -9045,7 +9181,7 @@
             senderAvatar: responder.avatarEmoji,
             senderRoleColor: responder.roleColor,
             senderBadge: responder.equippedBadge,
-            content: pool[Math.floor(Math.random() * pool.length)],
+            content: replyContent,
             replyToSenderName: state.currentUser.displayName,
             replyToPreview: trimmed || '[Cat Sticker]',
             reactions: { '🐾': [responder.id] },
