@@ -8904,63 +8904,78 @@
         }
       }
 
-      // Website / CatMsg Knowledge Base
+      // Website / CatMsg Knowledge Base — SPECIFIC topics FIRST, broad overviews LAST!
       const kb = [
         {
-          re: /(basement|rtzcatmeow|smiling cat)/i,
-          en: `🚪 **Rtzcatmeow's Basement** is a secret room in **Hyper Meow Jump**! To enter, beat **⚡ THE CHALLENGE** and collect **20 💎 Diamonds**. Inside you'll unlock the exclusive **😸 Smiling Cat Cube Icon** and rare **Diamond Shops**!`,
-          ar: `🚪 **قبو Rtzcatmeow** غرفة سرية داخل **Hyper Meow Jump**! للدخول تحتاج إكمال **⚡ THE CHALLENGE** وجمع **20 💎 ماسة**. بالداخل ستجد أيقونة **😸 القطة المبتسمة** الحصرية ومتاجر الماس!`
+          re: /(diamond|daily\s*quest|extreme\s*training)/i,
+          en: `Here are the ways to get **💎 Diamonds** in Hyper Meow Jump:\n• **Daily Quests:** 1 Easy (+1 💎), 1 Normal (+2 💎), 1 Hard (+3 💎), plus **+5 💎 Bonus** for finishing all 3.\n• **Fish Shop Daily Reward:** Manually claim **+2 💎** once per day.\n• **Meow Extreme Training List:** Complete all levels in the list for **+10 💎**.`,
+          ar: `طرق الحصول على **💎 الماس** في Hyper Meow Jump:\n• **المهام اليومية:** سهل (+1 💎)، عادي (+2 💎)، صعب (+3 💎)، ومكافأة **+5 💎** عند إكمال الكل.\n• **مكافأة متجر السمك اليومية:** **+2 💎** يومياً.\n• **قائمة Meow Extreme Training:** إكمال جميع المراحل يمنح **+10 💎**.`
         },
         {
-          re: /(hyper\s*meow|hmj|geometry|rolling cat|ball mode|flying gamer|fish shop|leaderboard)/i,
-          en: `🐱 **Hyper Meow Jump** is inside **🧩 Apps & Activities**! It has Main Levels, Console Story, Gauntlets, The Challenge, Online Levels, Lists, Level Editor, a global **🏆 Leaderboard**, **💎 Daily Quests** (+1 Easy, +2 Normal, +3 Hard, +5 Bonus), and **🐱 Icons & Fish Shop** (with a daily +2 💎 reward!).`,
-          ar: `🐱 لعبة **Hyper Meow Jump** موجودة في قسم **🧩 التطبيقات**! فيها مراحل رئيسية، قصة الكونسول، قفازات، التحدي، مراحل أونلاين، قوائم، محرر مراحل، **🏆 لوحة متصدرين عالمية**، **💎 مهام يومية**، و**متجر السمك** (+2 💎 يومياً!).`
+          re: /(basement|rtzcatmeow|smiling\s*cat)/i,
+          en: `To enter **🚪 Rtzcatmeow's Basement**:\n• Beat **⚡ THE CHALLENGE**.\n• Collect **20 💎 Diamonds**.\nInside you get the exclusive **😸 Smiling Cat Cube Icon** and access to the **Basement Diamond Shops**.`,
+          ar: `للدخول إلى **🚪 قبو Rtzcatmeow**:\n• أكمل **⚡ THE CHALLENGE**.\n• اجمع **20 💎 ماسة**.\nبالداخل تحصل على أيقونة **😸 القطة المبتسمة** الحصرية ومتاجر الماس.`
         },
         {
-          re: /(diamond|daily quest|extreme training)/i,
-          en: `💎 Earn **Diamonds** in Hyper Meow Jump from: **Daily Quests** (1 Easy=+1, 1 Normal=+2, 1 Hard=+3, All 3 Bonus=+5 💎), **Daily Fish Shop Reward** (+2 💎/day), and completing the **Meow Extreme Training** list (+10 💎)!`,
-          ar: `💎 احصل على **الماس** في Hyper Meow Jump من: **المهام اليومية** (سهل +1، عادي +2، صعب +3، ومكافأة إكمال الكل +5 💎)، **مكافأة متجر السمك اليومية** (+2 💎)، وإكمال قائمة **Meow Extreme Training** (+10 💎)!`
+          re: /(fish\s*code|promo|redeem|secret\s*code)/i,
+          en: `You can redeem **Secret Codes** (for 🪙 Coins, 💵 Meow Bucks, or 🐟 HMJ Fish) in:\n• **Quests & MeowCoin Shop → Redeem Code**\n• **Hyper Meow Jump → Icons & Fish Shop → Redeem Secret Fish Code**\n• **Hyper Meow Jump → The Challenge Vault**`,
+          ar: `يمكنك استخدام **الأكواد السرية** (لعملات 🪙، أو 💵 Meow Bucks، أو 🐟 سمك HMJ) في:\n• **المهام ومتجر عملات مياو → استخدام الكود**\n• **Hyper Meow Jump → متجر السمك**\n• **خزنة The Challenge**`
         },
         {
-          re: /(coin|quest|shop|meowbucks|meow bucks|fish code|promo|redeem|secret code)/i,
-          en: `🪙 Open **Quests & MeowCoin Shop** from the left rail to earn MeowCoins, claim **Discord (+20 🪙)** & **YouTube (+20 🪙)** rewards, play the **Daily Kitten Puzzle (+5 🪙)**, buy **Profile Banners, Frames, Badges & Whiteboard Markers**, and **Redeem Secret Codes** (for 🪙 Coins, 💵 Meow Bucks, or 🐟 HMJ Fish)!`,
-          ar: `🪙 افتح **المهام ومتجر عملات مياو** من القائمة اليسرى لكسب العملات، استلام مكافآت **Discord و YouTube (+20 🪙)**، لعب **لغز القطة اليومي (+5 🪙)**، شراء **الإطارات والبنرات والشارات**، و**استخدام الأكواد السرية**!`
+          re: /(rolling\s*cat|ball\s*mode|starter\s*cat\s*pack)/i,
+          en: `In **Rolling Cat (Ball)** mode, tap once on a floor, ceiling, or block to flip gravity.\n• Unlock the **Orange Smiling Rolling Cat** skin by completing all levels in the **Starter Cat Pack** list.`,
+          ar: `في وضع **القطة المتدحرجة (Ball)**، اضغط مرة واحدة على الأرض أو السقف أو المكعب لعكس الجاذبية.\n• افتح سكن **القطة البرتقالية المبتسمة** بإكمال قائمة **Starter Cat Pack**.`
         },
         {
-          re: /(cat house|server setting|onboarding|application|role|permission|fun bot|moderation|slow mode|mute)/i,
-          en: `⚙️ Click the **⚙️ gear icon** next to any Cat House name to open **Advanced Cat House Settings**! You can change the **Server Name & Picture**, set up **Onboarding**, enable **Community Server Applications** (Owner confirms members), manage **Roles & Permissions**, toggle **Fun Bots** (\`/roll\`, \`/8ball\`, \`/catfact\`, \`/play\`, \`/trivia\`), and use **Moderation** (Auto-Mod, Slow Mode, Mute, Audit Log)!`,
-          ar: `⚙️ اضغط على أيقونة **⚙️** بجانب اسم أي بيت قطط لفتح **الإعدادات المتقدمة**! يمكنك تغيير **الاسم والصورة**، تفعيل **الترحيب (Onboarding)**، **طلبات الانضمام**، **الرتب والصلاحيات**، **البوتات الترفيهية**، و**الإشراف (Auto-Mod و Slow Mode والكتم)**!`
+          re: /(leaderboard|rank)/i,
+          en: `Open **Hyper Meow Jump → 🏆 Leaderboard** to view global rankings sorted by **⭐ Stars**, **💎 Diamonds**, **🐟 Fish**, or **🔨 Creator Points**.`,
+          ar: `افتح **Hyper Meow Jump → 🏆 Leaderboard** لمشاهدة الترتيب العالمي حسب **⭐ النجوم**، **💎 الماس**، **🐟 السمك**، أو **🔨 نقاط المبدع**.`
+        },
+        {
+          re: /(cat\s*house|server\s*setting|onboarding|application|role|permission|fun\s*bot|moderation|slow\s*mode|mute)/i,
+          en: `Click the **⚙️** icon next to any Cat House name to open **Advanced Cat House Settings**:\n• **Overview:** Change server name, description & picture\n• **Onboarding:** Welcome message & self-roles\n• **Applications:** Require users to apply & confirm them\n• **Roles & Perms:** Custom roles & member permissions\n• **Fun Bots:** \`/roll\`, \`/8ball\`, \`/catfact\`, \`/play\`, \`/trivia\`\n• **Moderation:** Auto-Mod, Slow Mode, Mute & Audit Log`,
+          ar: `اضغط على **⚙️** بجانب اسم أي بيت قطط لفتح **الإعدادات المتقدمة**:\n• **الاسم والصورة والوصف**\n• **الترحيب (Onboarding)**\n• **طلبات الانضمام** مع تأكيد المالك\n• **الرتب والصلاحيات**\n• **البوتات الترفيهية** و**الإشراف (Auto-Mod و Slow Mode والكتم)**`
         },
         {
           re: /(referral|invite|meow-[a-z0-9])/i,
-          en: `🤝 Your unique **Referral Code** uses the format \`MEOW-USERNAME-XXXX\` (with your permanent random 4-digit PIN)! Share it from **Quests & MeowCoin Shop → Referral Program** so both you and your friend earn bonus 🪙 MeowCoins!`,
-          ar: `🤝 كود الدعوة الخاص بك يكون بصيغة \`MEOW-USERNAME-XXXX\` مع 4 أرقام ثابتة! شاركه من **برنامج الإحالة** ليحصل الجميع على عملات مياو مجانية 🪙!`
+          en: `Your **Referral Code** format is \`MEOW-USERNAME-XXXX\` (with your permanent random 4-digit PIN).\n• Copy it from **Quests & MeowCoin Shop → Referral Program** to earn bonus 🪙 MeowCoins for both you and your friend.`,
+          ar: `صيغة **كود الدعوة** هي \`MEOW-USERNAME-XXXX\` (مع 4 أرقام ثابتة).\n• انسخه من **برنامج الإحالة** ليحصل الطرفان على عملات مياو مجانية 🪙.`
         },
         {
-          re: /(badge|verified|early supporter|event winner|supreme loaf|frame|banner)/i,
-          en: `🏅 Special stackable badges include **✅ Verified** (from passing the Human Verification check or Owner), **🌟 Early Supporter**, **🏆 Event Winner** (exclusively awarded by Owner @abood), **👑 Supreme Loaf**, and **Meow Bucks**! You can also buy clean glowing **Profile Frames** & **Banners** in the Shop!`,
-          ar: `🏅 الشارات المميزة تشمل **✅ Verified**، **🌟 Early Supporter**، **🏆 Event Winner** (حصرية من المالك @abood)، **👑 Supreme Loaf**، وشارة **Meow Bucks**! ويمكنك شراء **إطارات وبنرات البروفايل** من المتجر!`
+          re: /(badge|verified|early\s*supporter|event\s*winner|supreme\s*loaf|frame|banner)/i,
+          en: `**Badges & Profile Customization:**\n• **✅ Verified:** Granted from passing the Human Verification check (or by Owner)\n• **🏆 Event Winner:** Exclusively awarded by Owner **@abood**\n• **🌟 Early Supporter**, **👑 Supreme Loaf**, and **Meow Bucks** badges\n• Buy glowing **Profile Frames** & **Banners** in **Quests & MeowCoin Shop**`,
+          ar: `**الشارات وتخصيص الحساب:**\n• **✅ Verified:** من التحقق البشري أو المالك\n• **🏆 Event Winner:** حصرية من المالك **@abood**\n• **🌟 Early Supporter** و**👑 Supreme Loaf** وشارة **Meow Bucks**\n• اشترِ **إطارات وبنرات** من المتجر`
         },
         {
-          re: /(sign out|logout|log out|settings|language|arabic|russian|chinese|privacy|phone)/i,
-          en: `⚙️ Open **Account Settings** (the gear icon on the bottom-left rail or user dock) to change your name, avatar, banner, frame, language (English/Arabic/Chinese/Russian), private phone number (visible **only to Owner @abood**), or **🚪 Sign Out**!`,
-          ar: `⚙️ افتح **إعدادات الحساب (⚙️)** لتعديل الاسم، الصورة، البنر، الإطار، اللغة، رقم الهاتف (مرئي **للمالك @abood فقط**)، أو **🚪 تسجيل الخروج**!`
+          re: /(sign\s*out|logout|log\s*out|settings|language|arabic|russian|chinese|privacy|phone)/i,
+          en: `Open **⚙️ Account Settings** (bottom-left gear icon) to:\n• Change your name, avatar, banner, frame & language\n• Manage your private phone number (visible **only to @abood**)\n• Click **🚪 Sign Out** to log out`,
+          ar: `افتح **⚙️ إعدادات الحساب** لتغيير الاسم، الصورة، البنر، الإطار، اللغة، رقم الهاتف (مرئي **للمالك @abood فقط**)، أو **🚪 تسجيل الخروج**.`
         },
         {
-          re: /(puzzle|kitten puzzle|whiteboard|draw|discord|youtube|meows|news)/i,
-          en: `🧩 Check out the **Daily Kitten Puzzle** (+5 🪙/day) in Quests, draw for fun on the **🎨 Cat Whiteboard** in Apps, read official updates in **📰 Meows**, and grab +20 🪙 each for visiting the **Discord** & **YouTube** links!`,
-          ar: `🧩 جرّب **لغز القطة اليومي** (+5 🪙)، ارسم في **🎨 السبورة** داخل التطبيقات، اقرأ التحديثات في **📰 Meows**، واحصل على +20 🪙 من روابط **Discord و YouTube**!`
+          re: /(puzzle|kitten\s*puzzle|whiteboard|draw|discord|youtube|meows|news)/i,
+          en: `**Other CatMsg Features:**\n• **Daily Kitten Puzzle:** +5 🪙 once per day (in Quests)\n• **Social Links:** +20 🪙 each for Discord & YouTube\n• **🎨 Cat Whiteboard:** Draw for fun in **🧩 Apps**\n• **📰 Meows:** Official update news`,
+          ar: `**ميزات أخرى:**\n• **لغز القطة اليومي:** +5 🪙 يومياً\n• **روابط Discord و YouTube:** +20 🪙 لكل رابط\n• **🎨 السبورة:** للرسم داخل التطبيقات\n• **📰 Meows:** أخبار التحديثات`
         },
         {
-          re: /(owner|who made|creator|abood|rtz)/i,
-          en: `👑 CatMsg was created by **@abood** (the Supreme Castle Owner & CEO)! You can spot him with his 👑 Owner tag and Cat CEO Panel!`,
-          ar: `👑 تم إنشاء CatMsg بواسطة المالك **@abood** (قائد قلعة القطط والمدير التنفيذي)!`
+          re: /(coin|quest|shop|meowbucks|meow\s*bucks)/i,
+          en: `Open **🪙 Quests & MeowCoin Shop** on the left rail to:\n• Complete quests & claim 🪙 MeowCoins\n• Buy **Profile Banners, Frames, Badges & Whiteboard Markers**\n• Redeem **Secret Codes** for 🪙 Coins, 💵 Meow Bucks, or 🐟 Fish`,
+          ar: `افتح **🪙 المهام ومتجر عملات مياو** لإكمال المهام، شراء **البنرات والإطارات والشارات والأقلام**، واستخدام **الأكواد السرية**.`
+        },
+        {
+          re: /(owner|who\s*made|creator|abood|rtz)/i,
+          en: `CatMsg was created by **@abood** (the Castle Owner & CEO).`,
+          ar: `تم إنشاء CatMsg بواسطة المالك **@abood** (قائد قلعة القطط والمدير التنفيذي).`
+        },
+        {
+          re: /(hyper\s*meow|hmj|geometry|flying\s*gamer|fish\s*shop)/i,
+          en: `Open **Hyper Meow Jump** from **🧩 Apps & Activities**! It includes:\n• Main Levels, Console Story, Gauntlets & **The Challenge**\n• Online Levels, Lists, Level Editor & **🏆 Leaderboard**\n• **💎 Daily Quests**, **🚪 Rtzcatmeow's Basement** & **🐟 Fish Shop**`,
+          ar: `افتح **Hyper Meow Jump** من **🧩 التطبيقات**! فيها مراحل رئيسية، قصة الكونسول، قفازات، **The Challenge**، مراحل أونلاين، قوائم، محرر مراحل، **🏆 لوحة متصدرين**، **💎 مهام يومية**، **🚪 قبو Rtzcatmeow**، و**🐟 متجر السمك**.`
         }
       ];
 
       for (const item of kb) {
         if (item.re.test(q)) {
-          return `${isAr ? item.ar : item.en}\n${pickJoke()}`;
+          return `${isAr ? item.ar : item.en}\n\n😹 ${pickJoke()}`;
         }
       }
 
@@ -10322,6 +10337,14 @@
       `;
     }
 
+    function formatMessageMarkdown(rawText) {
+      let safe = escapeHtml(rawText || '');
+      safe = safe.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+      safe = safe.replace(/`([^`]+)`/g, '<code style="background:rgba(255,255,255,0.1);padding:1px 5px;border-radius:5px;font-size:12.5px">$1</code>');
+      safe = safe.replace(/\n/g, '<br>');
+      return withMeowBucksIcons(safe, 17);
+    }
+
     function renderMessageItem(m) {
       const L = t();
       const sticker = m.stickerId ? STICKERS.find(s => s.id === m.stickerId) : null;
@@ -10354,7 +10377,7 @@
                 ${m.isPinned ? `<span style="font-size:11px;color:var(--gold);font-weight:800">${L.pinnedLabel}</span>` : ''}
               </div>
 
-              ${m.content ? `<div style="margin-top:5px;font-size:14px;line-height:1.42">${withMeowBucksIcons(escapeHtml(m.content), 17)}</div>` : ''}
+              ${m.content ? `<div style="margin-top:5px;font-size:14px;line-height:1.5">${formatMessageMarkdown(m.content)}</div>` : ''}
 
               ${sticker ? `
                 <div class="sticker-card" style="border-color:${sticker.bgHex}">
