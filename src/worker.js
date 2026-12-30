@@ -469,8 +469,78 @@ export default {
         ok: true,
         app: "CatMsg (PurrCord)",
         domain: "cats.can-du-ai.com",
+        ai: !!env.AI,
         storage: hasSupabase ? "Supabase Postgres + Cloudflare Durable Objects" : "Cloudflare Durable Objects"
       });
+    }
+
+    if (url.pathname === "/api/meow-ai" && request.method === "POST") {
+      try {
+        const body = await request.json();
+        const userMessage = String((body && body.message) || "").trim();
+        const userName = String((body && body.userName) || "friend").trim();
+        const lang = String((body && body.lang) || "en").trim();
+        const history = Array.isArray(body && body.history) ? body.history.slice(-8) : [];
+
+        if (!userMessage) {
+          return jsonResponse({ ok: false, error: "Empty message" }, 400);
+        }
+
+        const systemPrompt = [
+          "You are Meow AI, the official AI assistant inside CatMsg (PurrCord) at https://cats.can-du-ai.com, created by Owner @abood.",
+          "STYLE RULES (VERY IMPORTANT):",
+          "- Answer the user's EXACT question FIRST, directly and concisely like ChatGPT. Never dump an unrelated overview or feature list.",
+          "- Use clean formatting: short paragraphs, **bold** for key terms, and bullet points only when listing multiple items.",
+          "- End with ONE short, funny cat joke on its own line starting with 😹 (unless the user explicitly asks you not to).",
+          "- Reply in the same language the user writes in (English, Arabic, Chinese, Russian, etc.).",
+          "- Current user's name: " + userName + ". Preferred UI language: " + lang + ".",
+          "",
+          "ACCURATE CATMSG WEBSITE FACTS (use ONLY when relevant to the question):",
+          "- Owner / Creator: @abood (Castle Owner & CEO). Has the Cat CEO Panel (manage badges, give coins/bucks/subscriptions, create secret codes, post Meows news, view owner-only phone numbers).",
+          "- Quests & MeowCoin Shop (left rail): earn MeowCoins, Daily Kitten Puzzle (+5 coins/day), Discord & YouTube social links (+20 coins each), buy Profile Banners, Profile Frames (clean glowing rings, no emojis), Badges, and Whiteboard Markers.",
+          "- Secret Codes: created by @abood in Cat CEO Panel, can reward MeowCoins, Meow Bucks, and Hyper Meow Jump Fish. Redeem in Quests & MeowCoin Shop, HMJ Fish Shop, or The Challenge Vault.",
+          "- Hyper Meow Jump (in Apps & Activities): Geometry Dash-style rhythm game with Main Levels, Console Story (fix Pixel's console for Flying Gamer Cat skin + 100 Fish + badge), Gauntlets, The Challenge, Online Levels (5 Fish per star), Lists, Level Editor, global Leaderboard (Stars, Diamonds, Fish, Creator Points), Icons & Fish Shop.",
+          "- Rolling Cat (Ball) gamemode: tap on floor/ceiling/block to flip gravity. Complete the Starter Cat Pack list to unlock the Orange Smiling Rolling Cat skin.",
+          "- Diamonds in Hyper Meow Jump: earned from Daily Quests (3 random quests/day: 1 Easy=+1, 1 Normal=+2, 1 Hard=+3, plus +5 Bonus for all 3), Daily Fish Shop Reward (+2 Diamonds/day manual claim), and Meow Extreme Training list (+10 Diamonds).",
+          "- Rtzcatmeow's Basement (in Hyper Meow Jump): requires beating THE CHALLENGE and having 20+ Diamonds. Rewards the exclusive Smiling Cat Cube icon and unlocks Basement Diamond Shops (skins & trails).",
+          "- Referral Program: format MEOW-USERNAME-XXXX (4-digit random persistent PIN per account).",
+          "- Special stackable badges: ✅ Verified (from captcha or Owner), 🌟 Early Supporter, 🏆 Event Winner (ONLY awarded by @abood), 👑 Supreme Loaf, Meow Bucks. All badges can be equipped/unequipped.",
+          "- Advanced Cat House Settings (gear icon next to Cat House name): Overview & Server Picture upload, Onboarding, Community Server Applications (users apply, Owner confirms), Roles & Member Permissions, Fun Bots (/roll, /8ball, /catfact, /meme, /play, /trivia), Moderation (Auto-Mod, Slow Mode, Mute, Audit Log).",
+          "- Account Settings (bottom-left gear icon): change name, avatar, banner, frame, language (English/Arabic/Chinese/Russian), private phone number (visible only to Owner @abood), and Sign Out."
+        ].join("\n");
+
+        const messages = [{ role: "system", content: systemPrompt }];
+        for (const h of history) {
+          if (!h || !h.content) continue;
+          messages.push({
+            role: h.role === "assistant" ? "assistant" : "user",
+            content: String(h.content).slice(0, 600)
+          });
+        }
+        messages.push({ role: "user", content: userMessage.slice(0, 1000) });
+
+        if (!env.AI || typeof env.AI.run !== "function") {
+          return jsonResponse({ ok: false, error: "AI binding not available" }, 503);
+        }
+
+        const aiResult = await env.AI.run("@cf/meta/llama-3.1-8b-instruct", {
+          messages,
+          max_tokens: 320,
+          temperature: 0.7
+        });
+
+        const reply = (aiResult && (aiResult.response || (aiResult.result && aiResult.result.response)))
+          ? String(aiResult.response || aiResult.result.response).trim()
+          : "";
+
+        if (!reply) {
+          return jsonResponse({ ok: false, error: "Empty AI response" }, 502);
+        }
+
+        return jsonResponse({ ok: true, reply, model: "llama-3.1-8b-instruct" });
+      } catch (err) {
+        return jsonResponse({ ok: false, error: String(err) }, 500);
+      }
     }
 
     if (url.pathname === "/api/userdata") {

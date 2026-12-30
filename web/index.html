@@ -9181,17 +9181,50 @@
       render();
       scrollToBottom();
 
-      // Automated replies ONLY from Meow AI (never from human user accounts without their permission!)
+      // Automated replies ONLY from Meow AI (real AI powered by /api/meow-ai, never from human user accounts!)
       const explicitlyMentionedMeowAi = !isDm && /(?:@meow_ai|@meowai|\bmeow\s*ai\b)/i.test(trimmed);
       if (isMeowAiDm || explicitlyMentionedMeowAi) {
         const replyChannelKey = key;
-        setTimeout(() => {
+        const userTextForAi = trimmed;
+        const userLangForAi = state.lang;
+        const userDispForAi = state.currentUser.displayName;
+        const recentHistory = (state.messagesByChannel[replyChannelKey] || [])
+          .slice(-9, -1)
+          .filter(m => m && m.content)
+          .map(m => ({
+            role: (m.senderId === 'user_meow_ai' || m.senderUsername === 'meow_ai') ? 'assistant' : 'user',
+            content: m.content
+          }));
+
+        (async () => {
           const responder = getDefaultMeowAiUser();
           if (!responder) return;
 
-          const botNow = Date.now();
-          const replyContent = generateMeowAiReply(trimmed, state.lang, state.currentUser.displayName);
+          let replyContent = '';
+          try {
+            const aiRes = await fetch('/api/meow-ai', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                message: userTextForAi,
+                userName: userDispForAi,
+                lang: userLangForAi,
+                history: recentHistory
+              })
+            });
+            if (aiRes.ok) {
+              const aiData = await aiRes.json();
+              if (aiData && aiData.ok && aiData.reply) {
+                replyContent = String(aiData.reply).trim();
+              }
+            }
+          } catch (e) {}
 
+          if (!replyContent) {
+            replyContent = generateMeowAiReply(userTextForAi, userLangForAi, userDispForAi);
+          }
+
+          const botNow = Date.now();
           const botMsg = {
             id: 'm_bot_' + botNow + '_' + Math.random().toString(36).slice(2, 6),
             createdAt: botNow,
@@ -9202,8 +9235,8 @@
             senderRoleColor: responder.roleColor,
             senderBadge: responder.equippedBadge,
             content: replyContent,
-            replyToSenderName: state.currentUser.displayName,
-            replyToPreview: trimmed || '[Cat Sticker]',
+            replyToSenderName: userDispForAi,
+            replyToPreview: userTextForAi || '[Cat Sticker]',
             reactions: { '🐾': [responder.id] },
             time: new Date(botNow).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
             isPinned: false
@@ -9222,7 +9255,7 @@
             render();
             scrollToBottom();
           }
-        }, 900);
+        })();
       }
     }
 
