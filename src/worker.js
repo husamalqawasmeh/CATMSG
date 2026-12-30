@@ -523,21 +523,40 @@ export default {
           return jsonResponse({ ok: false, error: "AI binding not available" }, 503);
         }
 
-        const aiResult = await env.AI.run("@cf/meta/llama-3.1-8b-instruct", {
-          messages,
-          max_tokens: 320,
-          temperature: 0.7
-        });
-
-        const reply = (aiResult && (aiResult.response || (aiResult.result && aiResult.result.response)))
-          ? String(aiResult.response || aiResult.result.response).trim()
-          : "";
-
-        if (!reply) {
-          return jsonResponse({ ok: false, error: "Empty AI response" }, 502);
+        const modelCandidates = [
+          "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+          "@cf/meta/llama-3.2-3b-instruct",
+          "@cf/meta/llama-4-scout-17b-16e-instruct",
+          "@cf/google/gemma-3-12b-it"
+        ];
+        let reply = "";
+        let usedModel = "";
+        let lastErr = null;
+        for (const modelId of modelCandidates) {
+          try {
+            const aiResult = await env.AI.run(modelId, {
+              messages,
+              max_tokens: 320,
+              temperature: 0.7
+            });
+            const cand = (aiResult && (aiResult.response || (aiResult.result && aiResult.result.response)))
+              ? String(aiResult.response || aiResult.result.response).trim()
+              : "";
+            if (cand) {
+              reply = cand;
+              usedModel = modelId;
+              break;
+            }
+          } catch (e) {
+            lastErr = e;
+          }
         }
 
-        return jsonResponse({ ok: true, reply, model: "llama-3.1-8b-instruct" });
+        if (!reply) {
+          return jsonResponse({ ok: false, error: lastErr ? String(lastErr) : "Empty AI response" }, 502);
+        }
+
+        return jsonResponse({ ok: true, reply, model: usedModel });
       } catch (err) {
         return jsonResponse({ ok: false, error: String(err) }, 500);
       }

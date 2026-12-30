@@ -9024,6 +9024,99 @@
       return pool[Math.floor(Math.random() * pool.length)];
     }
 
+    function renderAvatarContent(userOrMsg, fallbackEmoji = '🐱') {
+      const imgUrl = (userOrMsg && (userOrMsg.avatarImageDataUrl || userOrMsg.senderAvatarImage)) || '';
+      if (imgUrl) {
+        return `<img src="${imgUrl}" alt="avatar" style="width:100%;height:100%;border-radius:50%;object-fit:cover;display:block" />`;
+      }
+      const em = (userOrMsg && (userOrMsg.avatarEmoji || userOrMsg.senderAvatar)) || fallbackEmoji;
+      return escapeHtml(em);
+    }
+
+    function handleAvatarImageUpload(ev) {
+      const file = ev && ev.target && ev.target.files && ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const sz = 128;
+          canvas.width = sz;
+          canvas.height = sz;
+          const ctx = canvas.getContext('2d');
+          const minSide = Math.min(img.width, img.height);
+          const sx = (img.width - minSide) / 2;
+          const sy = (img.height - minSide) / 2;
+          ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, sz, sz);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+          state.currentUser.avatarImageDataUrl = dataUrl;
+          state.currentUser.avatarManuallyCustomized = true;
+          state.currentUser.avatarUpdatedAt = new Date().toISOString();
+          autoPersistIfEnabled();
+          render();
+          showToast(state.lang === 'ar' ? '🖼️ تم تحديث صورتك الشخصية!' : '🖼️ Profile picture uploaded & saved!');
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function removeAvatarImage() {
+      state.currentUser.avatarImageDataUrl = '';
+      state.currentUser.avatarUpdatedAt = new Date().toISOString();
+      autoPersistIfEnabled();
+      render();
+      showToast(state.lang === 'ar' ? '✨ تم إزالة الصورة الشخصية والعودة للإيموجي.' : '✨ Removed profile picture and switched back to emoji.');
+    }
+
+    async function changeAccountPassword() {
+      const curEl = document.getElementById('prof-cur-password');
+      const newEl = document.getElementById('prof-new-password');
+      const confEl = document.getElementById('prof-confirm-password');
+      const curPwd = (curEl ? curEl.value : '').trim();
+      const newPwd = (newEl ? newEl.value : '').trim();
+      const confPwd = (confEl ? confEl.value : '').trim();
+
+      const storedPwd = String(state.currentUser.accountPassword || '');
+      if (storedPwd && curPwd !== storedPwd) {
+        showToast(state.lang === 'ar' ? '😾 كلمة المرور الحالية غير صحيحة!' : '😾 Current password is incorrect!');
+        return;
+      }
+      if (!newPwd || newPwd.length < 3) {
+        showToast(state.lang === 'ar' ? '😾 أدخل كلمة مرور جديدة (3 أحرف على الأقل)!' : '😾 New password must be at least 3 characters!');
+        return;
+      }
+      if (newPwd !== confPwd) {
+        showToast(state.lang === 'ar' ? '😾 كلمة المرور الجديدة وتأكيدها غير متطابقين!' : '😾 New password and confirmation do not match!');
+        return;
+      }
+
+      state.currentUser.accountPassword = newPwd;
+      const myU = normalizeCanonicalUsername(state.currentUser.username);
+      const accounts = getStoredAccounts();
+      if (accounts[myU]) {
+        accounts[myU].password = newPwd;
+        if (accounts[myU].snapshot) accounts[myU].snapshot.accountPassword = newPwd;
+        saveStoredAccounts(accounts);
+      }
+      autoPersistIfEnabled();
+      try {
+        const snap = buildSerializableSnapshot();
+        snap.accountPassword = newPwd;
+        await fetch(`/api/userdata?key=${encodeURIComponent(myU)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(snap)
+        });
+      } catch (e) {}
+
+      if (curEl) curEl.value = '';
+      if (newEl) newEl.value = '';
+      if (confEl) confEl.value = '';
+      showToast(state.lang === 'ar' ? '🔐✅ تم تغيير كلمة المرور بنجاح!' : '🔐✅ Password updated & saved to cloud!');
+    }
+
     function sendMessage(contentText, stickerId = null, singleEmoji = null) {
       const trimmed = (contentText || '').trim();
       if (!trimmed && !stickerId && !singleEmoji) return;
@@ -9098,6 +9191,7 @@
         recipientUsername: partnerUsername,
         senderName: state.currentUser.displayName,
         senderAvatar: state.currentUser.avatarEmoji,
+        senderAvatarImage: state.currentUser.avatarImageDataUrl || '',
         senderFrame: state.currentUser.equippedFrame || null,
         senderRoleColor: state.currentUser.roleColor,
         senderIsOwner: !!state.currentUser.isOwner,
@@ -9767,7 +9861,7 @@
 
             <div class="user-pod">
               <div class="avatar-wrap${getAvatarFrameClass(state.currentUser)}" onclick="cyclePresence()" title="${state.currentUser.presence}">
-                ${state.currentUser.avatarEmoji}
+                ${renderAvatarContent(state.currentUser)}
                 ${renderAvatarFrameCharm(state.currentUser, 36)}
                 <div class="status-dot" style="background:${state.currentUser.presenceColor}"></div>
               </div>
@@ -10395,8 +10489,13 @@
           ` : ''}
           <div class="msg-row">
             ${(() => {
-              const msgFrame = m.senderFrame || ((m.senderId === state.currentUser.id || normalizeCanonicalUsername(m.senderUsername) === normalizeCanonicalUsername(state.currentUser.username)) ? state.currentUser.equippedFrame : null);
-              return `<div class="avatar-wrap${getAvatarFrameClass(msgFrame)}" style="width:40px;height:40px;font-size:21px;cursor:default">${m.senderAvatar}${renderAvatarFrameCharm(msgFrame, 40)}</div>`;
+              const isMyMsg = m.senderId === state.currentUser.id || normalizeCanonicalUsername(m.senderUsername) === normalizeCanonicalUsername(state.currentUser.username);
+              const msgFrame = m.senderFrame || (isMyMsg ? state.currentUser.equippedFrame : null);
+              const avatarSrc = m.senderAvatarImage || (isMyMsg ? state.currentUser.avatarImageDataUrl : '');
+              const inner = avatarSrc
+                ? `<img src="${avatarSrc}" alt="avatar" style="width:100%;height:100%;border-radius:50%;object-fit:cover;display:block" />`
+                : m.senderAvatar;
+              return `<div class="avatar-wrap${getAvatarFrameClass(msgFrame)}" style="width:40px;height:40px;font-size:21px;cursor:default">${inner}${renderAvatarFrameCharm(msgFrame, 40)}</div>`;
             })()}
             <div style="flex:1;min-width:0">
               <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
@@ -12490,7 +12589,7 @@
                 </button>
               </div>
 
-              <div style="display:grid;grid-template-columns:1fr 90px;gap:10px;margin-bottom:10px">
+              <div style="display:grid;grid-template-columns:1fr 90px;gap:10px;margin-bottom:8px">
                 <div>
                   <div style="font-size:12px;font-weight:700;color:var(--text-secondary);margin-bottom:4px">${L.displayNameLabel}</div>
                   <input id="prof-name" class="composer-input" style="width:100%" value="${escapeHtml(state.currentUser.displayName)}" oninput="updateLiveProfilePreview()" />
@@ -12499,6 +12598,18 @@
                   <div style="font-size:12px;font-weight:700;color:var(--text-secondary);margin-bottom:4px">${L.avatarEmojiLabel}</div>
                   <input id="prof-emoji" class="composer-input" style="width:100%;text-align:center" value="${escapeHtml(state.currentUser.avatarEmoji)}" oninput="updateLiveProfilePreview()" />
                 </div>
+              </div>
+
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+                <label class="btn-outline" style="padding:6px 11px;font-size:11.5px;cursor:pointer;color:var(--yarn-blue);border-color:rgba(92,225,230,0.55)">
+                  <span>📤 ${state.lang === 'ar' ? 'رفع صورة شخصية' : 'Upload Profile Picture'}</span>
+                  <input type="file" accept="image/*" style="display:none" onchange="handleAvatarImageUpload(event)" />
+                </label>
+                ${state.currentUser.avatarImageDataUrl ? `
+                  <button class="btn-outline" style="padding:6px 10px;font-size:11.5px;color:var(--coral)" onclick="removeAvatarImage()">
+                    ✕ ${state.lang === 'ar' ? 'إزالة الصورة' : 'Remove Picture (Use Emoji)'}
+                  </button>
+                ` : ''}
               </div>
 
               <div style="font-size:12px;font-weight:700;color:var(--text-secondary);margin-bottom:4px">${L.customStatusLabel}</div>
@@ -12515,7 +12626,7 @@
                 <div style="padding:0 14px 14px">
                   <div style="display:flex;align-items:flex-end;justify-content:space-between;margin-top:-24px">
                     <div class="avatar-wrap${getAvatarFrameClass(state.currentUser)}" style="width:48px;height:48px;font-size:25px;border:3px solid var(--rail-bg);background:var(--card-bg)">
-                      <span id="preview-avatar-emoji">${escapeHtml(state.currentUser.avatarEmoji)}</span>
+                      <span id="preview-avatar-emoji" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center">${renderAvatarContent(state.currentUser)}</span>
                       ${renderAvatarFrameCharm(state.currentUser, 48)}
                       <div class="status-dot" style="background:${state.currentUser.presenceColor}"></div>
                     </div>
@@ -12640,6 +12751,16 @@
                     ${state.currentUser.phoneRewardClaimed ? '📱 Update' : L.linkPhoneBtn}
                   </button>
                 </div>
+              </div>
+
+              <div style="margin-top:12px;padding:12px;border-radius:12px;background:rgba(157,123,255,0.08);border:1px solid rgba(157,123,255,0.35)">
+                <div style="font-size:12px;font-weight:900;color:var(--accent);margin-bottom:8px">🔐 ${state.lang === 'ar' ? 'تغيير كلمة المرور' : 'Change Password'}</div>
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:8px">
+                  <input id="prof-cur-password" type="password" class="composer-input" style="padding:8px 10px" placeholder="${state.lang === 'ar' ? 'الحالية' : 'Current password'}" />
+                  <input id="prof-new-password" type="password" class="composer-input" style="padding:8px 10px" placeholder="${state.lang === 'ar' ? 'الجديدة' : 'New password'}" />
+                  <input id="prof-confirm-password" type="password" class="composer-input" style="padding:8px 10px" placeholder="${state.lang === 'ar' ? 'تأكيد الجديدة' : 'Confirm new'}" />
+                </div>
+                <button class="btn-primary" style="padding:7px 14px;font-size:12px" onclick="changeAccountPassword()">🔐 ${state.lang === 'ar' ? 'تحديث كلمة المرور' : 'Update Password'}</button>
               </div>
 
               <div style="margin-top:12px;padding:10px 12px;border-radius:12px;background:rgba(255,107,107,0.08);border:1px solid rgba(255,107,107,0.35);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
