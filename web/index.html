@@ -2940,7 +2940,7 @@
         description: 'Dreamy deep-space indigo sky sparkling with golden starlight and crescent moon glow.',
         descriptionAr: 'سماء فضائية زرقاء عميقة تتلألأ بالنجوم الذهبية وضوء الهلال.',
         priceCoins: 80,
-        cssBackground: "radial-gradient(circle at 82% 28%, #FFD166 0%, #FFD166 8%, transparent 12%), radial-gradient(circle at 18% 35%, rgba(255,255,255,0.9) 1px, transparent 2px), radial-gradient(circle at 46% 22%, rgba(92,225,230,0.95) 1.5px, transparent 3px), radial-gradient(circle at 66% 68%, rgba(255,209,102,0.9) 1.5px, transparent 3px), linear-gradient(135deg, #0B1026 0%, #24144D 55%, #4C1D95 100%)"
+        cssBackground: "linear-gradient(135deg, #0B1026 0%, #24144D 55%, #4C1D95 100%)"
       },
       {
         id: 'banner_sakura_garden',
@@ -2949,7 +2949,7 @@
         description: 'Soft cherry-blossom twilight gradient with pastel pink bloom highlights.',
         descriptionAr: 'تدرج أزهار الكرز الناعم مع إضاءات وردية ساحرة.',
         priceCoins: 100,
-        cssBackground: "radial-gradient(circle at 20% 25%, rgba(255,255,255,0.45) 0%, transparent 32%), radial-gradient(circle at 80% 75%, rgba(255,126,182,0.55) 0%, transparent 40%), linear-gradient(125deg, #F472B6 0%, #FB7185 45%, #FDE68A 100%)"
+        cssBackground: "linear-gradient(125deg, #F472B6 0%, #FB7185 45%, #FDE68A 100%)"
       },
       {
         id: 'banner_cyber_grid',
@@ -2967,7 +2967,7 @@
         description: 'Blazing crimson, ember orange, and molten gold energy wave.',
         descriptionAr: 'موجة طاقة متوهجة من الأحمر القرمزي والبرتقالي والذهبي.',
         priceCoins: 150,
-        cssBackground: "radial-gradient(circle at 75% 30%, rgba(255,209,102,0.6) 0%, transparent 42%), radial-gradient(circle at 25% 80%, rgba(239,68,68,0.75) 0%, transparent 48%), linear-gradient(135deg, #450A0A 0%, #DC2626 48%, #F97316 82%, #FACC15 100%)"
+        cssBackground: "linear-gradient(135deg, #450A0A 0%, #DC2626 48%, #F97316 82%, #FACC15 100%)"
       },
       {
         id: 'banner_royal_castle',
@@ -2985,7 +2985,7 @@
         description: 'Glowing emerald gamer circuit waves & neon controller pulse!',
         descriptionAr: 'دوائر نيون خضراء متوهجة ونبضات يد التحكم الاحترافية!',
         priceCoins: 250,
-        cssBackground: "repeating-linear-gradient(90deg, rgba(52,211,153,0.22) 0 2px, transparent 2px 20px), radial-gradient(circle at 80% 50%, rgba(16,185,129,0.75) 0%, transparent 45%), linear-gradient(135deg, #022C22 0%, #065F46 52%, #10B981 100%)"
+        cssBackground: "repeating-linear-gradient(90deg, rgba(52,211,153,0.22) 0 2px, transparent 2px 20px), linear-gradient(135deg, #022C22 0%, #065F46 52%, #10B981 100%)"
       },
       {
         id: 'banner_newyear_2027',
@@ -2994,7 +2994,7 @@
         description: 'Sparkling midnight gold & neon fireworks sky! Buy here or unlock FREE by completing all 6 New Year Challenges!',
         descriptionAr: 'سماء منتصف الليل بألعاب نارية ذهبية! اشتره هنا أو افتحه مجاناً بإكمال جميع تحديات العام الجديد!',
         priceCoins: 180,
-        cssBackground: "radial-gradient(circle at 18% 34%, rgba(255,209,102,0.95) 0%, rgba(255,159,104,0.45) 10%, transparent 24%), radial-gradient(circle at 78% 28%, rgba(255,126,182,0.95) 0%, rgba(157,123,255,0.45) 11%, transparent 25%), radial-gradient(circle at 52% 72%, rgba(92,225,230,0.9) 0%, rgba(67,217,173,0.4) 9%, transparent 22%), linear-gradient(135deg, #09071A 0%, #1E1348 48%, #4C1D95 82%, #B45309 100%)"
+        cssBackground: "linear-gradient(135deg, #09071A 0%, #1E1348 48%, #4C1D95 82%, #B45309 100%)"
       },
       {
         id: 'banner_referral_ambassador',
@@ -3003,7 +3003,7 @@
         description: 'Prestigious emerald & gold aura for CatMsg community builders! Unlock FREE at 3 Referrals or buy in shop.',
         descriptionAr: 'هالة زمردية وذهبية فاخرة لسفراء مجتمع CatMsg! افتحه مجاناً بدعوة 3 أصدقاء أو اشتره هنا.',
         priceCoins: 220,
-        cssBackground: "radial-gradient(circle at 25% 50%, rgba(67,217,173,0.65) 0%, transparent 45%), radial-gradient(circle at 78% 35%, rgba(255,209,102,0.65) 0%, transparent 45%), linear-gradient(135deg, #064E3B 0%, #0F766E 45%, #B45309 85%, #FFD166 100%)"
+        cssBackground: "linear-gradient(135deg, #064E3B 0%, #0F766E 45%, #B45309 85%, #FFD166 100%)"
       }
     ];
 
@@ -5224,6 +5224,30 @@
     const MEOWS_DELETED_STORAGE_KEY = 'catmsg_meows_deleted_ids_v1';
 
     const BUILTIN_MEOWS_NEWS = [
+      {
+        id: 'meows_2026_12_30_crisp_banners_no_subs',
+        dateLabel: 'Dec 30, 2026',
+        dateLabelAr: '30 ديسمبر 2026',
+        tag: '✨ SHOP & CLEANUP UPDATE',
+        tagAr: '✨ تحديث المتجر والموقع',
+        icon: '🖼️',
+        title: 'Crisp Shop Profile Banners & Subscriptions Retired!',
+        titleAr: 'أغلفة ملف شخصي واضحة بدون ضبابية وإزالة الاشتراكات!',
+        summary: 'Removed all soft blur overlays from Profile Banners in the shop so every banner looks crisp and clean, and finished removing all subscription badges.',
+        summaryAr: 'تمت إزالة جميع التأثيرات الضبابية من أغلفة الملف الشخصي في المتجر لتبدو واضحة ونقية، وإزالة شارات الاشتراكات المتبقية.',
+        bullets: [
+          '🖼️ Crisp Profile Banners: Removed blurry radial-gradient glow overlays from all shop banners.',
+          '🧹 Subscriptions Retired: Removed all remaining subscription tags and badges while keeping 🌟 Early Supporter forever.'
+        ],
+        bulletsAr: [
+          '🖼️ أغلفة واضحة: إزالة التدرجات الضبابية من جميع أغلفة الملف الشخصي في المتجر.',
+          '🧹 إزالة الاشتراكات: إزالة جميع شارات الاشتراكات المتبقية مع بقاء شارة 🌟 Early Supporter للأبد.'
+        ],
+        actions: [
+          { label: '🛒 Open Quests & MeowCoin Shop', labelAr: '🛒 افتح المتجر والمهام', onclick: "state.modal=null;state.activeView='shop';render()" }
+        ],
+        timestamp: 1798660000000
+      },
       {
         id: 'meows_2026_12_early_supporter_sunset',
         dateLabel: 'Dec 12, 2026',
