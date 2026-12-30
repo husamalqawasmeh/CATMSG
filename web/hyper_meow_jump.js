@@ -44,7 +44,7 @@
     { id: 'flame_paw',   name: 'Flame Paw',       emoji: '🦁', body: '#FF6B6B', border: '#FFD166', trail: '#FF9F68', priceFish: 0,   unlockText: 'Fire Paw Gauntlet' },
     { id: 'frost_cat',   name: 'Frost Whisker',   emoji: '❄️', body: '#74C0FC', border: '#E7F5FF', trail: '#A5D8FF', priceFish: 0,   unlockText: 'Frost Whisker Gauntlet' },
     { id: 'cosmic_cat',  name: 'Galaxy Loaf',     emoji: '🌌', body: '#9D4EDD', border: '#5CE1E6', trail: '#C77DFF', priceFish: 0,   unlockText: 'Cosmic Cat Gauntlet' },
-    { id: 'smiling_cat_cube',    name: 'Smiling Cat',         emoji: '😸', body: '#FFD166', border: '#FFFFFF', trail: '#FFD166', priceFish: 0, priceDiamonds: 0,  basementExclusive: true, unlockText: "Rtzcatmeow's Basement Reward" },
+    { id: 'smiling_cat_cube',    name: 'Smiling Cat',         emoji: '😸', imageUrl: '/skin_smiling_cat.png', body: '#FFD166', border: '#FFFFFF', trail: '#FFD166', priceFish: 0, priceDiamonds: 0,  basementExclusive: true, unlockText: "Rtzcatmeow's Basement Reward" },
     { id: 'basement_shadow_cat', name: 'Basement Shadow Cat', emoji: '🐈‍⬛', body: '#1E1B2E', border: '#A855F7', trail: '#A855F7', priceFish: 0, priceDiamonds: 8,  basementShop: true, unlockText: '8 💎 (Basement Shop)' },
     { id: 'diamond_crown_cat',   name: 'Diamond Crown Cat',   emoji: '💎', body: '#38BDF8', border: '#E0F2FE', trail: '#7DD3FC', priceFish: 0, priceDiamonds: 15, basementShop: true, unlockText: '15 💎 (Basement Shop)' }
   ];
@@ -4227,7 +4227,7 @@
         <!-- EXCLUSIVE BASEMENT REWARD: SMILING CAT CUBE ICON -->
         <div class="quest-card" style="justify-content:space-between;flex-wrap:wrap;gap:14px;border-color:#FFD166;background:linear-gradient(135deg,rgba(255,209,102,0.18),rgba(168,85,247,0.16))">
           <div style="display:flex;align-items:center;gap:14px">
-            <div style="width:62px;height:62px;border-radius:12px;background:#FFD166;border:3px solid #FFFFFF;display:flex;align-items:center;justify-content:center;font-size:34px;box-shadow:0 0 18px rgba(255,209,102,0.55)">😸</div>
+            <div style="width:62px;height:62px;border-radius:12px;background:#FFD166;border:3px solid #FFFFFF;display:flex;align-items:center;justify-content:center;font-size:34px;overflow:hidden;box-shadow:0 0 18px rgba(255,209,102,0.55)"><img src="/skin_smiling_cat.png" alt="Smiling Cat" style="width:100%;height:100%;object-fit:cover;display:block" /></div>
             <div>
               <div style="font-weight:900;font-size:16.5px;color:#FFD166">🎁 Exclusive Basement Reward: Smiling Cat Cube Icon</div>
               <div style="font-size:12px;color:var(--text-secondary);margin-top:3px">An exclusive cheerful Smiling Cat icon for the Cube gamemode — waiting right here for Basement explorers!</div>
