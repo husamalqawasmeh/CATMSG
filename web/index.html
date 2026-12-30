@@ -2688,7 +2688,7 @@
     const PREMIUM_SUBSCRIPTION_SUNSET_MS = Date.parse(PREMIUM_SUBSCRIPTION_SUNSET_ISO);
 
     function isPremiumSubscriptionRemoved() {
-      return Date.now() >= PREMIUM_SUBSCRIPTION_SUNSET_MS;
+      return true;
     }
 
     function getPremiumSunsetCountdownText(lang = state.lang) {
@@ -3705,7 +3705,7 @@
         avatarColorHex: '#FF7EB6',
         presence: 'Purring',
         presenceColor: '#43B581',
-        customStatus: 'Castle Owner & Lifetime Premium VIP 🔴👑💎',
+        customStatus: 'Castle Owner 🔴👑',
         roleTitle: 'Owner',
         roleColor: '#FFD166',
         isOwner: true,
@@ -3731,7 +3731,7 @@
         meowCoins: 250,
         meowBucks: 100,
         unlockedStickerIds: ['sticker_loaf', 'sticker_zoomies', 'sticker_boop', 'sticker_tuna'],
-        unlockedBadges: ['👑 Supreme Loaf', '🐾 Day One Paws', '💎 Lifetime Premium'],
+        unlockedBadges: ['👑 Supreme Loaf', '🐾 Day One Paws'],
         unlockedMarkers: ['marker_white'],
         equippedBadge: '👑 Supreme Loaf',
         friendIds: ['user_meow_ai']
@@ -4561,8 +4561,11 @@
         if (!isOwnerUser && !state.currentUser.premiumLifetime && state.currentUser.premiumExpiresAt && Date.parse(state.currentUser.premiumExpiresAt) <= Date.now()) {
           state.currentUser.isPremium = false;
         }
-        if (isOwnerUser && Array.isArray(state.currentUser.unlockedBadges) && !state.currentUser.unlockedBadges.includes('💎 Lifetime Premium')) {
-          state.currentUser.unlockedBadges.push('💎 Lifetime Premium');
+        if (Array.isArray(state.currentUser.unlockedBadges)) {
+          state.currentUser.unlockedBadges = state.currentUser.unlockedBadges.filter(b => b !== '💎 Lifetime Premium');
+        }
+        if (state.currentUser.equippedBadge === '💎 Lifetime Premium') {
+          state.currentUser.equippedBadge = state.currentUser.unlockedBadges[0] || '';
         }
         if ((state.currentUser.isPremium || state.currentUser.premiumLifetime || isOwnerUser) && Array.isArray(state.currentUser.unlockedBadges) && !state.currentUser.unlockedBadges.includes(EARLY_SUPPORTER_BADGE) && !isBadgeExplicitlyRevoked(state.currentUser, EARLY_SUPPORTER_BADGE)) {
           state.currentUser.unlockedBadges.push(EARLY_SUPPORTER_BADGE);
@@ -6060,7 +6063,7 @@
           avatarColorHex: '#FF7EB6',
           presence: 'Purring',
           presenceColor: '#43B581',
-          customStatus: 'Castle Owner & Lifetime Premium VIP 🔴👑💎',
+          customStatus: 'Castle Owner 🔴👑',
           roleTitle: 'Owner',
           roleColor: '#FFD166',
           isOwner: true,
@@ -6082,7 +6085,7 @@
           meowCoins: state.currentUser.username === 'abood' ? state.currentUser.meowCoins : 250,
           meowBucks: typeof state.currentUser.meowBucks === 'number' ? state.currentUser.meowBucks : 100,
           unlockedStickerIds: ['sticker_loaf', 'sticker_zoomies', 'sticker_boop', 'sticker_tuna'],
-          unlockedBadges: ['👑 Supreme Loaf', '🐾 Day One Paws', '💎 Lifetime Premium'],
+          unlockedBadges: ['👑 Supreme Loaf', '🐾 Day One Paws'],
           unlockedMarkers: ['marker_white'],
           equippedBadge: '👑 Supreme Loaf',
           friendIds: ['user_meow_ai']
@@ -9869,7 +9872,6 @@
                 <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">
                   <span style="font-weight:800;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--gold)">${escapeHtml(state.currentUser.displayName)}</span>
                   ${state.currentUser.isOwner ? `<span class="owner-tag">${L.ownerTag}</span>` : ''}
-                  ${isUserPremiumActive() ? `<span class="lifetime-premium-tag">${escapeHtml(getPremiumBadgeLabel())}</span>` : ''}
                 </div>
                 <div style="font-size:11px;color:${state.currentUser.presenceColor};font-weight:700;margin-top:2px">
                   ${L.presenceLabels[state.currentUser.presence] || state.currentUser.presence}
@@ -11456,7 +11458,6 @@
                     ${escapeHtml(state.currentUser.displayName)}
                   </span>
                   ${state.currentUser.isOwner ? `<span class="owner-tag">${L.ownerTag}</span>` : ''}
-                  ${isUserPremiumActive() ? `<span class="lifetime-premium-tag">${escapeHtml(getPremiumBadgeLabel())}</span>` : ''}
                 </div>
                 <div style="font-size:11px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
                   ${escapeHtml(state.currentUser.customStatus)}
@@ -12569,7 +12570,6 @@
                 <span style="font-weight:800;font-size:18px">${L.settingsTitle}</span>
                 <div style="display:flex;gap:6px;align-items:center">
                   ${state.currentUser.isOwner ? `<span class="owner-tag">${L.ownerTag}</span>` : ''}
-                  ${isUserPremiumActive() ? `<span class="lifetime-premium-tag">${escapeHtml(getPremiumBadgeLabel())}</span>` : ''}
                 </div>
               </div>
 
@@ -12632,7 +12632,6 @@
                     </div>
                     <div style="display:flex;gap:6px;flex-wrap:wrap">
                       ${state.currentUser.isOwner ? `<span class="owner-tag">${L.ownerTag}</span>` : ''}
-                      ${isUserPremiumActive() ? `<span class="lifetime-premium-tag">${escapeHtml(getPremiumBadgeLabel())}</span>` : ''}
                       ${renderUserBadgesTags(state.currentUser)}
                     </div>
                   </div>
