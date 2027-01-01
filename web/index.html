@@ -4733,10 +4733,12 @@
         };
         saveStoredAccounts(accounts);
 
+        const snapBody = JSON.stringify(snap);
         fetch(`/api/userdata?key=${encodeURIComponent(key)}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(snap)
+          body: snapBody,
+          keepalive: snapBody.length < 60000
         }).catch(() => {});
       } catch (e) {
         console.warn('Auto-save failed:', e);
@@ -4744,6 +4746,11 @@
     }
 
     window.addEventListener('beforeunload', () => {
+      if (state.isSignedIn) {
+        autoPersistIfEnabled();
+      }
+    });
+    window.addEventListener('pagehide', () => {
       if (state.isSignedIn) {
         autoPersistIfEnabled();
       }
@@ -5232,6 +5239,28 @@
     const MEOWS_DELETED_STORAGE_KEY = 'catmsg_meows_deleted_ids_v1';
 
     const BUILTIN_MEOWS_NEWS = [
+      {
+        id: 'meows_2027_01_01_progress_save_fix',
+        dateLabel: 'Jan 1, 2027',
+        dateLabelAr: '1 يناير 2027',
+        tag: '💾 SAVE & SYNC FIX',
+        tagAr: '💾 تحسين حفظ التقدم',
+        icon: '💾',
+        title: 'Improved Progress Saving Across Website & Apps!',
+        titleAr: 'تحسين حفظ التقدم في الموقع والتطبيقات!',
+        summary: 'Fixed cloud auto-save reliability when closing tabs, refreshing, or switching apps on mobile so your coins, badges, and Hyper Meow Jump progress stay safe.',
+        summaryAr: 'إصلاح موثوقية الحفظ السحابي التلقائي عند إغلاق التبويب أو تحديث الصفحة أو تبديل التطبيقات على الهاتف لحماية عملاتك وشاراتك وتقدمك.',
+        bullets: [
+          '💾 Keepalive Cloud Saves: Cloud save requests now use keepalive so closing the tab won’t cancel your latest save.',
+          '📱 Mobile Pagehide Save: Added pagehide lifecycle saving for reliable mobile & iOS browser saves.'
+        ],
+        bulletsAr: [
+          '💾 حفظ سحابي مستمر: استخدام keepalive حتى لا يُلغى آخر حفظ عند إغلاق الصفحة.',
+          '📱 دعم الهاتف وiOS: إضافة حدث pagehide لضمان الحفظ عند إغلاق المتصفح على الجوال.'
+        ],
+        actions: [],
+        timestamp: 1798804200000
+      },
       {
         id: 'meows_2027_01_01_newyear_3day_sunset',
         dateLabel: 'Jan 1, 2027',
