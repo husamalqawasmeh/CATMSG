@@ -2691,6 +2691,13 @@
       return true;
     }
 
+    const NEW_YEAR_UPDATE_SUNSET_ISO = '2027-01-04T11:40:19Z';
+    const NEW_YEAR_UPDATE_SUNSET_MS = Date.parse(NEW_YEAR_UPDATE_SUNSET_ISO);
+
+    function isNewYearUpdateRemoved() {
+      return Date.now() >= NEW_YEAR_UPDATE_SUNSET_MS;
+    }
+
     function getPremiumSunsetCountdownText(lang = state.lang) {
       const diff = PREMIUM_SUBSCRIPTION_SUNSET_MS - Date.now();
       if (diff <= 0) {
@@ -5196,6 +5203,7 @@
     }
 
     function openNewYearHub() {
+      if (isNewYearUpdateRemoved()) return;
       state.navMode = 'quests';
       state.mobileSidebarOpen = false;
       render();
@@ -5224,6 +5232,28 @@
     const MEOWS_DELETED_STORAGE_KEY = 'catmsg_meows_deleted_ids_v1';
 
     const BUILTIN_MEOWS_NEWS = [
+      {
+        id: 'meows_2027_01_01_newyear_3day_sunset',
+        dateLabel: 'Jan 1, 2027',
+        dateLabelAr: '1 يناير 2027',
+        tag: '⏳ 3 DAYS LEFT',
+        tagAr: '⏳ آخر 3 أيام',
+        icon: '🎆',
+        title: 'Final 3 Days for the New Year 2027 Challenges Update!',
+        titleAr: 'آخر 3 أيام لتحديث تحديات العام الجديد 2027!',
+        summary: 'The New Year 2027 Challenges event will automatically be removed on January 4, 2027. Finish your challenges before time runs out!',
+        summaryAr: 'ستتم إزالة حدث تحديات العام الجديد 2027 تلقائياً في 4 يناير 2027. أكمل تحدياتك قبل انتهاء الوقت!',
+        bullets: [
+          '⏳ Auto-Removal Date: January 4, 2027 (3 days from now).',
+          '🎁 Claim all your New Year rewards before the event ends!'
+        ],
+        bulletsAr: [
+          '⏳ تاريخ الإزالة التلقائية: 4 يناير 2027 (بعد 3 أيام).',
+          '🎁 استلم جميع مكافآت العام الجديد قبل انتهاء الحدث!'
+        ],
+        actions: [],
+        timestamp: 1798803619000
+      },
       {
         id: 'meows_2026_12_30_crisp_banners_no_subs',
         dateLabel: 'Dec 30, 2026',
@@ -9802,6 +9832,7 @@
               </div>
             </div>
 
+            ${!isNewYearUpdateRemoved() ? `
             <div class="rail-btn-wrap" onclick="openNewYearHub()" title="🎆 New Year 2027 Challenges">
               <div class="rail-pill" style="background: #FFD166"></div>
               <div class="rail-btn" style="background:linear-gradient(135deg,#24164A,#B45309);border:1px solid rgba(255,209,102,0.65)">
@@ -9809,6 +9840,7 @@
                 ${nyClaimableCount > 0 ? `<span class="rail-badge">${nyClaimableCount}</span>` : ''}
               </div>
             </div>
+            ` : ''}
 
             <div class="rail-btn-wrap" onclick="openReferralHub()" title="🤝 Referral Program (+100 🪙/Friend)">
               <div class="rail-pill" style="background: #43D9AD"></div>
@@ -10020,11 +10052,13 @@
           <span style="color:var(--paw-pink);font-weight:900;flex:1">Meows</span>
           ${meowsUnread ? `<span class="meows-new-pill">NEW</span>` : ''}
         </div>
+        ${!isNewYearUpdateRemoved() ? `
         <div class="chan-item" onclick="openNewYearHub()" style="border:1px dashed rgba(255,209,102,0.58);background:rgba(255,209,102,0.08);margin-bottom:4px">
           <span>🎆</span>
           <span style="color:var(--gold);font-weight:900;flex:1">${state.lang === 'ar' ? 'تحديات العام الجديد 2027' : 'New Year 2027 Event'}</span>
           ${nyReady > 0 ? `<span class="badge-tag" style="color:var(--mint);border-color:var(--mint);font-size:10px">${nyReady}</span>` : ''}
         </div>
+        ` : ''}
         <div class="chan-item" onclick="openReferralHub()" style="border:1px dashed rgba(67,217,173,0.52);margin-bottom:4px">
           <span>🤝</span>
           <span style="color:var(--mint);font-weight:800;flex:1">${state.lang === 'ar' ? 'برنامج دعوة الأصدقاء' : 'Referral Program'}</span>
@@ -10077,10 +10111,12 @@
           <span style="color:var(--paw-pink);font-weight:900;flex:1">Meows</span>
           ${hasUnreadMeowsNews() ? `<span class="meows-new-pill">NEW</span>` : ''}
         </div>
+        ${!isNewYearUpdateRemoved() ? `
         <div class="chan-item" onclick="openNewYearHub()">
           <span>🎆</span>
           <span style="color:var(--gold);font-weight:800">${state.lang === 'ar' ? 'تحديات العام الجديد 2027' : 'New Year 2027 Challenges'}</span>
         </div>
+        ` : ''}
         <div class="chan-item" onclick="openReferralHub()">
           <span>🤝</span>
           <span style="color:var(--mint);font-weight:800">${state.lang === 'ar' ? 'برنامج دعوة الأصدقاء' : 'Referral Program'}</span>
@@ -10831,6 +10867,7 @@
         </div>
 
         <div class="messages-scroll">
+          ${!isNewYearUpdateRemoved() ? `
           <!-- 🎆 NEW YEAR 2027 CHALLENGES UPDATE -->
           <div id="newyear-challenges-section" class="newyear-card">
             <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px">
@@ -10906,6 +10943,7 @@
               }).join('')}
             </div>
           </div>
+          ` : ''}
 
           <!-- 🤝 CATMSG REFERRAL PROGRAM -->
           <div id="referral-program-section" class="referral-card">
